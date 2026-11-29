@@ -1,4 +1,4 @@
--- DungeonJournal 2.0.3 한국어 콘텐츠 보완.
+-- DungeonJournal 한국어 콘텐츠 보완.
 -- 퀘스트/NPC/아이템 ID, DB의 영문 키, 지도 검색용 이름은 그대로 유지합니다.
 -- 아래 사전은 표시할 때만 사용되며 다른 애드온과 WoW 전역 API를 수정하지 않습니다.
 -- 기존 한국어 명칭은 QuestieDB 및 커뮤니티/한국어 자료와 대조했습니다.
@@ -6,6 +6,10 @@
 local _, FDJ = ...
 if not FDJ then return end
 local KO = {
+    -- 2.1.8에서 추가되거나 짧아진 던전 안내. 영문 데이터 키는 유지합니다.
+    ["It might take several tries: keep using it on a living Slime until it works."] = "한 번에 성공하지 않을 수 있습니다. 성공할 때까지 살아 있는 수액괴물에게 계속 사용하세요.",
+    ["Make sure every player in your group has completed the previous step before starting this quest."] = "이 퀘스트를 시작하기 전에 파티원 모두가 이전 단계를 완료했는지 확인하세요.",
+    ["Gromsblood, Giant Silver Veins (Azshara cliff giants) and the vial filled at Golakka Hot Springs in Un'Goro."] = "그롬의 피, 아즈샤라 절벽 거인에게서 얻는 거대한 은맥, 운고로 분화구의 골락카 온천에서 채운 약병이 필요합니다.",
     ["\"Pyromancer\" Braxton"] = "\"파이로맨서\" 브랙스턴",
     ["(21.1 damage per second)"] = "(초당 21.1 피해)",
     ["(26.4 damage per second)"] = "(초당 26.4 피해)",
@@ -6659,6 +6663,8 @@ FDJ.KoreanFullTranslations = KO
 
 local baseFreeText = FDJ.LocalizeFreeText
 local function Translate(value)
+    -- 보호된 텍스트는 비교하거나 사전 키로 쓰지 않고 UI에 그대로 전달합니다.
+    if type(issecretvalue) == "function" and issecretvalue(value) then return value end
     if type(value) ~= "string" or value == "" then return value end
     if FDJ.GetLanguage() ~= "koKR" then return value end
     if KO[value] then return KO[value] end

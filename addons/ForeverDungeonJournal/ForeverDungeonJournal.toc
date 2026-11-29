@@ -4,7 +4,7 @@
 ## Notes-koKR: 던전 우두머리, 전리품, 퀘스트와 지도를 확인합니다. /dj로 엽니다.
 ## Notes: Boss, loot and quest journal for WoW Classic dungeons.
 ## Author: Exehn
-## Version: 2.1.6
+## Version: 2.1.8
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
 ## AddonCompartmentFunc: ForeverDungeonJournal_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: ForeverDungeonJournal_OnAddonCompartmentEnter
@@ -46,6 +46,7 @@ Data\QuestChains.lua
 Data\QuestRewards.lua
 Data\QuestShareability.lua
 Data\QuestUpdates.lua
+Data\Breadcrumbs.lua
 Data\WalkNet.lua
 Localization\Content_Verified.lua
 UI\ThemeData.lua
@@ -70,6 +71,7 @@ Systems\ItemSource.lua
 Systems\SettingsPanel.lua
 Systems\RPGMode.lua
 Systems\ForeverFilter.lua
+Systems\DarkMode.lua
 Systems\BossFactionTag.lua
 Systems\MapArtFinder.lua
 Systems\WingFromText.lua
