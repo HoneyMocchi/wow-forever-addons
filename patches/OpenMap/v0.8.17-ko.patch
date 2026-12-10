@@ -1,0 +1,2238 @@
+diff --git a/Locales/koKR.lua b/Locales/koKR.lua
+index 78ace15..fededf4 100644
+--- a/Locales/koKR.lua
++++ b/Locales/koKR.lua
+@@ -643,3 +643,476 @@ L["|cffffd100Drag|r to draw   |cffffd100Right-drag|r to pan   |cffffd100Ctrl-Z|r
+ L["|cffffd100Right-click|r or |cffffd100Esc|r to go back to the world map"] = "|cffffd100오른쪽 클릭|r 또는 |cffffd100ESC|r: 세계 지도로 돌아가기"
+ L["|cffffd100Step 1 of 2:|r draw where it's wrong (if it's a spot), then Next"] = "|cffffd1001/2단계:|r 잘못된 곳이 특정 지점이라면 그곳을 그린 다음 '다음'을 누르십시오"
+ L["|cffffd100Step 1 of 2:|r draw where it's wrong (right-drag pans)"] = "|cffffd1001/2단계:|r 잘못된 곳을 그리십시오 (오른쪽 드래그: 지도 이동)"
++
++-- 한국어 보완: 0.8.8의 누락된 던전 안내·지도 강조 기록 메시지를 번역한다.
++-- 원문의 %d와 내부 저장 키/명령어는 유지한다. 다른 언어 및 지도 동작은 변경하지 않는다.
++L["%d highlights recorded: saved (OpenMapDB: worldmap, highlights) once you /reload or log out."] = "지역 강조 표시 %d개를 기록했습니다. /reload 또는 로그아웃 시 저장됩니다(OpenMapDB: worldmap, highlights)."
++L["Areas you haven't explored yet: shown as they are, or hidden like Blizzard's own map (blank parchment until you get there)."] = "아직 탐험하지 않은 지역을 원래 모습으로 표시하거나, 기본 지도처럼 방문하기 전까지 빈 양피지로 숨깁니다."
++L["Nothing to record here: this client's map has no world of its own."] = "이 클라이언트 지도에는 독립된 세계 지도가 없어 기록할 내용이 없습니다."
++L["Recording the zones' highlights: a few seconds."] = "지역 강조 표시를 기록하는 중입니다. 몇 초 정도 걸립니다."
++L["There's no map of this dungeon to show here."] = "이곳에 표시할 이 던전의 지도가 없습니다."
++L["This dungeon's loot is in the game's Adventure Guide."] = "이 던전의 전리품은 게임의 모험 안내서에서 확인할 수 있습니다."
++
++-- 지도 갱신 최적화의 누적 횟수를 기존 진단 출력에서만 보여준다.
++L["View updates: %d; full scale updates: %d; pan-only updates: %d."] = "화면 갱신 %d회 · 전체 배율 갱신 %d회 · 이동만 갱신 %d회"
++L["Performance first"] = "성능 우선"
++L["Limit detail updates to 30 Hz, remove blur and paper grain, and pause minimap detail while moving. Original detail returns when movement stops; turn this off for the original effects."] = "부가 레이어를 초당 최대 30회 갱신하고 블러·종이 질감을 끕니다. 이동 중 고해상도 세부 묘사는 잠시 쉬고, 멈추면 다시 표시합니다. 원래 효과를 사용하려면 이 옵션을 끄세요."
++
++L["Tile queries: %d entries examined / %d without index."] = "타일 조회: %d개 검사 / 인덱스 미사용 시 %d개."
++
++L["Tile cache: %d hits, %d misses, %d retained, %d evictions."] = "타일 캐시: %d회 재사용, %d회 새 요청, %d개 보관, %d개 퇴출."
++L["Load pacing: %d files a frame now (lowest %d since opening), cut %d times; frame baseline %.1f ms, longest %.1f ms."] = "불러오기 조절: 지금 프레임당 %d장(연 뒤 최저 %d장), 감축 %d회. 기준 프레임 %.1f ms, 가장 긴 프레임 %.1f ms."
++
++-- 한국어 콘텐츠 보완: 메뉴 번역과 별개로 보스/공격대/층 이름은 생성 데이터의 영어를
++-- 그대로 출력하던 부분을 보완한다. 영문 내부 키·NPC ID·지도 좌표는 변경하지 않는다.
++-- 기존 DungeonJournal 한국어 보완 사전과 NeedRoll 1.7.0의 koKR/NPC 이름을 참고했다.
++-- NeedRoll의 NPC 이름 자료 출처는 AzerothCore/MaNGOS Zero 번역 DB(GPL)이다.
++-- 신규 콘텐츠/층의 일부 이름은 문맥 번역이며, 게임의 공식 층 이름이 있으면 우선한다.
++L["Agathelos the Raging"] = "흉포한 아가테로스"
++L["Aggem Thorncurse"] = "저주의가시 아겜"
++L["Ahn'Qiraj Temple"] = "안퀴라즈 사원"
++L["Aku'mai"] = "아쿠마이"
++L["Alcaz Prison"] = "알카즈 감옥"
++L["Alzzin the Wildshaper"] = "칼날바람 알진"
++L["Ambassador Flamelash"] = "사자 화염채찍"
++L["Amnennar the Coldbringer"] = "혹한의 암네나르"
++L["Ancient Stone Keeper"] = "고대 바위 문지기"
++L["Antu'sul"] = "안투술"
++L["Arcane Anomaly"] = "비전 변형체"
++L["Arcanist Doan"] = "신비술사 도안"
++L["Archaedas"] = "아카에다스"
++L["Archivist Galford"] = "기록관 갈포드"
++L["Archmage Arugal"] = "대마법사 아루갈"
++L["Armory"] = "무기고"
++L["Atal'ai Defenders"] = "아탈라이 수호병"
++L["Atal'alarion"] = "아탈알라리온"
++L["Atrexis the Grave Knight"] = "무덤 기사 아트렉시스"
++L["Avatar of Hakkar"] = "학카르의 화신"
++L["Ayamiss the Hunter"] = "사냥꾼 아야미스"
++L["Bael'Gar"] = "밸가르"
++L["Balnazzar"] = "발나자르"
++L["Baron Aquanis"] = "군주 아쿠아니스"
++L["Baron Geddon"] = "남작 게돈"
++L["Baron Rivendare"] = "남작 리븐데어"
++L["Baron Silverlaine"] = "남작 실버레인"
++L["Baroness Anastari"] = "남작부인 아나스타리"
++L["Battleguard Sartura"] = "전투감시병 살투라"
++L["Bazil Thredd"] = "바질 스레드"
++L["Bazzalan"] = "바잘란"
++L["Bjork"] = "비요크"
++L["Black Guard Swordsmith"] = "검은호위대 검제작자"
++L["Blackfathom Deeps"] = "검은심연 나락"
++L["Blackmaw Behemoth"] = "검은아귀 거수"
++L["Blackmaw Hold"] = "검은아귀 요새"
++L["Blackrock Depths"] = "검은바위 나락"
++L["Blackwing Lair"] = "검은날개 둥지"
++L["Blazeroar"] = "불꽃포효"
++L["Bloodlord Mandokir"] = "혈군주 만도키르"
++L["Bloodmage Thalnos"] = "혈법사 탈노스"
++L["Bolt"] = "번개"
++L["Bonesnout the Unbroken"] = "불굴의 뼈주둥이"
++L["Broodlord Lashlayer"] = "용기대장 래쉬레이어"
++L["Buru the Gorger"] = "먹보 부루"
++L["C'thun"] = "쑨"
++L["Cannon Master Willey"] = "포병대장 윌리"
++L["Capital Gardens"] = "굽이나무 지구"
++L["Captain Dreadrise"] = "선장 드레드라이즈"
++L["Captain Greenskin"] = "선장 그린스킨"
++L["Captain Kromcrush"] = "대장 크롬크러쉬"
++L["Cathedral"] = "대성당"
++L["Caverns of Maraudon"] = "마라우돈 동굴"
++L["Celebras the Cursed"] = "저주받은 셀레브라스"
++L["Chamber of Battle"] = "전투의 방"
++L["Chamber of Summoning"] = "소환의 방"
++L["Charlga Razorflank"] = "서슬깃 차를가"
++L["Chief Ukorz Sandscalp"] = "족장 우코르즈 샌드스칼프"
++L["Cho'Rush the Observer"] = "정찰병 초루쉬"
++L["Chromaggus"] = "크로마구스"
++L["Cinder"] = "잉걸불"
++L["City of Dalaran"] = "달라란 도시"
++L["Commander Springvale"] = "사령관 스프링베일"
++L["Cookie"] = "쿠키"
++L["Court of the Highborne"] = "명가의 정원"
++L["Crimson Hammersmith"] = "진홍십자군 대장장이"
++L["Crimson Laboratories"] = "진홍빛 연구소"
++L["Crowd Pummeler 9-60"] = "고철 압축기 9-60"
++L["Crusader's Square"] = "십자군 광장"
++L["Darkmaster Gandling"] = "암흑스승 간들링"
++L["Deadmines"] = "죽음의 폐광"
++L["Death Speaker Jargba"] = "죽음의예언자 잘그바"
++L["Deathless Guardians"] = "불멸의 수호자"
++L["Detention Block"] = "감금 구역"
++L["Dextren Ward"] = "덱스트렌 워드"
++L["Dining Hall"] = "연회장"
++L["Dire Maul - East"] = "혈투의 전장 - 동쪽"
++L["Dire Maul - North"] = "혈투의 전장 - 북쪽"
++L["Dire Maul - West"] = "혈투의 전장 - 서쪽"
++L["Direhorn Matriarch"] = "공포뿔 우두머리"
++L["Doctor Theolen Krastinov"] = "학자 테올렌 크라스티노브"
++L["Dragonmaw Garrison"] = "용아귀 주둔지"
++L["Dreamscythe"] = "드림사이드"
++L["Dreamscythe and Weaver"] = "드림사이드와 위버"
++L["Durgen Dirgehammer"] = "두르겐 덜지해머"
++L["Eastern Kingdoms"] = "동부 왕국"
++L["Ebonroc"] = "에본로크"
++L["Edge of Madness"] = "광란의 경계"
++L["Edwin VanCleef"] = "에드윈 밴클리프"
++L["Elder Shaman Bloodmane"] = "장로 주술사 피갈기"
++L["Electrocutioner 6000"] = "기계화 문지기 6000"
++L["Emperor Dagran Thaurissan"] = "제왕 다그란 타우릿산"
++L["Excavation Site: Wetlands"] = "발굴현장: 저습지"
++L["Ezra Grimm"] = "에즈라 그림"
++L["Faldrim Anvilmar"] = "팔드림 앤빌마"
++L["Fankriss the Unyielding"] = "불굴의 판크리스"
++L["Fel Ancient"] = "지옥 고대정령"
++L["Fenrus the Devourer"] = "파멸의 펜루스"
++L["Festering Rotslime"] = "부패한 고름"
++L["Fineous Darkvire"] = "파이너스 다크바이어"
++L["Firemaw"] = "화염아귀"
++L["Flamegor"] = "플레임고르"
++L["Gahz'ranka"] = "가즈란카"
++L["Gahz'rilla"] = "가즈릴라"
++L["Galgann Firehammer"] = "갈간 파이어해머"
++L["Garr"] = "가르"
++L["Gehennas"] = "게헨나스"
++L["Geilhast"] = "게일하스트"
++L["Gelihast"] = "겔리하스트"
++L["General Angerforge"] = "사령관 앵거포지"
++L["General Drakkisath"] = "사령관 드라키사스"
++L["General Rajaxx"] = "장군 라작스"
++L["Ghamoo-ra"] = "가무라"
++L["Gilnid"] = "길니드"
++L["Gizrul the Slavener"] = "흉포한 기즈룰"
++L["Glutton"] = "게걸먹보"
++L["Gnomeregan"] = "놈리건"
++L["Golem Lord Argelmach"] = "골렘 군주 아젤마크"
++L["Golemagg the Incinerator"] = "초열의 골레마그"
++L["Gordok Commons"] = "고르독 광장"
++L["Graveyard"] = "묘지"
++L["Grimlok"] = "그림로크"
++L["Grubbis"] = "그루비스"
++L["Guard Fengus"] = "경비병 펜구스"
++L["Guard Mol'dar"] = "경비병 몰다르"
++L["Guard Slip'kik"] = "경비병 슬립킥"
++L["Hakkar"] = "학카르"
++L["Hall of Blackhand"] = "블랙핸드의 전당"
++L["Hall of the Keepers"] = "수호자의 전당"
++L["Halls of Strife"] = "투쟁의 전당"
++L["Halycon"] = "할리콘"
++L["Halycon's Lair"] = "할리콘의 둥지"
++L["Hamhock"] = "햄혹"
++L["Handler Ashka"] = "핸들러 아슈카"
++L["Hazzas"] = "하자스"
++L["Headmaster's Study"] = "교장실"
++L["Hearthsinger Forresten"] = "하스싱어 포레스턴"
++L["Herod"] = "헤로드"
++L["High Inquisitor Fairbanks"] = "종교재판관 페어뱅크스"
++L["High Inquisitor Whitemane"] = "종교재판관 화이트메인"
++L["High Interrogator Gerstahn"] = "대심문관 게르스탄"
++L["High Priest Thekal"] = "대사제 데칼"
++L["High Priest Venoxis"] = "대사제 베녹시스"
++L["High Priestess Arlokk"] = "대여사제 알로크"
++L["High Priestess Jeklik"] = "대여사제 제클릭"
++L["High Priestess Mar'li"] = "대여사제 말리"
++L["Highland Horror"] = "고원 공포괴물"
++L["Highlord Omokk"] = "대군주 오모크"
++L["Hordemar City"] = "호드마르 도시"
++L["Houndmaster Grebmar"] = "사냥개조련사 그렙마르"
++L["Houndmaster Loksey"] = "사냥개조련사 록시"
++L["Hurley Blackbreath"] = "헐레이 블랙브레스"
++L["Hydromancer Velratha"] = "유체술사 벨라타"
++L["Hydrospawn"] = "히드로스폰"
++L["Illyanna Ravenoak"] = "일샨나 레이븐오크"
++L["Immol'thar"] = "이몰타르"
++L["Impaan the Imprisoner"] = "투옥자 임판"
++L["Infurnus"] = "인푸르누스"
++L["Instructor Malicia"] = "조교 말리시아"
++L["Interrogator Vishas"] = "심문관 비샤스"
++L["Ironaya"] = "아이로나야"
++L["Ironclad Cove"] = "철갑 동굴"
++L["Jammal'an and Ogom"] = "잠말란과 오그옴"
++L["Jammal'an the Prophet"] = "예언자 잠말란"
++L["Jandice Barov"] = "잔다이스 바로브"
++L["Jergosh the Invoker"] = "기원사 제로쉬"
++L["Jin'do the Hexxer"] = "주술사 진도"
++L["Kalimdor"] = "칼림도어"
++L["Kam Deepfury"] = "캄 딥퓨리"
++L["Katerina the Cleaner"] = "청소부 카테리나"
++L["Khaz'Goroth's Seat"] = "카즈고로스의 왕좌"
++L["King Gordok"] = "왕 고르독"
++L["King Op"] = "왕 옵"
++L["Kirtonos"] = "키르토노스"
++L["Kormok"] = "코르모크"
++L["Kresh"] = "크레쉬"
++L["Krol'dok Stronghold"] = "크롤독 요새"
++L["Kurinnaxx"] = "쿠린낙스"
++L["Lady Anacondra"] = "여군주 아나콘드라"
++L["Lady Illucia Barov"] = "여군주 일루시아 바로브"
++L["Lady Sarevess"] = "여왕 사레베스"
++L["Landslide"] = "산사태"
++L["Launch Bay"] = "발사장"
++L["Lethtendris"] = "레스텐드리스"
++L["Library"] = "도서관"
++L["Lord Alexei Barov"] = "군주 알렉세이 바로브"
++L["Lord Cobrahn"] = "군주 코브란"
++L["Lord Godfrey's Chamber"] = "고드프리 경의 방"
++L["Lord Hel'nurath"] = "군주 헬누라스"
++L["Lord Incendius"] = "불의군주 인센디우스"
++L["Lord Pythas"] = "군주 피타스"
++L["Lord Roccor"] = "불의군주 록코르"
++L["Lord Serpentis"] = "군주 서펜티스"
++L["Lord Valthalak"] = "군주 발타라크"
++L["Lord Vyletongue"] = "군주 바일텅"
++L["Lordaeron Captain"] = "로데론 대장"
++L["Lorekeeper Polkelt"] = "현자 폴켈트"
++L["Lorgus Jett"] = "로구스 제트"
++L["Lower Blackrock Spire"] = "검은바위 첨탑 하층"
++L["Lower Observatory"] = "하부 전망대"
++L["Lucifron"] = "루시프론"
++L["Lyn the Ignored"] = "무시당한 린"
++L["Magister Kalendris"] = "마법학자 칼렌드리스"
++L["Magistrate Barthilas"] = "집정관 발실라스"
++L["Magmadar"] = "마그마다르"
++L["Magmus"] = "마그무스"
++L["Majordomo Executus"] = "청지기 이그젝큐투스"
++L["Maleki the Pallid"] = "냉혈한 말레키"
++L["Malor the Zealous"] = "광신자 말로"
++L["Mana Devourer"] = "마나 포식자"
++L["Mana Elemental"] = "마나 정령"
++L["Mana Wraith"] = "마나 망령"
++L["Maraudon"] = "마라우돈"
++L["Marduk Blackpool"] = "마르두크 블랙풀"
++L["Mechanical Menagerie"] = "기계 동물원"
++L["Mekgineer Thermaplugg"] = "기계박사 텔마플러그"
++L["Min'loth the Serpent"] = "뱀 민로스"
++L["Miner Johnson"] = "광부 존슨"
++L["Moam"] = "모암"
++L["Molten Core"] = "화산 심장부"
++L["Moonshrine Sanctum"] = "달의 제단 성소"
++L["Mordresh Fire Eye"] = "불꽃눈 모드레쉬"
++L["Morphaz"] = "몰파즈"
++L["Morphaz and Hazzas"] = "몰파즈와 하자스"
++L["Mother Smolderweb"] = "여왕 불그물거미"
++L["Mr. Smite"] = "미스터 스마이트"
++L["Mutanus the Devourer"] = "걸신들린 무타누스"
++L["Nanaya"] = "나나야"
++L["Nar'gurk"] = "나르구르크"
++L["Nefarian"] = "네파리안"
++L["Nefarian's Lair"] = "네파리안의 둥지"
++L["Nekrum Gutchewer"] = "네크룸 거트츄어"
++L["Nerub'enkan"] = "네룹엔칸"
++L["Noxxion"] = "녹시온"
++L["Obsidian Sentinel"] = "흑요석 파수꾼"
++L["Odo the Blindwatcher"] = "눈먼감시자 오도"
++L["Oggleflint"] = "오글플린트"
++L["Old Serra'kis"] = "늙은 세라키스"
++L["Onyxia"] = "오닉시아"
++L["Onyxia's Lair"] = "오닉시아의 둥지"
++L["Ossirian the Unscarred"] = "무적의 오시리안"
++L["Ouro"] = "아우로"
++L["Overlord Ramtusk"] = "대군주 램터스크"
++L["Overlord Wyrmthalak"] = "대군주 웜타라크"
++L["Overseer Mugg"] = "감독관 머그"
++L["Overseer Wrex"] = "감독관 렉스"
++L["Phalanx"] = "팔란스"
++L["Plaguemaw the Rotting"] = "썩어가는 역병아귀"
++L["Plugger Spazzring"] = "플러거 스파즈링"
++L["Plunder"] = "약탈"
++L["Postmaster Malown"] = "우체국장 말로운"
++L["Primeval Elemental"] = "태고의 정령"
++L["Prince Tortheldrin"] = "왕자 토르텔드린"
++L["Princess Huhuran"] = "공주 후후란"
++L["Princess Moira Bronzebeard"] = "공주 모이라 브론즈비어드"
++L["Princess Theradras"] = "공주 테라드라스"
++L["Prison of Immol'Thar"] = "이몰타르의 감옥"
++L["Pusillin"] = "푸실린"
++L["Pyroguard Emberseer"] = "불의수호자 엠버시어"
++L["Pyromancer Loregrain"] = "화염술사 로어그레인"
++L["Quartermaster Zigris"] = "병참장교 지그리스"
++L["Ragefire Chasm"] = "성난불길 협곡"
++L["Ragglesnout"] = "너덜주둥이"
++L["Ragnaros"] = "라그나로스"
++L["Ramstein the Gorger"] = "먹보 람스타인"
++L["Ras Frostwhisperer"] = "라스 프로스트위스퍼"
++L["Rath'mael"] = "라스마엘"
++L["Rattlegore"] = "들창어금니"
++L["Ravasaur Hunters"] = "라바사우루스 사냥꾼"
++L["Razorclaw the Butcher"] = "도살자 칼날발톱"
++L["Razorfen Downs"] = "가시덩굴 구릉"
++L["Razorfen Kraul"] = "가시덩굴 우리"
++L["Razorgore the Untamed"] = "폭군 서슬송곳니"
++L["Razorlash"] = "칼날채찍"
++L["Relic Guardian"] = "유물 수호자"
++L["Rethilgore"] = "레실고어"
++L["Revelosh"] = "레벨로쉬"
++L["Rhahk'Zor"] = "라크조르"
++L["Ribbly Screwspigot"] = "리블리 스크류스피곳"
++L["Ring of Law"] = "법의 심판장"
++L["Roogug"] = "루구그"
++L["Rotgrip"] = "썩은아귀"
++L["Ruins of Ahn'Qiraj"] = "안퀴라즈 폐허"
++L["Ruins of Lordaeron"] = "로데론의 폐허"
++L["Saltspine"] = "소금가시"
++L["Scarlet Monastery - Armory"] = "붉은십자군 수도원 - 무기고"
++L["Scarlet Monastery - Cathedral"] = "붉은십자군 수도원 - 대성당"
++L["Scarlet Monastery - Graveyard"] = "붉은십자군 수도원 - 묘지"
++L["Scarlet Monastery - Library"] = "붉은십자군 수도원 - 도서관"
++L["Scholomance"] = "스칼로맨스"
++L["Shade of Eranikus"] = "에라니쿠스의 사령"
++L["Shade of the Archmage"] = "대마법사의 망령"
++L["Shadetooth"] = "그늘이빨"
++L["Shadow Hunter Vosh'gajin"] = "어둠사냥꾼 보쉬가진"
++L["Shadowfang Keep"] = "그림자송곳니 성채"
++L["Shadowforge City"] = "어둠괴철로 도시"
++L["Shadowpriest Sezz'ziz"] = "어둠의사제 세즈지즈"
++L["Shaper's Terrace"] = "창조주의 테라스"
++L["Shazzrah"] = "샤즈라"
++L["Silithid Royalty"] = "실리시드 왕실"
++L["Skitterweb Tunnels"] = "그물거미굴"
++L["Skul"] = "스컬"
++L["Skum"] = "스컴"
++L["Slavecrusher Grox"] = "노예분쇄자 그록스"
++L["Sneed"] = "스니드"
++L["Snowtalon"] = "눈발톱"
++L["Stomper Kreeg"] = "천둥발 크리그"
++L["Stonespine"] = "뾰족바위"
++L["Stormwind Stockade"] = "스톰윈드 지하감옥"
++L["Stratholme"] = "스트라솔름"
++L["Sulfuron Harbinger"] = "설퍼론 사자"
++L["Sunken Temple"] = "가라앉은 사원"
++L["Taragaman the Hungerer"] = "욕망의 타라가만"
++L["Targorr the Dread"] = "흉악범 타고르"
++L["Tazz'Alor"] = "타즈알로르"
++L["Tendris Warpwood"] = "굽이나무 텐드리스"
++L["The Abandoned"] = "버림받은 자"
++L["The Beast"] = "괴수"
++L["The Butcher"] = "도륙검"
++L["The Courtyard"] = "안뜰"
++L["The Deadmines"] = "죽음의 폐광"
++L["The Dormitory"] = "기숙사"
++L["The Drowned City"] = "가라앉은 도시"
++L["The Forbidding Sea"] = "성난폭풍 해안"
++L["The Forgotten Pool"] = "잊혀진 웅덩이"
++L["The Gauntlet"] = "시련의 거리"
++L["The Great Sea"] = "대해"
++L["The Hall of Gears"] = "톱니바퀴 전당"
++L["The Hall of Thanes"] = "영주의 전당"
++L["The Hive Undergrounds"] = "지하 벌집"
++L["The Lost Dwarves"] = "길 잃은 드워프"
++L["The Molten Core"] = "화산 심장부"
++L["The Pool of Ask'Ar"] = "아스카르의 웅덩이"
++L["The Prophet Skeram"] = "예언자 스케람"
++L["The Questioner"] = "심문자"
++L["The Ravenian"] = "라베니안"
++L["The Reliquary"] = "유물 보관실"
++L["The Seven"] = "일곱 드워프"
++L["The Shrine of Eldretharr"] = "엘드레스의 제단"
++L["The Temple Gates"] = "사원 관문"
++L["The Unforgiven"] = "용서받지 못한 자"
++L["The Upper Study"] = "상층 서재"
++L["The Vacant Den"] = "텅 빈 굴"
++L["The Vault"] = "금고"
++L["The Veiled Sea"] = "장막의 바다"
++L["The Wall Walk"] = "성벽 통로"
++L["Theka the Martyr"] = "순교자 데카"
++L["Thunderhoof"] = "천둥발굽"
++L["Tidemistress Ca'zass"] = "파도여왕 카자스"
++L["Timmy the Cruel"] = "잔혹한 티미"
++L["Tinkerer Gizlock"] = "땜장이 기즐록"
++L["Tinkers' Court"] = "땜장이 왕실"
++L["Titanosaur"] = "티타노사우루스"
++L["Tsu'zee"] = "츄지"
++L["Tuten'kash"] = "투텐카쉬"
++L["Twilight Commander Zarmok"] = "황혼의 사령관 자르목"
++L["Twilight Lord Kelris"] = "황혼의 군주 켈리스"
++L["Twin Emperors"] = "쌍둥이 황제"
++L["Uldaman"] = "울다만"
++L["Unbound Spirit"] = "속박 풀린 영혼"
++L["Unstable Sentinel"] = "불안정한 파수병"
++L["Upper Blackrock Spire"] = "검은바위 첨탑 상층"
++L["Upper Observatory"] = "상부 전망대"
++L["Urok Doomhowl"] = "우로크 둠하울"
++L["Vaelastrasz the Corrupt"] = "타락한 밸라스트라즈"
++L["Var'Taka"] = "바르타카"
++L["Varrox Bleakhoof"] = "바록스 황량굽"
++L["Vault of C'Thun"] = "쑨의 금고"
++L["Vectus"] = "벡투스"
++L["Venomridge"] = "독마루"
++L["Verdan the Everliving"] = "영생의 베르단"
++L["Viktor the Vile"] = "비열한 빅토르"
++L["Viscidus"] = "비시두스"
++L["Viscous Fallout"] = "방사성 폐기물"
++L["Vitrix"] = "비트릭스"
++L["Wailing Caverns"] = "통곡의 동굴"
++L["War Master Voone"] = "대장군 부네"
++L["Warchief Rend Blackhand"] = "대족장 렌드 블랙핸드"
++L["Warder Stilgiss"] = "문지기 스틸기스"
++L["Warpwood Quarter"] = "굽이나무 지구"
++L["Weaver"] = "위버"
++L["Witch Doctor Zum'rah"] = "의술사 줌라"
++L["Witherfang"] = "시든송곳니"
++L["Withermaw"] = "시든아귀"
++L["Wolf Master Nandos"] = "늑대왕 난도스"
++L["Zaetar's Grave"] = "재타르의 무덤"
++L["Zevrim Thornhoof"] = "제브림 쏜후프"
++L["Zul'Alai"] = "줄알라이"
++L["Zul'Farrak"] = "줄파락"
++L["Zul'Gurub"] = "줄구룹"
++
++-- 층 이름은 실행 시점의 클라이언트 번역을 먼저 확인한다.
++local floorTokens = {
++ ["Capital Gardens"] = "DUNGEON_FLOOR_DIREMAUL2",
++ ["Caverns of Maraudon"] = "DUNGEON_FLOOR_MARAUDON1",
++ ["Chamber of Battle"] = "DUNGEON_FLOOR_BLACKROCKSPIRE6",
++ ["Chamber of Summoning"] = "DUNGEON_FLOOR_SCHOLOMANCE2",
++ ["Court of the Highborne"] = "DUNGEON_FLOOR_DIREMAUL3",
++ ["Crimson Laboratories"] = "DUNGEON_FLOOR_BLACKWINGLAIR3",
++ ["Crusader's Square"] = "DUNGEON_FLOOR_STRATHOLME1",
++ ["Detention Block"] = "DUNGEON_FLOOR_BLACKROCKDEPTHS1",
++ ["Dining Hall"] = "DUNGEON_FLOOR_SHADOWFANGKEEP2",
++ ["Dragonmaw Garrison"] = "DUNGEON_FLOOR_BLACKWINGLAIR1",
++ ["Gordok Commons"] = "DUNGEON_FLOOR_DIREMAUL1",
++ ["Hall of Blackhand"] = "DUNGEON_FLOOR_BLACKROCKSPIRE4",
++ ["Hall of the Keepers"] = "DUNGEON_FLOOR_ULDAMAN1",
++ ["Halls of Strife"] = "DUNGEON_FLOOR_BLACKWINGLAIR2",
++ ["Halycon's Lair"] = "DUNGEON_FLOOR_BLACKROCKSPIRE5",
++ ["Headmaster's Study"] = "DUNGEON_FLOOR_SCHOLOMANCE4",
++ ["Hordemar City"] = "DUNGEON_FLOOR_BLACKROCKSPIRE3",
++ ["Ironclad Cove"] = "DUNGEON_FLOOR_THEDEADMINES2",
++ ["Khaz'Goroth's Seat"] = "DUNGEON_FLOOR_ULDAMAN2",
++ ["Launch Bay"] = "DUNGEON_FLOOR_GNOMEREGAN3",
++ ["Lord Godfrey's Chamber"] = "DUNGEON_FLOOR_SHADOWFANGKEEP6",
++ ["Lower Observatory"] = "DUNGEON_FLOOR_SHADOWFANGKEEP4",
++ ["Moonshrine Sanctum"] = "DUNGEON_FLOOR_BLACKFATHOMDEEPS2",
++ ["Nefarian's Lair"] = "DUNGEON_FLOOR_BLACKWINGLAIR4",
++ ["Prison of Immol'Thar"] = "DUNGEON_FLOOR_DIREMAUL4",
++ ["Shadowforge City"] = "DUNGEON_FLOOR_BLACKROCKDEPTHS2",
++ ["Skitterweb Tunnels"] = "DUNGEON_FLOOR_BLACKROCKSPIRE2",
++ ["Tazz'Alor"] = "DUNGEON_FLOOR_BLACKROCKSPIRE1",
++ ["The Courtyard"] = "DUNGEON_FLOOR_SHADOWFANGKEEP1",
++ ["The Deadmines"] = "DUNGEON_FLOOR_THEDEADMINES1",
++ ["The Dormitory"] = "DUNGEON_FLOOR_GNOMEREGAN2",
++ ["The Forgotten Pool"] = "DUNGEON_FLOOR_BLACKFATHOMDEEPS3",
++ ["The Gauntlet"] = "DUNGEON_FLOOR_STRATHOLME2",
++ ["The Hall of Gears"] = "DUNGEON_FLOOR_GNOMEREGAN1",
++ ["The Hive Undergrounds"] = "DUNGEON_FLOOR_AHNQIRAJ1",
++ ["The Pool of Ask'Ar"] = "DUNGEON_FLOOR_BLACKFATHOMDEEPS1",
++ ["The Reliquary"] = "DUNGEON_FLOOR_SCHOLOMANCE1",
++ ["The Shrine of Eldretharr"] = "DUNGEON_FLOOR_DIREMAUL6",
++ ["The Temple Gates"] = "DUNGEON_FLOOR_AHNQIRAJ2",
++ ["The Upper Study"] = "DUNGEON_FLOOR_SCHOLOMANCE3",
++ ["The Vacant Den"] = "DUNGEON_FLOOR_SHADOWFANGKEEP3",
++ ["The Wall Walk"] = "DUNGEON_FLOOR_SHADOWFANGKEEP7",
++ ["Tinkers' Court"] = "DUNGEON_FLOOR_GNOMEREGAN4",
++ ["Upper Observatory"] = "DUNGEON_FLOOR_SHADOWFANGKEEP5",
++ ["Vault of C'Thun"] = "DUNGEON_FLOOR_AHNQIRAJ3",
++ ["Warpwood Quarter"] = "DUNGEON_FLOOR_DIREMAUL5",
++ ["Zaetar's Grave"] = "DUNGEON_FLOOR_MARAUDON2",
++}
++function ns.LocalizedFloor(name)
++ if not name then return nil end
++ local key = floorTokens[name]
++ local official = key and _G[key]
++ if type(official) == "string" and official ~= "" and official ~= name then return official end
++ return L[name]
++end
+diff --git a/Map/Close.lua b/Map/Close.lua
+index a9f22b0..747f06c 100644
+--- a/Map/Close.lua
++++ b/Map/Close.lua
+@@ -140,6 +140,44 @@ local fresh = {}                -- { texture, when it was set }: set lately, not
+ local TileKey = function(cont, tx, ty) return cont * 4096 + tx * 64 + ty end   -- (a number: no string a tile a frame)
+ local wantedTiles, wantedGap = {}, {}   -- (reused each update)
+ 
++-- 화면 밖 타일은 숨기고 앵커를 끊되 최근 사용한 파일/색상은 보존한다. 되돌아가면
++-- 같은 텍스처를 다시 연결하므로 SetTexture와 색상/마스크 초기화를 반복하지 않는다.
++-- 무제한 보관 대신 native 96개, LOD 24개로 제한한다. 초과분은 기존 풀로 돌려보낸다.
++-- 이중 연결 LRU는 입출고/퇴출 모두 O(1)이며 노드는 텍스처와 함께 재사용한다.
++-- budget/deferred: 한 번의 화면 갱신에서 새로 만드는 타일 수를 제한한다(S.SetView가 설정).
++-- 넘친 타일은 다음 갱신으로 미루므로 이동 중에도 레이어를 끄지 않고 조금씩 채울 수 있다.
++local TileReuse = { native = { limit = 96, size = 0, nodes = {} }, lod = { limit = 24, size = 0, nodes = {} }, hits = 0, misses = 0, evictions = 0,
++	budget = math.huge, deferred = false, deferrals = 0 }
++S.tileReuseStats = TileReuse
++local function CacheUnlink(cache, node)
++	if node.prev then node.prev.next = node.next else cache.first = node.next end
++	if node.next then node.next.prev = node.prev else cache.last = node.prev end
++	cache.nodes[node.key] = nil
++	cache.size = cache.size - 1
++	node.prev, node.next = nil, nil
++end
++local function CacheTake(cache, key)
++	local node = cache.nodes[key]
++	if not node then TileReuse.misses = TileReuse.misses + 1; return end
++	CacheUnlink(cache, node)
++	TileReuse.hits = TileReuse.hits + 1
++	return node.value
++end
++local function CachePut(cache, key, value)
++	local node = value.omCacheNode or {}
++	value.omCacheNode = node
++	node.key, node.value, node.prev, node.next = key, value, cache.last, nil
++	if cache.last then cache.last.next = node else cache.first = node end
++	cache.last, cache.nodes[key], cache.size = node, node, cache.size + 1
++	if cache.size > cache.limit then
++		local oldest = cache.first
++		CacheUnlink(cache, oldest)
++		TileReuse.evictions = TileReuse.evictions + 1
++		return oldest.value
++	end
++end
++
++
+ -- a tile, through its continent's land (S.LandMask): the minimap's sea is left out
+ local function Tile(layer, fid, cont)
+ 	local t = tremove(pool)
+@@ -162,9 +200,10 @@ end
+ local function DropTile(key)
+ 	local t = tiles[key]
+ 	t.omGone = nil
+-	for _, tex in ipairs(t) do tex:Hide(); S.UnplaceWorld(tex) end
++	for _, tex in ipairs(t) do tex:Hide(); tex:ClearAllPoints(); S.UnplaceWorld(tex) end
+ 	tiles[key] = nil
+-	pool[#pool + 1] = t
++	local evicted = CachePut(TileReuse.native, key, t)
++	if evicted then pool[#pool + 1] = evicted end
+ end
+ 
+ -- The smaller copies of the minimap (ns.MapMinimapLOD, tools/map-preview/minimaplod.py): its detail
+@@ -190,6 +229,7 @@ end
+ 
+ local function LODPiece(layer, cont, sub)
+ 	local t = tremove(lodPool) or layer:CreateTexture(nil, "ARTWORK")
++	t.omViewAlpha = nil -- LOD 풀 재사용 시 캐시 무효화
+ 	t:SetDrawLayer("ARTWORK", sub)
+ 	t:SetDesaturation(MINI_DESAT)
+ 	t.omA = nil                 -- (see Tile)
+@@ -215,9 +255,12 @@ local function ShowLOD(layer, cont, level, per, keys, tx0, tx1, ty0, ty1, alpha)
+ 					local u0, v0 = S.FromYards(cont, (32 - row * per) * TILE, (32 - col * per) * TILE)
+ 					local u1, v1 = S.FromYards(cont, (32 - (row + 1) * per) * TILE, (32 - (col + 1) * per) * TILE)
+ 					if u0 and u1 then           -- (none for a piece off the stitched world: Outland's, on 530)
+-						t = LODPiece(layer, cont, -level)
+-						t:SetTexture(LOD .. cont .. "_" .. per .. "_" .. col .. "_" .. row, nil, nil, "LINEAR")
+-						S.FadeIn(t, 0)
++						t = CacheTake(TileReuse.lod, key)
++						if not t then
++							t = LODPiece(layer, cont, -level)
++							t:SetTexture(LOD .. cont .. "_" .. per .. "_" .. col .. "_" .. row, nil, nil, "LINEAR")
++							S.FadeIn(t, 0)
++						end
+ 						t.omA = nil             -- (a pooled one's: set again below)
+ 						lodPieces[key] = t
+ 						fresh[#fresh + 1] = { t, GetTime() }
+@@ -307,20 +350,36 @@ local function UpdateMinimap(layer, conts, u, v, hu, hv, mix, discardOutgoing)
+ 						end
+ 						if fid then
+ 							local key = TileKey(cont, tx, ty)
+-							wanted[key] = true
+ 							local t = tiles[key]
+ 							if not t then
+-								t = Tile(layer, fid, cont)
+-								tiles[key] = t
+-								fresh[#fresh + 1] = { t[1], GetTime() }
+-								t[1]:SetVertexColor(TileTone((u0 + u1) / 2, (v0 + v1) / 2))
+-								for _, tex in ipairs(t) do
+-									S.PlaceWorld(tex, math.min(u0, u1), math.min(v0, v1), math.max(u0, u1), math.max(v0, v1))
+-									tex:Show()
++								t = CacheTake(TileReuse.native, key)
++								if not t then
++									-- 새 타일(파일 지정·마스크·색조 계산)은 갱신당 정해진 수만 만든다.
++									-- 남은 것은 표시만 미루고, S.SetView가 다음 갱신을 예약한다.
++									if TileReuse.budget > 0 then
++										TileReuse.budget = TileReuse.budget - 1
++										t = Tile(layer, fid, cont)
++										fresh[#fresh + 1] = { t[1], GetTime() }
++										t[1]:SetVertexColor(TileTone((u0 + u1) / 2, (v0 + v1) / 2))
++									else
++										TileReuse.deferred = true
++									end
++								end
++								if t then
++									tiles[key] = t
++									for _, tex in ipairs(t) do
++										S.PlaceWorld(tex, math.min(u0, u1), math.min(v0, v1), math.max(u0, u1), math.max(v0, v1))
++										tex:Show()
++									end
+ 								end
+ 							end
+-							t.omGone = nil
+-							if t.omA ~= a3 then t.omA = a3 S.SetAlphaSoft(t[1], a3) end
++							-- 생성 한도에 도달하면 t가 nil일 수 있다. 타일 생성은 다음
++							-- 갱신으로 미루고, 현재 타일에만 투명도를 한 번 적용한다.
++							if t then
++								wanted[key] = true
++								t.omGone = nil
++								if t.omA ~= a3 then t.omA = a3; S.SetAlphaSoft(t[1], a3) end
++							end
+ 						end
+ 					end
+ 				end
+@@ -333,24 +392,25 @@ local function UpdateMinimap(layer, conts, u, v, hu, hv, mix, discardOutgoing)
+ 	local held = false
+ 	for key, t in pairs(tiles) do
+ 		if not wanted[key] then
+-			if not discardOutgoing and Held(t, now, waiting) then held = true else DropTile(key) end
++			if not discardOutgoing and Held(t, now, waiting or TileReuse.deferred) then held = true else DropTile(key) end
+ 		end
+ 	end
+ 	for key, t in pairs(lodPieces) do
+ 		if not wantedLOD[key] then
+-			if not discardOutgoing and Held(t, now, waiting) then
++			if not discardOutgoing and Held(t, now, waiting or TileReuse.deferred) then
+ 				held = true
+ 			else
+ 				t.omGone = nil
+-				t:Hide(); S.UnplaceWorld(t)
++				t:Hide(); t:ClearAllPoints(); S.UnplaceWorld(t)
+ 				lodPieces[key] = nil
+-				lodPool[#lodPool + 1] = t
++				local evicted = CachePut(TileReuse.lod, key, t)
++				if evicted then lodPool[#lodPool + 1] = evicted end
+ 			end
+ 		end
+ 	end
+ 	-- A wider reopen can drop textures while their files are still loading.
+ 	if discardOutgoing then waiting = MinimapWaiting(now, true) end
+-	if held or waiting then LookAgain() end
++	if (held or waiting) and not TileReuse.deferred then LookAgain() end
+ 	if #fresh > 64 then wipe(fresh) end     -- (never a long list: the hold has its cap anyway)
+ end
+ 
+@@ -428,6 +488,7 @@ local function UpdateGapMinimap(conts, u, v, hu, hv, alpha)
+ 									tex:AddMaskTexture(landMask)
+ 									tex.cont = cont
+ 								end
++								tex.omViewAlpha = nil -- 간극 타일 풀 재사용 시 초기화
+ 								tex:SetTexture(fid, nil, nil, "LINEAR")
+ 								S.FadeIn(tex, 0)
+ 								tex:SetVertexColor(Tint(GapTone(cu, cv)))
+@@ -435,7 +496,7 @@ local function UpdateGapMinimap(conts, u, v, hu, hv, alpha)
+ 								tex:Show()
+ 								gapTiles[key] = tex
+ 							end
+-							S.SetAlphaSoft(tex, alpha)
++							if tex.omViewAlpha ~= alpha then S.SetAlphaSoft(tex, alpha); tex.omViewAlpha = alpha end
+ 						end
+ 					end
+ 				end
+@@ -897,8 +958,43 @@ BlurRest.frame:SetScript("OnUpdate", function(self)
+ end)
+ 
+ S.closeView = {}
++-- 성능 모드: 예전에는 이동이 시작되면 미니맵·지하 레이어를 통째로 숨기고 멈춘 뒤 한꺼번에
++-- 되살렸다. 이동 시작과 정지 때마다 전 지역의 음영을 다시 계산했고, 멈춘 순간 새 타일이 한
++-- 프레임에 몰려 끊겼으며, 세부 묘사가 사라졌다 나타나는 것도 눈에 보였다. 이제는 레이어를
++-- 계속 표시하고 새 타일만 갱신당 TILE_BUDGET개씩 만든다. 남은 타일이 있으면 이 프레임이
++-- 다음 갱신을 예약한다(화면 갱신은 WorldMap.lua에서 최대 30Hz로 합쳐진다).
++local PerfRest = { frame = CreateFrame("Frame"), TILE_BUDGET = 8 }
++-- 한 번의 갱신에서 새로 만들 타일 수. 고정값 대신 프레임 시간 조절기(Stitch.lua의 S.Flow)를 따른다:
++-- 프레임이 길어지면 2개까지 줄고, 여유가 있으면 TILE_BUDGET까지 늘어난다.
++function PerfRest.Budget()
++	local P = S.Flow
++	if not P then return PerfRest.TILE_BUDGET end
++	P.Wake()
++	return math.max(2, math.min(PerfRest.TILE_BUDGET, math.floor(P.rate / 3)))
++end
++PerfRest.frame:Hide()
++PerfRest.frame:SetScript("OnUpdate", function(self)
++	self:Hide()
++	-- 미룬 타일만 이어서 채운다. 예전에는 타일 8개를 더 만들려고 화면 갱신 전체(바다·컬링·도시·지하·
++	-- 훅)를 30Hz로 다시 돌렸다. 화면은 마지막 S.SetView 때 그대로이므로 그때의 값으로 미니맵만 갱신한다.
++	local L, a = S.closeLayers, S.closeView.args
++	if PerfRest.conts and L and a and L.minimap:IsVisible() then
++		TileReuse.budget, TileReuse.deferred = PerfRest.Budget(), false
++		Try("minimap", UpdateMinimap, L.minimap, PerfRest.conts, a[1], a[2], a[3], a[4], PerfRest.mix)
++		if TileReuse.deferred then
++			TileReuse.deferrals = TileReuse.deferrals + 1
++			self:Show()
++		end
++		return
++	end
++	if mod.RefreshView then mod.RefreshView() end
++end)
++
+ function S.SetView(u, v, hu, hv, zoom, steps, reopening)
+ 	steps = steps or zoom
++	local fast = mod.db.performanceMode ~= false
++	TileReuse.budget = fast and PerfRest.Budget() or math.huge
++	TileReuse.deferred = false
+ 	local L = S.closeLayers
+ 	if not L then return end
+ 	if not ns.Safe.Finite(u, v, hu, hv, zoom) then return end   -- (not a view: #261's NaN)
+@@ -908,12 +1004,16 @@ function S.SetView(u, v, hu, hv, zoom, steps, reopening)
+ 	local start = debugprofilestop and debugprofilestop()
+ 	cv.zoom, cv.time, cv.updates = zoom, GetTime(), (cv.updates or 0) + 1
+ 	cv.args = cv.args or {}
++	-- 화면이 실제로 바뀐 갱신만 "이동"으로 센다. 미룬 타일을 채우거나(PerfRest) 잠시 뒤 다시 보는
++	-- (LookAgain) 갱신은 같은 화면을 다시 부르는 것인데, 이것까지 이동으로 세어서 화면이 멈춰 있어도
++	-- 지역 이름의 테두리가 꺼지고 파일 불러오기가 "이동 중" 예산(12장)에 묶여 있었다.
++	local moved = not (cv.args[1] == u and cv.args[2] == v and cv.args[3] == hu and cv.args[4] == hv and cv.args[5] == zoom)
+ 	cv.args[1], cv.args[2], cv.args[3], cv.args[4], cv.args[5], cv.args[6] = u, v, hu, hv, zoom, steps   -- (LookAgain)
+-	if S.Moved then S.Moved() end
++	if S.Moved and moved then S.Moved() end
+ 	local cont = Try("continent", ContinentAt, u, v)
+ 	Try("sea", S.SetSea, u, v, hu, hv)
+ 	Try("culling", S.Cull, u - hu, v - hv, u + hu, v + hv)
+-	local soft = mod.db.soften and Smooth(zoom, SOFT_FADE) or 0
++	local soft = not fast and mod.db.soften and Smooth(zoom, SOFT_FADE) or 0
+ 	cv.soft = soft
+ 	local now = GetTime()
+ 	local moving = (mod.Zooming and mod.Zooming()) or now - BlurRest.at < BlurRest.gap
+@@ -957,12 +1057,18 @@ function S.SetView(u, v, hu, hv, zoom, steps, reopening)
+ 	if S.MinimapShown then S.MinimapShown(mix > 0.004) end   -- (unexplored land hidden over it: Stitch.lua)
+ 	local conts = Try("continents", ContinentsInView, u, v, hu, hv) or {}
+ 	Try("minimap", UpdateMinimap, L.minimap, conts, u, v, hu, hv, mix, discardOutgoing)
++	PerfRest.conts, PerfRest.mix = conts, mix   -- (미룬 타일을 이어서 채울 때 쓴다: PerfRest의 OnUpdate)
++	-- 예산을 넘겨 미룬 타일이 있으면 다음 갱신에서 이어서 채운다.
++	if TileReuse.deferred then
++		TileReuse.deferrals = TileReuse.deferrals + 1
++		PerfRest.frame:Show()
++	end
+ 	Try("underground cities' minimap", UpdateCityMinimap, u, v, hu, hv, inside)
+ 	cv.gapTiles = Try("minimap in the gaps", UpdateGapMinimap, conts, u, v, hu, hv,
+-		mod.db.minimap and mod.db.gapMinimap and GAP_MIX * Smooth(steps, GAP_FADE) or 0)
++		not fast and mod.db.minimap and mod.db.gapMinimap and GAP_MIX * Smooth(steps, GAP_FADE) or 0)
+ 	local under = Try("underground", UpdateUnderground, L.under, cont, u, v, hu, hv, steps) or 0
+ 	-- the out-of-focus world above a cave gets heavier grain
+-	Try("grain", UpdateGrain, L.grain, u, v, hu, hv, math.max(soft, math.min(1.4, under * 1.4)))
++	Try("grain", UpdateGrain, L.grain, u, v, hu, hv, fast and 0 or math.max(soft, math.min(1.4, under * 1.4)))
+ 	-- the hooks' names made once, not a new string each a frame
+ 	S.viewHookNames = S.viewHookNames or {}
+ 	local names = S.viewHookNames
+diff --git a/Map/Combat.lua b/Map/Combat.lua
+index 88f140b..8f6ce6d 100644
+--- a/Map/Combat.lua
++++ b/Map/Combat.lua
+@@ -144,27 +144,150 @@ local function Install(worldMap)
+ 	ns.RegisterEvent(owner, "PLAYER_REGEN_ENABLED", Flush)
+ end
+ 
+-local said = false
+-local function Blocked(_, _, addon, action)
+-	if said or addon ~= "OpenMap" or not map or not InPvP() then return end
+-	action = tostring(action or "")
+-	if not (action:find("ReportPlayerIsPVPAFK", 1, true) or action:find("UNKNOWN", 1, true)) then return end
+-	said = true
+-	ns:Print(ns.L["%s was blocked. Type /reload here and it works in this battleground."], _G.PVP_REPORT_AFK or "Report AFK")
++-- OpenMap #516: defer the normal world-map quest pin's protected mouse
++-- setting until combat ends. The old global scan also wrapped group-member
++-- pins and broke the battleground Report AFK menu (#472); leave those alone.
++local questPinGuardOwner = {}
++function mod:SetupQuestPinCombatGuard(worldMap)
++	if ns.Client ~= "Forever" or not QuestPinMixin or not MapCanvasPinMixin then return end
++	local originalQuestPassthrough = QuestPinMixin.CheckMouseButtonPassthrough
++	if type(originalQuestPassthrough) ~= "function"
++		or originalQuestPassthrough ~= MapCanvasPinMixin.CheckMouseButtonPassthrough then return end
++	local pending = setmetatable({}, { __mode = "k" })
++
++	local function IsOrdinaryWorldMapPin(pin)
++		if pin:GetMap() ~= worldMap then return false end
++		local _, instanceType = IsInInstance()
++		return instanceType ~= "pvp" and instanceType ~= "arena"
++	end
++
++	local function QuestPassthrough(pin, ...)
++		if InCombatLockdown() and IsOrdinaryWorldMapPin(pin) then
++			-- A pooled pin may be reused several times before combat ends.
++			-- Only its last request is relevant, including any nil arguments.
++			pending[pin] = { n = select("#", ...), ... }
++			return
++		end
++		pending[pin] = nil
++		return originalQuestPassthrough(pin, ...)
++	end
++
++	-- XML copies the mixin for new quest pins. Point existing quest pins too,
++	-- since they may have been pooled before OpenMap initialized.
++	QuestPinMixin.CheckMouseButtonPassthrough = QuestPassthrough
++	local questPool = worldMap.pinPools and worldMap.pinPools.QuestPinTemplate
++	if questPool then
++		for _, method in ipairs({ "EnumerateActive", "EnumerateInactive" }) do
++			local enumerate = questPool[method]
++			if type(enumerate) == "function" then
++				for pin in enumerate(questPool) do
++					if not pin:IsForbidden() and pin.CheckMouseButtonPassthrough == originalQuestPassthrough then
++						pin.CheckMouseButtonPassthrough = QuestPassthrough
++					end
++				end
++			end
++		end
++	end
++
++	ns.RegisterEvent(questPinGuardOwner, "PLAYER_REGEN_ENABLED", function()
++		if InCombatLockdown() then return end
++		for pin, args in pairs(pending) do
++			pending[pin] = nil
++			-- Released pins have no map. Requests left over when switching to
++			-- a battleground must not apply to the new map's state.
++			if not pin:IsForbidden() and IsOrdinaryWorldMapPin(pin) then
++				originalQuestPassthrough(pin, unpack(args, 1, args.n))
++			end
++		end
++	end)
+ end
+ 
+-local waitOwner, blockedOwner = {}, {}
+-function mod:SetupCombat(worldMap)
+-	if map or not worldMap then return end
+-	if not InPvP() then
+-		Install(worldMap)
+-	else
+-		ns.RegisterEvent(waitOwner, "PLAYER_ENTERING_WORLD", function()
+-			if map or InPvP() then return end
+-			ns.UnregisterEvent(waitOwner, "PLAYER_ENTERING_WORLD")
+-			Install(worldMap)
+-		end)
++local areaPOIGuardOwner = {}
++local areaPOIGuardInstalled = false
++
++function mod:SetupAreaPOIPinCombatGuard(worldMap)
++	if ns.Client ~= "Forever" or areaPOIGuardInstalled or not AreaPOIPinMixin then return end
++	local inherited = SuperTrackablePoiPinMixin and SuperTrackablePoiPinMixin.UpdateMousePropagation
++		or SuperTrackablePinMixin and SuperTrackablePinMixin.UpdateMousePropagation
++	local original = AreaPOIPinMixin.UpdateMousePropagation or inherited
++	if type(original) ~= "function" then return end
++	local originalPassthrough = AreaPOIPinMixin.CheckMouseButtonPassthrough
++		or (MapCanvasPinMixin and MapCanvasPinMixin.CheckMouseButtonPassthrough)
++	local pending = setmetatable({}, { __mode = "k" })
++
++	local function Queue(pin, field, value)
++		local request = pending[pin] or {}
++		request[field] = value
++		pending[pin] = request
+ 	end
+-	ns.RegisterEvent(blockedOwner, "ADDON_ACTION_FORBIDDEN", Blocked)
+-	ns.RegisterEvent(blockedOwner, "ADDON_ACTION_BLOCKED", Blocked)
++
++	local function IsOrdinaryWorldMap(pin)
++		if pin:GetMap() ~= worldMap then return false end
++		local _, instanceType = IsInInstance()
++		return instanceType ~= "pvp" and instanceType ~= "arena"
++	end
++
++	local function UpdateAreaPOIMousePropagation(pin)
++		-- 지역 POI가 전투 중 생성되면 블리자드의 OnAcquired가 보호된
++		-- SetPropagateMouseClicks를 호출합니다. 현재 핀의 갱신만 전투 종료까지 미룹니다.
++		if InCombatLockdown() and IsOrdinaryWorldMap(pin) then
++			Queue(pin, "propagation", true)
++			return
++		end
++		if pending[pin] then pending[pin].propagation = nil end
++		return original(pin)
++	end
++
++	local function CheckAreaPOIMousePassthrough(pin, ...)
++		-- AcquirePin also runs this setter before OnAcquired. Track it separately
++		-- so queuing the later propagation request doesn't overwrite these arguments.
++		if InCombatLockdown() and IsOrdinaryWorldMap(pin) then
++			Queue(pin, "passthrough", { n = select("#", ...), ... })
++			return
++		end
++		if pending[pin] then pending[pin].passthrough = nil end
++		return originalPassthrough(pin, ...)
++	end
++
++	-- 기존 프레임에는 XML 믹스인이 이미 복사돼 있습니다. 지역 POI 풀만
++	-- 갱신하고, 이후 생성되는 핀은 AreaPOIPinMixin에서 메서드를 받습니다.
++	AreaPOIPinMixin.UpdateMousePropagation = UpdateAreaPOIMousePropagation
++	if type(originalPassthrough) == "function" then
++		AreaPOIPinMixin.CheckMouseButtonPassthrough = CheckAreaPOIMousePassthrough
++	end
++	areaPOIGuardInstalled = true
++	local pool = worldMap.pinPools and worldMap.pinPools.AreaPOIPinTemplate
++	if pool then
++		for _, method in ipairs({ "EnumerateActive", "EnumerateInactive" }) do
++			local enumerate = pool[method]
++			if type(enumerate) == "function" then
++				for pin in enumerate(pool) do
++					if not pin:IsForbidden() then
++						if pin.UpdateMousePropagation == original or pin.UpdateMousePropagation == inherited then
++							pin.UpdateMousePropagation = UpdateAreaPOIMousePropagation
++						end
++						if type(originalPassthrough) == "function"
++							and pin.CheckMouseButtonPassthrough == originalPassthrough then
++							pin.CheckMouseButtonPassthrough = CheckAreaPOIMousePassthrough
++						end
++					end
++				end
++			end
++		end
++	end
++
++	ns.RegisterEvent(areaPOIGuardOwner, "PLAYER_REGEN_ENABLED", function()
++		if InCombatLockdown() then return end
++		local currentPool = worldMap.pinPools and worldMap.pinPools.AreaPOIPinTemplate
++		for pin, request in pairs(pending) do
++			pending[pin] = nil
++			-- 풀로 반환된 핀과 다른 지도에서 쓰이는 핀에는 지연 요청을 적용하지 않습니다.
++			if not pin:IsForbidden() and IsOrdinaryWorldMap(pin)
++				and (not currentPool or not currentPool.IsActive or currentPool:IsActive(pin)) then
++				local args = request.passthrough
++				if args then originalPassthrough(pin, unpack(args, 1, args.n)) end
++				if request.propagation then original(pin) end
++			end
++		end
++	end)
+ end
+diff --git a/Map/Dungeons.lua b/Map/Dungeons.lua
+index 9a57490..4d32212 100644
+--- a/Map/Dungeons.lua
++++ b/Map/Dungeons.lua
+@@ -433,7 +433,7 @@ local function BuildView()
+ 	view.wing:SetTextColor(0.8, 0.7, 0.5)
+ 	function view.FloorName(i)
+ 		local f = view.floors[i]
+-		return f.name or (#view.floors > 1 and L["Floor %d"]:format(i)) or S.InstanceName(view.inst)
++		return (f.name and (ns.LocalizedFloor and ns.LocalizedFloor(f.name) or L[f.name])) or (#view.floors > 1 and L["Floor %d"]:format(i)) or S.InstanceName(view.inst)
+ 	end
+ 	-- every floor by name, to go straight to one
+ 	view.floorButton:SetScript("OnClick", function(self)
+@@ -1828,7 +1828,7 @@ RefreshCard = function()
+ 		local bosses = (Places().bosses or {})[insts[1][1]]
+ 		if bosses and #bosses > 0 then
+ 			lines[#lines + 1] = "|cffe6c27a" .. L["Bosses"] .. "|r"
+-			for i, name in ipairs(bosses) do lines[#lines + 1] = ("|cff998866%d.|r %s"):format(i, name) end
++			for i, name in ipairs(bosses) do lines[#lines + 1] = ("|cff998866%d.|r %s"):format(i, L[name]) end
+ 		end
+ 	end
+ 	if open and mod.db.dungeonQuests and QuestSource() == "questie" then
+@@ -1923,10 +1923,10 @@ FillSide = function()
+ 	if tab == "bosses" then
+ 		local bosses = (Places().bosses or {})[inst[1]] or {}
+ 		for i, name in ipairs(bosses) do
+-			items[#items + 1] = { kind = "row", ("|cff998866%d.|r  %s"):format(i, name), click = NeedRoll() and function() OpenNeedRoll(name, IsShiftKeyDown() and "map" or nil) end,
++			items[#items + 1] = { kind = "row", ("|cff998866%d.|r  %s"):format(i, L[name]), click = NeedRoll() and function() OpenNeedRoll(name, IsShiftKeyDown() and "map" or nil) end,
+ 				tip = function(owner)
+ 					GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
+-					GameTooltip:AddLine(name, 1, 0.82, 0)
++					GameTooltip:AddLine(L[name], 1, 0.82, 0)
+ 					GameTooltip:AddLine(Gold(NeedRoll() and L["Click: see its loot in NeedRoll"] or L["See the Loot tab for loot"]), 0.6, 0.6, 0.6)
+ 					if _G.NeedRoll_ShowMap then GameTooltip:AddLine(Gold(L["Shift-click: where it is, on NeedRoll's map"]), 0.6, 0.6, 0.6) end
+ 					GameTooltip:Show()
+@@ -2155,7 +2155,7 @@ end
+ 
+ local function PinTip(pin)
+ 	GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
+-	GameTooltip:AddLine(("%d. %s"):format(pin.index, pin.name), 1, 0.82, 0)
++	GameTooltip:AddLine(("%d. %s"):format(pin.index, L[pin.name]), 1, 0.82, 0)
+ 	if pin.mine then GameTooltip:AddLine(L["Placed by you (/openmap bosses)"], 0.6, 0.6, 0.6) end
+ 	if NeedRoll() then GameTooltip:AddLine(Gold(L["Click: see its loot in NeedRoll"]), 0.6, 0.6, 0.6) end
+ 	GameTooltip:Show()
+@@ -2295,7 +2295,7 @@ local function PlacerShow()
+ 	if name then
+ 		local p = BossAt(view.inst, name)
+ 		local where = p and (" |cff998866" .. L["(placed: click to move it)"] .. "|r") or ""
+-		PlacerBar().text:SetText(("|cffffd100%d / %d|r  %s%s  |cff998866%s|r"):format(pl.at, #pl.names, name, where,
++		PlacerBar().text:SetText(("|cffffd100%d / %d|r  %s%s  |cff998866%s|r"):format(pl.at, #pl.names, L[name], where,
+ 			L["click where it is; right-click skips"]))
+ 	else
+ 		PlacerBar().text:SetText("|cffffd100" .. L["Every boss gone through: Done, or Undo"] .. "|r")
+diff --git a/Map/Extras.lua b/Map/Extras.lua
+index 7342854..86a568e 100644
+--- a/Map/Extras.lua
++++ b/Map/Extras.lua
+@@ -434,11 +434,38 @@ local PLACE_MS = 8                      -- a library's whole refresh (every icon
+ local LATE_MS = 3                       -- ... placed then, this many ms of them a frame (one opening tripped the
+                                         --  game's "script ran too long" with Questie's hundreds: #433)
+ 
++-- 아이콘 일괄 배치(RefreshAllData) 한 번 동안 바뀌지 않는 값을 한 번만 구해 둡니다. Questie는 모든 지역의
++-- 아이콘 수천 개를 한꺼번에 다시 배치하므로, 아이콘마다 시야를 다시 계산하고 지도 정보를 새 표로 받아 오면
++-- 그 비용이 수천 배가 됩니다. (at: 배치가 시작된 프레임의 GetTime. 오류로 끝나도 다음 프레임부터는 쓰지 않습니다)
++local pass = { on = false }
++pass.mapInfo = {}                       -- mapID -> C_Map.GetMapInfo(mapID) (정적 데이터, 없으면 false)
++local function MapInfo(mapID)
++	local info = pass.mapInfo[mapID]
++	if info == nil then
++		info = C_Map.GetMapInfo(mapID) or false
++		pass.mapInfo[mapID] = info
++	end
++	return info or nil
++end
++
+ -- a world point (normalized) in the view, or near it
+ local function InView(wu, wv)
+-	if not mod.PinView then return false end
+-	local u, v, hu, hv = mod.PinView()
+-	if not u then return false end
++	local u, v, hu, hv
++	if pass.on and pass.at == GetTime() then
++		if pass.u == nil then
++			pass.u = false
++			if mod.PinView then
++				local a, b, c, d = mod.PinView()
++				if a then pass.u, pass.v, pass.hu, pass.hv = a, b, c, d end
++			end
++		end
++		if not pass.u then return false end
++		u, v, hu, hv = pass.u, pass.v, pass.hu, pass.hv
++	else
++		if not mod.PinView then return false end
++		u, v, hu, hv = mod.PinView()
++		if not u then return false end
++	end
+ 	return math.abs(wu - u) <= hu * VIEW_NEAR and math.abs(wv - v) <= hv * VIEW_NEAR
+ end
+ 
+@@ -664,11 +691,141 @@ local function SetUpPins(name, pins)
+ 		end
+ 	end)
+ 	map:HookScript("OnShow", function() if next(late) then lateFrame:Show() end end)
++	-- 나눠 놓기(성능 우선일 때). 라이브러리는 지도가 바뀌거나 아이콘이 하나라도 지워진 뒤에는 아이콘 전부를
++	-- 한 프레임에 다시 올립니다(RefreshAllData). Questie는 같은 대륙의 아이콘 전부가 대상이라 그 한 프레임이
++	-- 수십 ms가 됩니다(계측: 97.6 ms). 그래서 일괄 배치 안에서는 아이콘을 줄만 세워 두고, 시야 근처 것부터
++	-- 프레임마다 정해진 시간만큼만 올립니다. 무엇을 언제 다시 놓을지는 라이브러리가 그대로 정하고, 아이콘
++	-- 하나를 놓는 방법(아래 HandlePin)도 그대로입니다. 달라지는 것은 놓는 시점뿐입니다.
++	--  first/rest: 줄(시야 근처/그 밖), n1/n2: 그 길이, i/j: 다음 차례, want[icon]: 놓을 차례가 아직 남음
++	--  at: 이 복사본의 일괄 배치가 도는 프레임(GetTime), fresh: 그 배치의 첫 아이콘을 아직 보지 못함
++	--  NOW_MS: 배치가 일어난 그 프레임에 바로 놓는 몫, STEP_MS: 그 뒤 프레임마다의 몫
++	local later = type(pins.worldmapPins) == "table"
++		and { first = {}, rest = {}, want = {}, n1 = 0, n2 = 0, i = 1, j = 1, NOW_MS = 4, STEP_MS = 3 } or nil
++	if later then
++		later.NAME = spec.questie and "Questie's icons placed (a frame's worth)" or "map pins placed (a frame's worth)"
++		function later.Clear()
++			wipe(later.first) wipe(later.rest) wipe(later.want)
++			later.n1, later.n2, later.i, later.j = 0, 0, 1, 1
++		end
++		function later.Pending() return later.i <= later.n1 or later.j <= later.n2 end
++		-- 시야 근처인지: 아래 HandlePin과 같은 차례로 아이콘의 지도 좌표를 찾습니다(줄을 고르는 데만 씁니다)
++		function later.Near(icon, data)
++			local uiMapID, mx, my = data.uiMapID, data.mapX, data.mapY
++			local a = at[icon]
++			if not (mx and my) and a and a[1] == uiMapID then mx, my = a[2], a[3] end
++			if not (mx and my) and spec.questie and icon.UiMapID == uiMapID and type(icon.x) == "number" and type(icon.y) == "number" then
++				mx, my = icon.x / 100, icon.y / 100
++			end
++			if not (uiMapID and mx and my) then return false end
++			local l, r, t, b = S.Rect(uiMapID)
++			if not l then return false end
++			return InView(l + mx * (r - l), t + my * (b - t))
++		end
++		-- 일괄 배치 안의 아이콘 하나를 줄에 세웁니다. 세우지 않았으면(성능 우선이 꺼졌거나 이어 붙인 지도가 아님) false
++		function later.Defer(icon, data)
++			if later.fresh then
++				-- (새 배치의 첫 아이콘: 라이브러리가 지도의 핀을 모두 걷어낸 뒤이므로 이전 줄은 버립니다)
++				later.fresh = false
++				later.use = S.performanceMode and mod.IsStitched() and true or false
++				if later.use then later.Clear() end
++			end
++			if not later.use then return false end
++			if later.Near(icon, data) then
++				later.n1 = later.n1 + 1
++				later.first[later.n1] = icon
++			else
++				later.n2 = later.n2 + 1
++				later.rest[later.n2] = icon
++			end
++			later.want[icon] = true
++			return true
++		end
++		-- 줄에서 꺼내 놓습니다, `budget` ms 동안. 그사이 지워진 아이콘(라이브러리의 목록에 없음)과 따로 이미
++		-- 놓인 아이콘(want가 꺼짐)은 건너뜁니다. 아이콘의 자료 표는 라이브러리가 재활용하므로 줄에는 아이콘만
++		-- 두고 자료는 놓을 때 다시 읽습니다. 한 아이콘의 오류는 알리고 나머지를 계속 놓습니다.
++		-- (지도는 핀이 하나 올라올 때마다 "다음 프레임에 모든 핀을 다시 놓으라"고 표시합니다: MarkCanvasDirty가
++		-- 스크롤 영역의 현재 배율·위치를 nil로 둡니다. 나눠 놓는 프레임마다 그렇게 되면 이미 놓인 핀 전부를
++		-- 프레임마다 다시 놓게 되어 일이 오히려 늘어납니다. 그래서 줄이 남아 있는 동안에는 방금 올린 핀만
++		-- 여기서 맞추고(Place) 그 표시는 거둡니다. 줄이 끝나는 프레임에는 표시를 그대로 두어, 한꺼번에 놓던
++		-- 때와 같이 전체를 한 번 다시 놓게 합니다.)
++		function later.Place(icon, data, mapID, canvas)
++			provider.HandlePin(provider, icon, data, mapID, canvas)
++			local pin = icon:GetParent()
++			if pin and pin.icon == icon and pin.owningMap == canvas and pin.OnCanvasScaleChanged then pin:OnCanvasScaleChanged() end
++		end
++		function later.Run(budget)
++			local canvas = provider:GetMap()
++			local mapID = canvas and canvas:GetMapID()
++			if not mapID then return end
++			local Now = debugprofilestop or function() return GetTime() * 1000 end
++			local t0 = Now()
++			local sc = canvas.ScrollContainer
++			local cs, cx, cy
++			if type(sc) == "table" then cs, cx, cy = sc.currentScale, sc.currentScrollX, sc.currentScrollY end
++			local outer = pass.on and pass.at == GetTime()
++			if not outer then pass.on, pass.at, pass.u = true, GetTime(), nil end
++			later.running = true
++			local all, want = pins.worldmapPins, later.want
++			while true do
++				local icon
++				if later.i <= later.n1 then
++					icon = later.first[later.i]
++					later.i = later.i + 1
++				elseif later.j <= later.n2 then
++					icon = later.rest[later.j]
++					later.j = later.j + 1
++				else
++					break
++				end
++				if want[icon] then
++					want[icon] = nil
++					local data = all[icon]
++					if data then
++						local ok, err = pcall(later.Place, icon, data, mapID, canvas)
++						if not ok then geterrorhandler()(err) end
++						if Now() - t0 >= budget then break end
++					end
++				end
++			end
++			later.running = false
++			if not outer then pass.on = false end
++			if later.Pending() then
++				-- (이 프레임 전에 다시 놓으라는 표시가 없었던 경우에만 거둡니다: 다른 까닭의 표시는 건드리지 않습니다)
++				if cs and cx and cy then
++					if sc.currentScale == nil then sc.currentScale = cs end
++					if sc.currentScrollX == nil then sc.currentScrollX = cx end
++					if sc.currentScrollY == nil then sc.currentScrollY = cy end
++				end
++			else
++				later.Clear()
++			end
++		end
++		-- 배치가 끝난 뒤: 그 프레임의 몫을 바로 놓고, 남으면 다음 프레임들로 넘깁니다
++		function later.Start()
++			if not later.Pending() then return end
++			mod.TimeAfter(later.NAME, later.Run, later.NOW_MS)
++			if not later.Pending() then return end
++			if not later.frame then
++				later.frame = CreateFrame("Frame")
++				later.frame:Hide()
++				later.frame:SetScript("OnUpdate", function(self)
++					mod.TimeAfter(later.NAME, later.Run, later.STEP_MS)
++					if not later.Pending() then self:Hide() end
++				end)
++			end
++			later.frame:Show()
++		end
++	end
+ 	provider.HandlePin = function(self, icon, data, ...)
+ 		late[icon] = nil                                -- (handled again now: placed now or waits again)
+ 		-- (an older Questie's path stretch: not put on the stitched map at all, OpenMap draws the paths
+ 		-- there, as Questie's would be out of place and size; DrawQuestiePaths)
+ 		if spec.questie and icon.type == "line" and mod.IsStitched() then return end
++		if later then
++			-- (이 복사본의 일괄 배치 안: 줄에 세워 둡니다. 그 밖에는 지금 놓으며, 줄에 있던 차례는 없앱니다)
++			if later.at and later.at == GetTime() and not later.running and later.Defer(icon, data) then return end
++			later.want[icon] = nil
++		end
+ 		HandlePin(self, icon, data, ...)
+ 		local holder = icon:GetParent()
+ 		local placed = holder and holder.icon == icon and holder.SetPosition and holder
+@@ -734,8 +891,14 @@ local function SetUpPins(name, pins)
+ 			local before = self:GetMap() and self:GetMap():GetMapID()
+ 			if before ~= count.mapID then count.placed, count.ours, count.moved, count.mapID = 0, 0, 0, before end
+ 			refreshAt = debugprofilestop and debugprofilestop()
++			local outer = pass.on and pass.at == GetTime()   -- (다른 복사본의 배치 안에서 불린 경우: 바깥 것을 그대로 씁니다)
++			if not outer then pass.on, pass.at, pass.u = true, GetTime(), nil end
++			if later then later.at, later.fresh = GetTime(), true end   -- (나눠 놓기: 이 배치 안의 아이콘은 줄에 세웁니다)
+ 			local a, b, c = mod.TimeAfter(spec.questie and "Questie's icons placed" or "map pins placed", Refresh, self, ...)
+ 			refreshAt = nil
++			if later then later.at, later.fresh = nil, false end
++			if not outer then pass.on = false end
++			if later then later.Start() end
+ 			if spec.questie then LiftQuestie() end   -- (the ones it kept from before: not handled again)
+ 			return a, b, c
+ 		end
+@@ -880,6 +1043,12 @@ fader:SetScript("OnUpdate", function(_, elapsed)
+ 	-- its last place left over a big map, so the map hardly ever faded: #69)
+ 	local over = map:IsMouseOver() and not (IsMouselooking and IsMouselooking())
+ 	local want = (moving and not (over or mod.PadCursor())) and 1 - (mod.db.moveFade or 0) or 1
++	-- 지도를 연 첫 프레임에는 목표 불투명도로 바로 맞춘다. 이동 중에 열면 예전에는 여는 순간의
++	-- 무거운 프레임들 위에서 0.5초가량 매 프레임 지도 전체의 불투명도를 다시 썼다.
++	if fader.omSnap then
++		fader.omSnap = nil
++		faded = want
++	end
+ 	if math.abs(faded - want) < 0.005 then
+ 		faded = want
+ 	else
+@@ -890,8 +1059,20 @@ end)
+ -- Blizzard's own movement fader (PlayerMovementFrameFader) sets the map's alpha every frame while you move,
+ -- toward full (the game's fade is held off while ours runs): it faded for a moment, then came back. Ours is
+ -- put straight back over it
++-- 우리 값으로 되돌리기만 하면 이동하는 내내 블리자드 페이더와 번갈아 쓰게 된다: 프레임마다 지도
++-- 전체(텍스처 수천 개)의 불투명도가 두 번씩 바뀐다. 블리자드의 지도 페이드는 OpenMap이 꺼 둔
++-- 상태(mapFade "0")라 완전 불투명으로만 밀어 올리므로, 우리 페이더가 도는 동안에는 블리자드 쪽
++-- 등록을 풀어 다시 쓰지 않게 한다. 블리자드는 지도를 열 때마다 다시 등록하므로 여는 때마다 한 번
++-- 걸러진다. 해당 API가 없는 클라이언트에서는 예전처럼 값만 되돌린다.
+ local function KeepFade(self, a)
+ 	if ours or not fader:IsShown() or math.abs((a or 1) - faded) <= 0.001 then return end
++	local blizzard = _G.PlayerMovementFrameFader
++	if blizzard and blizzard.RemoveFrame and not fader.omRemoving then
++		fader.omRemoving = true     -- (RemoveFrame이 불투명도를 한 번 더 쓰면 이 함수로 다시 들어온다)
++		pcall(blizzard.RemoveFrame, self)
++		fader.omRemoving = nil
++		fader.omFights = (fader.omFights or 0) + 1   -- (진단용: 걸러낸 횟수)
++	end
+ 	SetFade(faded)
+ end
+ 
+@@ -1312,7 +1493,7 @@ end
+ 
+ function mod:SetupExtras(worldMap)
+ 	map, sc = worldMap, worldMap.ScrollContainer
+-	map:HookScript("OnShow", function() fader:SetShown((mod.db.moveFade or 0) > 0) ApplyFpsCap() end)
++	map:HookScript("OnShow", function() fader.omSnap = true fader:SetShown((mod.db.moveFade or 0) > 0) ApplyFpsCap() end)
+ 	map:HookScript("OnHide", function() fader:Hide() faded = 1 SetFade(1) ApplyFpsCap() end)
+ 	-- (and round you again: the view it closed on can be another place's, and the opening is centred on
+ 	-- you. Around.mapID cleared: a closing in the middle of the let-go left that set part held)
+diff --git a/Map/Panel.lua b/Map/Panel.lua
+index 7aa183d..dad5786 100644
+--- a/Map/Panel.lua
++++ b/Map/Panel.lua
+@@ -336,7 +336,12 @@ local function Rows()
+ 	rows[#rows + 1] = row(L["Move them beside it instead of hiding them"], "declutterMove", Icon("Ability_Rogue_Sprint"),
+ 		function() return db.declutter == "move" end,
+ 		function(v) db.declutter = v and "move" or "hide" if S.Declutter then S.Declutter() end end)
+-	rows[#rows + 1] = { L["Unexplored areas"], tab = "look" }
++	-- /openmap은 AceConfig 대신 이 목록을 표시하므로, WorldMap.Options의 옵션을
++	-- 여기도 연결해야 실제 메뉴에 나타난다. 모양 탭 첫 항목에 두어 쉽게 찾게 하고,
++	-- 기존 optRow를 사용해 저장·Refresh·즐겨찾기 동작을 다른 체크 항목과 통일한다.
++	rows[#rows + 1] = { L["Performance first"], tab = "look" }
++	rows[#rows + 1] = optRow(L["Performance first"], "performanceMode", Icon("INV_Misc_PocketWatch_01"))
++	rows[#rows + 1] = { L["Unexplored areas"] }
+ 	for _, mode in ipairs({ { "dim", L["Darken unexplored areas"], "Spell_Shadow_Twilight" }, { "hide", L["Hide unexplored areas"], "Ability_Vanish" } }) do
+ 		if mode[1] ~= "dim" or ns.MapGrade then   -- (darkening needs its zones' land masks: not retail's)
+ 			rows[#rows + 1] = row(mode[2], "unexplored." .. mode[1], Icon(mode[3]), function() return mod.Unexplored() == mode[1] end,
+diff --git a/Map/Stitch.lua b/Map/Stitch.lua
+index 118fc1b..2b8cb00 100644
+--- a/Map/Stitch.lua
++++ b/Map/Stitch.lua
+@@ -1311,6 +1311,9 @@ S.AWAY_MAP = AWAY_MAP              -- (Dungeons.lua: the map opened while you st
+ -- (the group finder's name for part of a dungeon, "Dire Maul - East") keeps its own name in English,
+ -- and in another language is the dungeon's name with the wing's after it
+ function S.InstanceName(inst)
++	-- 표시 이름만 번역한다. inst[2]의 영문 키는 던전/윙 검색과 다른 애드온 API에 사용된다.
++	local translated = ns.L[inst[2]]
++	if translated ~= inst[2] then return translated end
+ 	local name = GetRealZoneText and inst[1] > 0 and ns.Safe.Call(GetRealZoneText, inst[1])   -- (0: not in the tables)
+ 	if not name or name == "" then return inst[2] end
+ 	if inst.wing == nil then
+@@ -1957,6 +1960,7 @@ end
+ -- after the bench: the next S.Cull shows or hides every zone's textures and every culled region
+ -- afresh, as they should be
+ function S.ResetShown()
++	Live.spatial = nil -- 전체 표시 상태 초기화 후 첫 순회는 생략 없이 수행
+ 	if not root then return end
+ 	wipe(inView)
+ 	wipe(Live.placed)
+@@ -2010,7 +2014,7 @@ local function NameOf(label)
+ 	elseif n.area then
+ 		text = C_Map.GetAreaInfo(n.area)
+ 	end
+-	return (text and text ~= "") and text or n.text
++	return ns.L[(text and text ~= "") and text or n.text]
+ end
+ 
+ -- the name's words onto the art's lines: one each, as the art sets them, or (another
+@@ -2457,8 +2461,13 @@ end
+ 
+ -- places `region` over the world rectangle u0..u1, v0..v1 (normalized), following Layout
+ function S.PlaceWorld(region, u0, v0, u1, v1)
+-	local rec = dynamic[region] or { region }
+-	rec[2], rec[3], rec[4], rec[5] = u0 * W, v0 * H, (u1 - u0) * W, (v1 - v0) * H
++	local rec = dynamic[region]
++	local x, y, w, h = u0 * W, v0 * H, (u1-u0) * W, (v1-v0) * H
++	-- 좌표만 같다고 생략하면 숨김/복원 과정에서 앵커가 사라진 경우를 놓친다.
++	-- 실제 앵커가 남아 있을 때만 레이아웃 변경을 건너뛴다.
++	if rec and rec[2] == x and rec[3] == y and rec[4] == w and rec[5] == h and region:GetPoint() then return end
++	rec = rec or { region }
++	rec[2], rec[3], rec[4], rec[5] = x, y, w, h
+ 	dynamic[region] = rec
+ 	PlaceRecord(rec)
+ end
+@@ -2477,16 +2486,21 @@ function S.ToYards(cont, u, v)
+ 		if not r or r[6] == 0 or r[8] == 0 then return end
+ 		return (v - r[7]) / r[8], (u - r[5]) / r[6]
+ 	end
+-	local x0, y0 = S.FromYards(cont, 0, 0)
+-	local x1, y1 = S.FromYards(cont, 1000, 0)
+-	local x2, y2 = S.FromYards(cont, 0, 1000)
+-	if not x0 or not x1 or not x2 then return end
+-	-- the projection is linear: solve u, v = origin + wx * a + wy * b
+-	local ax, ay, bx, by = (x1 - x0) / 1000, (y1 - y0) / 1000, (x2 - x0) / 1000, (y2 - y0) / 1000
+-	local det = ax * by - bx * ay
+-	if det == 0 then return end
+-	local du, dv = u - x0, v - y0
+-	return (du * by - bx * dv) / det, (ax * dv - du * ay) / det
++	S.yardProjection = S.yardProjection or {}
++	local p = S.yardProjection[cont]
++	if not p then
++		local x0, y0 = S.FromYards(cont, 0, 0)
++		local x1, y1 = S.FromYards(cont, 1000, 0)
++		local x2, y2 = S.FromYards(cont, 0, 1000)
++		if not x0 or not x1 or not x2 then return end -- 실패는 캐싱하지 않아 다음 호출에서 재시도
++		local ax, ay, bx, by = (x1-x0)/1000, (y1-y0)/1000, (x2-x0)/1000, (y2-y0)/1000
++		local det = ax*by-bx*ay
++		if det == 0 then return end
++		p = { x0, y0, by/det, -bx/det, -ay/det, ax/det }
++		S.yardProjection[cont] = p
++	end
++	local du, dv = u-p[1], v-p[2]
++	return du*p[3]+dv*p[4], du*p[5]+dv*p[6]
+ end
+ 
+ S.CaveMasks = ns.Media.tex .. "MapCave\\"
+@@ -2566,7 +2580,9 @@ end
+ -- set over its frames at the most: 60, not 300 (a frame setting 300 files was a 35 ms hitch on
+ -- a 240 Hz machine, each file set being a load and an upload, in testing: two seconds for the
+ -- detail to come in, and a pan into new ground arriving over a few more frames)
+-local LOAD_PER_FRAME = { 40, frames = 6, most = 60, steps = 8 }   -- (one local: the file is at Lua's limit of 200)
++-- (stillMost/stillMs: 지도가 멈춰 있을 때의 예산. 움직이지 않는 화면에서는 프레임 시간이 조금 늘어도
++-- 끊김으로 느껴지지 않으므로 더 많이 불러와 세부 묘사가 빨리 채워지게 한다)
++local LOAD_PER_FRAME = { 40, frames = 6, most = 60, steps = 8, fastMost = 12, fastMs = 1.5, stillMost = 36, stillMs = 4, urgent = {} }   -- (one local: the file is at Lua's limit of 200)
+ local LOAD_FADE = 0.3           -- seconds
+ local loadQueue, loadAt = {}, 1
+ local fading, fadingN = {}, 0   -- texture -> when it got its file
+@@ -2577,11 +2593,38 @@ loader:SetScript("OnUpdate", function(self)
+ 	if Baked.busy and Baked.use and not Baked.holding then ApplyDetail() end
+ 	local n, now = 0, GetTime()
+ 	local L_ = LOAD_PER_FRAME
+-	local most = math.min(L_.most, math.max(L_[1], math.ceil((#loadQueue - loadAt + 1) / L_.frames)))
+-	while loadAt <= #loadQueue and n < most do
+-		local tex = loadQueue[loadAt]
+-		loadAt = loadAt + 1
+-		if tex.omFile then
++	local most = math.min(L_.most, math.max(L_[1], math.ceil((#loadQueue - loadAt + 1 + #L_.urgent) / L_.frames)))
++	-- 첫 열기/확대 시 대량 업로드가 한 프레임에 몰리지 않도록, 성능 모드에서는
++	-- 최대 12장 또는 1.5ms까지만 새 파일을 요청한다. 기존 baked 지도는 계속 남아
++	-- 세부 타일이 준비될 때까지 빈 화면을 막는다. 한 파일 자체의 지연은 취소할 수 없다.
++	-- 이동·확대 중(최근 0.12초 안에 화면이 바뀜)에는 12장/1.5ms, 멈춰 있으면 36장/4ms까지 쓴다.
++	L_.budgetMs = L_.fastMs
++	if S.performanceMode then
++		local still = now - (names.movedAt or 0) > 0.12
++		most = math.min(most, still and L_.stillMost or L_.fastMost)
++		if still then L_.budgetMs = L_.stillMs end
++		-- 실제 프레임 길이에 맞춘 상한(S.Flow, 아래): Lua 시간 예산으로는 보이지 않는 클라이언트 쪽
++		-- 읽기·업로드 비용을 프레임 길이로 되먹여, 프레임이 길어지면 요청 수를 스스로 줄인다.
++		most = math.min(most, S.Flow.rate)
++	end
++	L_.started = S.performanceMode and debugprofilestop and debugprofilestop() or nil
++	-- 새 화면의 요청은 뒤에서 먼저 꺼내며 이전 화면의 불필요한 요청은 파일을
++	-- 업로드하지 않는다. 취소 요청만 수천 개 쌓여도 한 프레임의 CPU 순회는 256개로 제한한다.
++	local scanned = 0
++	while (loadAt <= #loadQueue or #L_.urgent > 0) and n < most and scanned < 256 do
++		if n > 0 and L_.started and debugprofilestop() - L_.started >= L_.budgetMs then break end
++		local tex
++		if #L_.urgent > 0 then
++			tex = L_.urgent[#L_.urgent]
++			L_.urgent[#L_.urgent] = nil
++		else
++			tex = loadQueue[loadAt]
++			loadAt = loadAt + 1
++		end
++		scanned = scanned + 1
++		if tex.omFile and tex.omLoadWanted == false then
++			tex.omQueued = nil -- 다시 화면에 들어오면 최신 요청으로 재등록 가능
++		elseif tex.omFile then
+ 			tex:SetTexture(tex.omFile, nil, nil, "TRILINEAR")
+ 			tex.omFile = nil
+ 			tex:SetAlpha(0)
+@@ -2608,7 +2651,7 @@ loader:SetScript("OnUpdate", function(self)
+ 			end
+ 		end
+ 	end
+-	if loadAt == 1 and #loadQueue == 0 and fadingN == 0 then
++	if loadAt == 1 and #loadQueue == 0 and #L_.urgent == 0 and fadingN == 0 then
+ 		self:Hide()
+ 		Baked.busy = false
+ 		if Baked.holding then                   -- (all in: the baked tiles can go)
+@@ -2623,7 +2666,13 @@ end)
+ function S.QueueLoad(tex)
+ 	if not tex.omFile or tex.omQueued then return end
+ 	tex.omQueued = true
+-	loadQueue[#loadQueue + 1] = tex
++	if S.performanceMode then
++		local urgent = LOAD_PER_FRAME.urgent
++		urgent[#urgent+1] = tex
++		S.Flow.Wake()
++	else
++		loadQueue[#loadQueue+1] = tex
++	end
+ 	loader:Show()
+ 	Baked.busy = true
+ end
+@@ -2677,7 +2726,7 @@ S.gate.frame:SetScript("OnUpdate", function(self)
+ 	local g, now = S.gate, GetTime()
+ 	if not root then self:Hide() return end
+ 	if not g.fadeAt then
+-		if loadAt <= #loadQueue then g.setAt = nil elseif not g.setAt then g.setAt = now end
++		if loadAt <= #loadQueue or #LOAD_PER_FRAME.urgent > 0 then g.setAt = nil elseif not g.setAt then g.setAt = now end
+ 		local ready = g.setAt and now - g.setAt >= g.SETTLE and now - g.at >= g.MIN
+ 		if not ready and now - g.at < g.MOST then return end
+ 		-- (each piece's own fade done now: they come in as one, under the art's)
+@@ -2714,6 +2763,67 @@ function S.Gate()
+ 	g.frame:Show()
+ end
+ 
++-- 프레임 시간 되먹임 조절기(S.Flow). 텍스처에 파일을 지정하는 Lua 호출은 금방 끝나지만, 실제 읽기와
++-- GPU 업로드는 클라이언트가 그 뒤 프레임들에서 처리합니다. 그래서 Lua 시간 예산(budgetMs)에는 그 비용이
++-- 잡히지 않습니다. 계측 기록(addonLog)에서도 지도를 연 직후의 긴 프레임은 애드온 시간이 아니라
++-- 클라이언트 시간이었습니다. 여기서는 실제 프레임 길이를 재서 한 프레임에 새로 요청할 파일 수(rate)를
++-- 조절합니다.
++--  · 지도를 열면 적게 시작해서(느린 시작), 프레임이 버티는 동안 조금씩 늘립니다.
++--  · 프레임이 기준보다 길어지면 절반으로 줄이고, 잠시 늘리지 않습니다(업로드 비용은 몇 프레임 늦게 나타납니다).
++--  · 기준(low)은 최근의 짧은 프레임 길이를 따라갑니다. 프레임 제한이 있거나 느린 컴퓨터에서도 스스로 맞춥니다.
++-- 미니맵 타일 생성(Close.lua의 PerfRest.Budget)도 같은 rate를 씁니다.
++-- (S의 필드로 둡니다: 이 파일의 최상위 local은 Lua의 한계인 200개에 가깝습니다)
++S.Flow = { rate = 4, start = 4, floor = 3, ceil = 36, hold = 0, cuts = 0, grows = 0, worst = 0, minRate = 4 }
++function S.Flow.Reset()
++	local P = S.Flow
++	P.rate, P.hold, P.low, P.worst, P.minRate = P.start, 2, nil, 0, P.start
++end
++-- dt: 직전 프레임의 길이(초)
++function S.Flow.Tick(dt)
++	local P = S.Flow
++	if not dt or dt <= 0 then return end
++	if dt > P.worst then P.worst = dt end
++	-- 기준: 더 짧은 프레임이 나오면 바로 내려가고, 긴 프레임에는 천천히(프레임당 2%) 올라갑니다.
++	-- 한 번의 긴 끊김이 기준을 끌어올리지 못하게, 올라갈 때는 기준의 두 배까지만 반영합니다.
++	local low = P.low
++	if not low or dt < low then
++		low = dt
++	else
++		low = low + (math.min(dt, low * 2) - low) * 0.02
++	end
++	P.low = low
++	if dt > math.max(low * 1.6, low + 0.006) then
++		local rate = math.max(P.floor, math.floor(P.rate * 0.5))
++		if rate < P.rate then P.cuts = P.cuts + 1 end
++		P.rate, P.hold = rate, 3
++		if rate < P.minRate then P.minRate = rate end
++	elseif P.hold > 0 then
++		P.hold = P.hold - 1
++	elseif P.rate < P.ceil then
++		P.rate = math.min(P.ceil, P.rate + 2)
++		P.grows = P.grows + 1
++	end
++end
++-- 합성 지도가 보이는 동안에만 프레임 길이를 잽니다. 보이지 않게 되면 스스로 멈추고, 다음에 깨울 때
++-- (파일 요청이나 화면 갱신) 느린 시작부터 다시 합니다.
++function S.Flow.Wake()
++	local P = S.Flow
++	local f = P.frame
++	if not f then
++		f = CreateFrame("Frame")
++		f:Hide()
++		f:SetScript("OnUpdate", function(self, elapsed)
++			if not (root and root:IsVisible()) then self:Hide() return end
++			P.Tick(elapsed)
++		end)
++		P.frame = f
++	end
++	if not f:IsShown() then
++		P.Reset()
++		f:Show()
++	end
++end
++
+ --------------------------------------------------------------------------------
+ -- Unexplored land, darkened ("dim"). A zone you haven't found any of: a shade over its art and the
+ -- close-up minimap, through its land without the sea its art paints (MapZoneLand, so the sea is left
+@@ -3442,6 +3552,91 @@ end
+ -- of a zone on screen is drawn (and has its files loaded), not all of every zone touching the view
+ -- A hidden one lets go of its anchor (and a zone's live-layer masks do while none of its live art can
+ -- show), so a pan or zoom doesn't lay out thousands of textures nobody sees: see Live, above
++-- 지역별 타일을 1/128 월드 크기의 셀에 한 번 인덱싱한다. 작은 화면 영역에서는
++-- 전체 지역의 모든 복제 타일 대신 교차 셀만 조사한다. 큰 화면/작은 목록은 기존 순회가
++-- 더 저렴하므로 자동으로 원래 경로를 사용한다. 인덱스는 좌표와 참조만 보관한다.
++-- Stitch.lua의 최상위 local 한계를 늘리지 않도록 기존 Live 테이블에 구현을 둔다.
++function Live.ZoneCandidates(mapID, box, here)
++	local list = zoneTex[mapID] or NONE
++	Live.spatial = Live.spatial or {}
++	local cache = Live.spatial[mapID]
++	if cache and (cache.list ~= list or cache.count ~= #list) then
++		Live.spatial[mapID], cache = nil, nil -- 새 아트/항목 추가 시 전체 목록부터 재확인
++	end
++	local x0, y0, x1, y1
++	if box and here then
++		x0, y0 = math.floor(box[1] * 128), math.floor(box[2] * 128)
++		x1, y1 = math.floor(box[3] * 128), math.floor(box[4] * 128)
++	end
++	if not S.performanceMode or not x0 or #list < 48 or (x1-x0+1)*(y1-y0+1) > 256 then
++		if cache then cache.pending = list end
++		return list
++	end
++	if not cache then
++		cache = { list = list, count = #list, grid = {}, loose = {}, previous = list, out = {}, seen = {}, serial = 0 }
++		Live.spatial[mapID] = cache
++		for _, e in ipairs(list) do
++			if not e.u0 or not e.u1 or not e.v0 or not e.v1 then
++				cache.loose[#cache.loose+1] = e
++			else
++				local ax, ay = math.floor(e.u0*128), math.floor(e.v0*128)
++				local bx, by = math.floor(e.u1*128), math.floor(e.v1*128)
++				-- 넓은 특수 영역은 수많은 셀에 복제하지 않고 항상 후보에 포함한다.
++				if (bx-ax+1)*(by-ay+1) > 256 then
++					cache.loose[#cache.loose+1] = e
++				else
++					for x=ax,bx do
++						local column = cache.grid[x] or {}; cache.grid[x] = column
++						for y=ay,by do
++							local cell = column[y] or {}; column[y] = cell; cell[#cell+1] = e
++						end
++					end
++				end
++			end
++		end
++	end
++	-- 같은 셀 범위에서는 조회 결과도 재사용한다. 실제 사각형 판정은 ShowZone이 하므로
++	-- 셀 경계를 넘어오지 않은 작은 이동에도 가장자리 타일은 정확하게 표시된다.
++	if cache.x0 ~= x0 or cache.y0 ~= y0 or cache.x1 ~= x1 or cache.y1 ~= y1 then
++		-- (중복 확인은 seen과 일련번호로 한다: 셀 경계를 넘을 때마다 확인용 표를 새로 만들지 않는다)
++		cache.serial = cache.serial + 1
++		local query, seen, serial, n = {}, cache.seen, cache.serial, 0
++		for _, e in ipairs(cache.loose) do
++			if seen[e] ~= serial then n = n + 1; query[n] = e; seen[e] = serial end
++		end
++		for x=x0,x1 do
++			local column = cache.grid[x]
++			if column then for y=y0,y1 do
++				for _, e in ipairs(column[y] or NONE) do
++					if seen[e] ~= serial then n = n + 1; query[n] = e; seen[e] = serial end
++				end
++			end end
++		end
++		cache.query, cache.x0, cache.y0, cache.x1, cache.y1 = query, x0, y0, x1, y1
++	end
++	cache.pending = cache.query
++	-- 직전에 확정한 후보가 이번 조회와 같은 목록이면(셀 범위가 그대로인 이동이 대부분이다) 합칠 것이
++	-- 없다. 목록을 그대로 돌려주어, 호출마다 두 목록을 다시 훑고 복사하던 일을 건너뛴다.
++	if cache.previous == cache.query then return cache.query end
++	cache.serial = cache.serial + 1
++	local out, seen, serial, n = cache.out, cache.seen, cache.serial, 0
++	wipe(out)
++	-- 이전 후보도 한 번 처리해야 화면 밖으로 나간 타일의 앵커/표시가 해제된다.
++	-- 성공할 때만 previous를 확정하므로 갱신 중 오류가 나도 다음 호출에서 재시도한다.
++	-- (두 목록을 차례로 훑는다: 호출마다 { previous, query } 표를 만들지 않는다)
++	for _, e in ipairs(cache.previous) do
++		if seen[e] ~= serial then n = n + 1; out[n] = e; seen[e] = serial end
++	end
++	for _, e in ipairs(cache.query) do
++		if seen[e] ~= serial then n = n + 1; out[n] = e; seen[e] = serial end
++	end
++	return out
++end
++function Live.CommitZone(mapID)
++	local cache = Live.spatial and Live.spatial[mapID]
++	if cache then cache.previous = cache.pending end
++end
++
+ ShowZone = function(mapID)
+ 	local here = inView[mapID] ~= false
+ 	local inside = inView[mapID] == true          -- (in view and drawn: its files are wanted)
+@@ -3451,7 +3646,11 @@ ShowZone = function(mapID)
+ 	local zoneOn = not z or z.on
+ 	-- (its live layers: from the early hand-over if it's one of the zones Baked.Early names, else the late one)
+ 	local liveOn = detailLive and (Live.late or Baked.Early(mapID)) and true or false
+-	for _, e in ipairs(zoneTex[mapID] or NONE) do
++	local candidates = Live.ZoneCandidates(mapID, box, here)
++	S.spatialStats = S.spatialStats or { examined = 0, baseline = 0 }
++	S.spatialStats.examined = S.spatialStats.examined + #candidates
++	S.spatialStats.baseline = S.spatialStats.baseline + #(zoneTex[mapID] or NONE)
++	for _, e in ipairs(candidates) do
+ 		local tex = e[1]
+ 		local near = here and (not box or not e.u0 or (e.u1 > box[1] and e.u0 < box[3] and e.v1 > box[2] and e.v0 < box[4]))
+ 		local drawn = (not e.layer or liveOn) and zoneOn   -- (the live layers: only while they show; the cities: always)
+@@ -3462,12 +3661,8 @@ ShowZone = function(mapID)
+ 			-- over the darkened ones (Shade.Pieces), covering four fifths, so from Soften's zoom to the minimap's
+ 			-- the darkening all but went, and came back each time the map moved and the blur rested)
+ 			and not (e.blur and un and Shade.on)
+-		if near and drawn and inside and (liveOn or Live.seen) and tex.omFile and not tex.omQueued then
+-			tex.omQueued = true
+-			loadQueue[#loadQueue + 1] = tex
+-			loader:Show()
+-			Baked.busy = true
+-		end
++		tex.omLoadWanted = (near and drawn and inside and (liveOn or Live.seen)) and true or false
++		if tex.omLoadWanted and tex.omFile and not tex.omQueued then S.QueueLoad(tex) end
+ 		local show = near and drawn and not (un and hide) and (not e.twin or strength > 0)
+ 		if e.shown ~= show then
+ 			e.shown = show
+@@ -3489,6 +3684,7 @@ ShowZone = function(mapID)
+ 	end
+ 	Shade.Show(mapID)
+ 	Shade.Hide.Show(mapID)
++	Live.CommitZone(mapID)
+ end
+ 
+ -- for the debug overlay (Debug.lua): how much of the zone art has its files loaded, of all of
+@@ -3503,7 +3699,7 @@ function S.ArtStats()
+ 	end
+ 	local live = 0
+ 	for _ in pairs(dynamic) do live = live + 1 end
+-	return loaded, total, live, #loadQueue - loadAt + 1
++	return loaded, total, live, #loadQueue - loadAt + 1 + #LOAD_PER_FRAME.urgent
+ end
+ 
+ -- the files an opening on a zone reads first, at the most `most`: the zone's own art, then the baked
+diff --git a/Map/WorldMap.lua b/Map/WorldMap.lua
+index 9dca44d..624e0e6 100644
+--- a/Map/WorldMap.lua
++++ b/Map/WorldMap.lua
+@@ -22,6 +22,7 @@ local WORLD = S.WORLD
+ local mod = ns:NewModule("worldmap", {
+ 	defaults = {
+ 		enabled = true,
++		performanceMode = true, -- 성능 우선: 기존 세부 옵션 값은 보존하고 렌더링 경로만 간소화한다.
+ 		autoSwitch = true,      -- the map underneath follows what you're looking at
+ 		followPlayer = false,   -- Follow mode, the player's to turn on (Find me's right-click, /openmap follow): the view follows you
+ 		hoverHighlight = false, -- Blizzard's glow on the zone under the cursor (on the stitched map)
+@@ -54,6 +55,7 @@ local mod = ns:NewModule("worldmap", {
+ 
+ -- (dungeons, boats and zeppelins were one switch, `icons`: an old save's choice carried to each)
+ function mod.Migrate(db)
++	if db.performanceMode == nil then db.performanceMode = true end -- 최초 적용 때만 활성화, 이후 사용자의 선택 유지
+ 	if db.boats == nil and db.icons ~= nil then db.boats, db.zeppelins = db.icons, db.icons end
+ 	-- (friends and guild were one switch too, `friends`, and its menu row's id: the friends row keeps
+ 	-- that id, and a save's single choice carries to the guild's switch too)
+@@ -210,7 +212,17 @@ local viewOwner = {}              -- (its event handler's key)
+ -- and showed them all again, and the opening did it twice (#293: "scale changed" 328 ms to 0)
+ local viewSetting, scaleWaiting = false, false
+ local ApplyZoom                   -- (below)
++local ZoomSame                    -- (below, ApplyZoom 옆: 지금의 확대가 이미 적용돼 있는지)
+ local function Kept(want, have) return have and math.abs(have - want) > math.max(1e-3, math.abs(want) * 1e-3) end
++-- [10차] 지도를 여는 프레임에는 블리자드가 확대를 여러 번 초기화합니다(OnShow의 ResetZoom, 창 크기를 다시 맞출
++-- 때마다의 OnCanvasSizeChanged). 그때마다 블리자드가 모든 애드온의 아이콘을 한 번 다시 놓고, 뒤따르는 OpenMap의
++-- SetView가 한 번 더 놓았습니다. 화면은 프레임 끝에 한 번 그려지므로 중간 배치는 보이지 않는 일입니다.
++-- 그래서 여는 프레임(at == GetTime(), "성능 우선"일 때)의 SetView는 배율과 위치만 바로 적용하고, 아이콘 전체
++-- 배치와 퀘스트 영역 다시 그리기는 블리자드의 그 프레임 갱신(ScrollContainer의 OnUpdate) 바로 뒤에 한 번만
++-- 합니다(Settle). 블리자드의 갱신이 그 사이에 이미 전체 배치를 했다면(passes가 늘었다면) 다시 하지 않습니다.
++--  at: 지도가 열린 프레임의 GetTime(),  due: 미뤄 둔 배치가 있음,  seen: 미룰 때의 passes
++--  passes: map:OnCanvasScaleChanged가 불린 횟수(훅이 셉니다),  n: 이번 열기의 횟수 기록(임시 계측 10차)
++mod.openHold = { passes = 0, seen = 0, due = false, n = {} }
+ local function SetView(scale, x, y)
+ 	-- (never a view that isn't one: NaN or a zero scale, from a size of 0 while the map is laid out, stuck
+ 	-- the map on a blank view, every later view worked out from it NaN too: #260 #261 #263)
+@@ -233,21 +245,80 @@ local function SetView(scale, x, y)
+ 		return
+ 	end
+ 	local wantScale, wantX, wantY = scale, x, y
+-	sc.currentScale, sc.targetScale, sc.zoomTarget = scale, scale, scale
+-	sc.Child:SetScale(scale)
+ 	local refused = false
+-	sc:CalculateScrollExtents()
++	-- 드래그/고정 배율 이동은 배율 변경이 아니다. 예전에는 매 프레임 모든
++	-- 데이터 제공자(Questie 포함)의 핀 재계산과 OpenMap 레이어 페이드를 실행했다.
++	-- 실제 배율, 호스트 지도, 뷰포트/캔버스 크기가 바뀐 경우에만 전체 알림을 보낸다.
++	-- 캔버스의 실제 배율도 비교하므로 다른 코드가 먼저 바꾼 경우에도 누락하지 않는다.
++	local metrics = sc.omViewMetrics
++	if not metrics then metrics = {}; sc.omViewMetrics = metrics end
++	local width, height = sc:GetWidth(), sc:GetHeight()
++	local childWidth, childHeight = sc.Child:GetWidth(), sc.Child:GetHeight()
++	local mapID = map:GetMapID()
++	local changed = metrics.scale ~= scale or sc.Child:GetScale() ~= scale
++		or metrics.mapID ~= mapID or metrics.width ~= width or metrics.height ~= height
++		or metrics.childWidth ~= childWidth or metrics.childHeight ~= childHeight
++	-- (임시 계측 11차: 열기를 재는 동안에만, 무엇이 달라져 전체 배치를 하게 됐는지. s 배율, c 캔버스의 실제 배율,
++	-- m 지도, v 보이는 영역의 크기, k 캔버스의 크기)
++	local why = changed and openStart and ((metrics.scale ~= scale and "s" or "") .. (sc.Child:GetScale() ~= scale and "c" or "")
++		.. (metrics.mapID ~= mapID and "m" or "") .. ((metrics.width ~= width or metrics.height ~= height) and "v" or "")
++		.. ((metrics.childWidth ~= childWidth or metrics.childHeight ~= childHeight) and "k" or "")) or nil
++	sc.currentScale, sc.targetScale, sc.zoomTarget = scale, scale, scale
++	if sc.Child:GetScale() ~= scale then sc.Child:SetScale(scale) end
++	if changed then
++		sc:CalculateScrollExtents()
++		metrics.scale, metrics.mapID = scale, mapID
++		metrics.width, metrics.height = width, height
++		metrics.childWidth, metrics.childHeight = childWidth, childHeight
++	end
++	-- 기존 /openmap status에서 확인할 누적 횟수다. 매 프레임 새 테이블은 만들지 않는다.
++	mod.viewWork = mod.viewWork or { calls = 0, scale = 0, pan = 0 }
++	mod.viewWork.calls = mod.viewWork.calls + 1
++	if changed then mod.viewWork.scale = mod.viewWork.scale + 1
++	else mod.viewWork.pan = mod.viewWork.pan + 1 end
+ 	x = Clamp(x, sc.scrollXExtentsMin, sc.scrollXExtentsMax)
+ 	y = Clamp(y, sc.scrollYExtentsMin, sc.scrollYExtentsMax)
+ 	sc.targetScrollX, sc.targetScrollY, sc.currentScrollX, sc.currentScrollY = x, y, x, y
+ 	sc:SetNormalizedHorizontalScroll(x)
+ 	sc:SetNormalizedVerticalScroll(y)
+ 	waitingView = refused and { mapID = map:GetMapID(), scale = wantScale, x = wantX, y = wantY } or nil
++	-- [10차] 여는 프레임: 아이콘 전체 배치와 퀘스트 영역은 미룹니다(mod.openHold.Settle). OpenMap 자신의
++	-- 확대 갱신(ApplyZoom)은 미루지 않습니다: 같은 프레임의 시야 갱신이 새 배율을 읽습니다.
++	-- [11차] 다만 이 클라이언트는 지도를 열 때 확대를 세 번 초기화하고(OnShow의 ResetZoom, SetDisplayState가
++	-- 안팎으로 두 번 부르는 UpdateSpacerFrameAnchoring → OnFrameSizeChanged) 그때마다 OpenMap이 같은 시야를
++	-- 다시 놓습니다. 같은 지도·같은 배율의 확대가 이미 적용돼 있으면(ZoomSame) 그 자리에서 다시 적용하지 않고,
++	-- 그 사이 다른 처리기가 바꾼 것이 있어도 반영되도록 Settle에서 한 번만 다시 적용합니다(S.SetZoom은 한 번에
++	-- 4 ms쯤 듭니다). 처음 적용이거나 배율이 달라졌으면 지금처럼 곧바로 적용합니다.
++	local hold = mod.openHold
++	if hold.frame == GetTime() then hold.n.views = (hold.n.views or 0) + 1 end
++	if hold.at and hold.at == GetTime() then
++		if changed or scaleWaiting then
++			hold.due, hold.seen = true, hold.passes
++			hold.n.held = (hold.n.held or 0) + 1
++			scaleWaiting = false
++			if ZoomSame and ZoomSame() then
++				hold.zoomDue = true
++				hold.n.zoomSkips = (hold.n.zoomSkips or 0) + 1
++			elseif ApplyZoom then
++				ApplyZoom()
++			end
++		end
++		sc:MarkAreaTriggersDirty()
++		sc:MarkViewRectDirty()
++		if mod.RefreshView then mod.RefreshView() end
++		return
++	end
+ 	local start = openStart and debugprofilestop and debugprofilestop()
+ 	local g, t0 = Before(), Clock()
+-	viewSetting = true
+-	map:OnCanvasScaleChanged()
+-	viewSetting, scaleWaiting = false, false
++	if changed or scaleWaiting then
++		-- (임시 계측 11차: 열기를 재는 동안, 여는 프레임이 지난 뒤의 전체 배치를 누가 왜 불렀는지)
++		if start and hold.frame ~= GetTime() and hold.Trace then
++			hold.n.late = (hold.n.late and hold.n.late .. " | " or "") .. (why and "changed:" .. why or "waiting") .. " " .. hold.Trace()
++		end
++		viewSetting = true
++		map:OnCanvasScaleChanged()
++		viewSetting, scaleWaiting = false, false
++	end
+ 	After("pins (all addons)", g)
+ 	Clocked("every addon's pins rescaled", t0)
+ 	if start then Part("icons rescaled (all addons)", debugprofilestop() - start) end
+@@ -270,6 +341,69 @@ local function SetView(scale, x, y)
+ 	Clocked("quest areas", t0)
+ 	sc:MarkAreaTriggersDirty()
+ 	sc:MarkViewRectDirty()
++	-- 배율 알림을 생략한 이동도 근접 지도·컬링 갱신은 예약한다. RefreshView는
++	-- 기존 viewFrame에 합쳐지므로 한 프레임의 여러 이동이 중복 렌더링되지 않는다.
++	if mod.RefreshView then mod.RefreshView() end
++end
++
++-- [10차] 여는 프레임에 미뤄 둔 배치를 한 번 합니다. ScrollContainer의 OnUpdate 훅에서 불립니다(블리자드의
++-- 그 프레임 갱신 바로 뒤). 이 뒤로는 같은 프레임의 SetView도 평소처럼 곧바로 배치합니다.
++function mod.openHold.Settle()
++	local hold = mod.openHold
++	local counting = hold.frame == GetTime()
++	hold.at = nil
++	local zoomDue = hold.zoomDue           -- ([11차] 다시 적용하지 않고 넘긴 확대 갱신이 있습니다)
++	hold.zoomDue = nil
++	if not hold.due then return end
++	hold.due = false
++	if not map or not map:IsShown() then return end
++	-- (그 사이에 전투가 시작됐으면 블리자드의 지도에는 손대지 않습니다: 전투가 끝날 때 시야를 다시 놓습니다)
++	if InCombatLockdown() then resetDue = true return end
++	local start = openStart and debugprofilestop and debugprofilestop()
++	local g, t0 = Before(), Clock()
++	if hold.passes == hold.seen then            -- (블리자드의 갱신이 배치하지 않았습니다: 여기서 한 번)
++		viewSetting = true
++		map:OnCanvasScaleChanged()
++		viewSetting, scaleWaiting = false, false
++		zoomDue = nil                              -- (그 배치 안에서 확대도 다시 적용됐습니다: dp.OnCanvasScaleChanged)
++		if counting then hold.n.settle = "ours" end
++	elseif counting then
++		hold.n.settle = "blizzard"
++	end
++	After("pins (all addons)", g)
++	Clocked("every addon's pins rescaled", t0)
++	if start then Part("icons rescaled (all addons)", debugprofilestop() - start) end
++	-- [11차] 넘겨 둔 확대 갱신을 한 번: 여는 동안 다른 처리기가 바꾼 것(이름, 도시, 아이콘 묶음)이 여기서 반영됩니다
++	if zoomDue and ApplyZoom then
++		start = start and debugprofilestop()
++		ApplyZoom()
++		if start then Part("zoom applied once", debugprofilestop() - start) end
++	end
++	start = start and debugprofilestop()
++	g, t0 = Before(), Clock()
++	sc.Child:GetRect()
++	for _, template in ipairs(BLOB_PINS) do
++		for pin in map:EnumeratePinsByTemplate(template) do
++			if pin:IsShown() and pin.Refresh then
++				pin:GetRect()
++				pin:Refresh()
++			end
++		end
++	end
++	After("quest areas", g)
++	Clocked("quest areas", t0)
++	if start then Part("quest areas", debugprofilestop() - start) end
++end
++
++-- (임시 계측 11차: 부른 곳의 "파일:줄"을 가까운 것부터 몇 개. 열기를 재는 동안에만 씁니다)
++function mod.openHold.Trace()
++	if not debugstack then return "" end
++	local out = {}
++	for file, line in (debugstack(3, 6, 0) or ""):gmatch("([%w_%-]+%.lua)%]?:(%d+)") do
++		out[#out + 1] = file .. ":" .. line
++		if #out >= 5 then break end
++	end
++	return table.concat(out, " < ")
+ end
+ 
+ -- the view centred on a world point (normalized) at `zoom`, at once
+@@ -992,6 +1126,124 @@ end
+ -- frame then, ours or not (/openmap status). A stall after the opening frame shows here, not above
+ local AFTER_OPEN = 3
+ local after = { parts = {}, close = {}, gap = 0, gapAt = 0 }
++
++-- [임시 계측 5차] 지도를 연 뒤 AFTER_OPEN초 동안 매 프레임 블리자드 애드온 프로파일러
++-- (C_AddOnProfiler, LastTime)로 애드온별 프레임 시간을 읽습니다. 가장 긴 프레임의 직전·그 프레임·직후
++-- 시점의 애드온별 시간과 애드온별 최댓값을 mod.db.addonLog에 남깁니다(최근 10번). 원인을 찾은 뒤 지웁니다.
++local prof = { names = {}, cur = {}, prev = {}, peak = {} }
++prof.BLIZZARD = { "Blizzard_WorldMap", "Blizzard_MapCanvas", "Blizzard_SharedMapDataProviders" }
++-- [임시 계측 10차] 여는 프레임에 전체 아이콘 배치가 몇 번, 얼마나 도는지 남깁니다(addonLog의 open10).
++--  frames: 지도를 연 뒤 처음 10번의 OnUpdate 시각(ms),  ours/parts: OpenMap 처리기들이 쓴 시간과 내역(0.5 ms 이상)
++--  passes/passMs: 여는 프레임의 전체 배치 횟수와 그 시간(공급자 일부는 빠집니다),  sizes/resets: 캔버스 크기 다시
++--  맞추기와 확대 초기화 횟수,  views/held: SetView 횟수와 그중 배치를 미룬 횟수,  settle: 미룬 배치를 누가 했는지
++prof.o = { frames = {} }
++function prof.Metric(name)
++	local ok, ms = pcall(C_AddOnProfiler.GetAddOnMetric, name, prof.metric)
++	return ok and type(ms) == "number" and ms or nil
++end
++function prof.Start()
++	prof.on = false
++	local metric = Enum and Enum.AddOnProfilerMetric
++	if not (C_AddOnProfiler and C_AddOnProfiler.GetAddOnMetric and metric and metric.LastTime) then return end
++	prof.metric = metric.LastTime
++	local GetNum = C_AddOns and C_AddOns.GetNumAddOns or GetNumAddOns
++	local GetInfo = C_AddOns and C_AddOns.GetAddOnInfo or GetAddOnInfo
++	local IsLoaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
++	wipe(prof.names)
++	for i = 1, GetNum() do
++		local name = GetInfo(i)
++		if name and IsLoaded(name) and prof.Metric(name) then prof.names[#prof.names + 1] = name end
++	end
++	for _, name in ipairs(prof.BLIZZARD) do
++		if IsLoaded(name) and prof.Metric(name) then prof.names[#prof.names + 1] = name end
++	end
++	wipe(prof.cur) wipe(prof.prev) wipe(prof.peak)
++	prof.gapPrev, prof.gapNow, prof.gapNext, prof.wantNext = nil, nil, nil, false
++	prof.on = true
++end
++-- 한 시점의 표본에서 1ms 이상인 것만 큰 순서로 10개, "이름 ms" 글로 바꿉니다
++function prof.Top(s)
++	local list = {}
++	for name, ms in pairs(s) do if ms >= 1 then list[#list + 1] = { name, ms } end end
++	table.sort(list, function(a, b) return a[2] > b[2] end)
++	for i = #list, 11, -1 do list[i] = nil end
++	for i, e in ipairs(list) do list[i] = ("%s %.1f"):format(e[1], e[2]) end
++	return list
++end
++function prof.Put(s, name, ms, t)
++	s[name] = ms
++	local p = prof.peak[name]
++	if not p or ms > p[1] then prof.peak[name] = { ms, t } end
++end
++-- 매 프레임: 표본을 읽고, 이번이 가장 긴 프레임이면 직전·지금 표본을, 그다음 프레임에는 그 표본을 남깁니다
++function prof.Frame(longer)
++	local cur, t = prof.prev, debugprofilestop() - after.start
++	prof.prev, prof.cur = prof.cur, cur
++	wipe(cur)
++	for _, name in ipairs(prof.names) do
++		local ms = prof.Metric(name)
++		if ms and ms > 0 then prof.Put(cur, name, ms, t) end
++	end
++	if C_AddOnProfiler.GetOverallMetric then
++		local ok, ms = pcall(C_AddOnProfiler.GetOverallMetric, prof.metric)
++		if ok and type(ms) == "number" then prof.Put(cur, "(all addons)", ms, t) end
++	end
++	if C_AddOnProfiler.GetApplicationMetric then
++		local ok, ms = pcall(C_AddOnProfiler.GetApplicationMetric, prof.metric)
++		if ok and type(ms) == "number" then prof.Put(cur, "(client)", ms, t) end
++	end
++	if longer then
++		prof.gapPrev, prof.gapNow, prof.gapNext, prof.wantNext = prof.Top(prof.prev), prof.Top(cur), nil, true
++	elseif prof.wantNext then
++		prof.gapNext, prof.wantNext = prof.Top(cur), false
++	end
++end
++function prof.Save()
++	prof.on = false
++	local db = mod.db
++	if not db then return end
++	db.openLog = nil                       -- (4차 계측이 남긴 옛 기록)
++	local function R(x) return x and math.floor(x * 10 + 0.5) / 10 end
++	local peaks = {}
++	for name, p in pairs(prof.peak) do if p[1] >= 1 then peaks[#peaks + 1] = { name, p[1], p[2] } end end
++	table.sort(peaks, function(a, b) return a[2] > b[2] end)
++	for i = #peaks, 13, -1 do peaks[i] = nil end
++	for i, e in ipairs(peaks) do peaks[i] = ("%s %.1f ms at %.2f s"):format(e[1], e[2], e[3] / 1000) end
++	local parts = {}
++	for name, ms in pairs(after.parts) do parts[name] = R(ms) end
++	-- (임시 계측 10차)
++	local n, openIn = mod.openHold.n, {}
++	for name, ms in pairs(openLast) do if ms >= 0.5 then openIn[name] = R(ms) end end
++	db.addonLog = db.addonLog or {}
++	table.insert(db.addonLog, 1, {
++		open11 = {
++			zoomSkips = n.zoomSkips, sameSkips = n.sameSkips, late = n.late,
++			latePasses = n.latePasses, lateResets = n.lateResets, lateSizes = n.lateSizes,
++			frames = table.concat(prof.o.frames, " "),
++			ours = openTimes[1] and R(openTimes[1][2]), parts = openIn,
++			passes = n.passes, passMs = R(n.passMs), sizes = n.sizes, resets = n.resets,
++			views = n.views, held = n.held, settle = n.settle,
++		},
++		t = date("%H:%M:%S"),
++		mapID = WorldMapFrame and WorldMapFrame.GetMapID and WorldMapFrame:GetMapID() or nil,
++		openMs = openTimes[1] and R(openTimes[1][1]),
++		longestFrameMs = R(after.gap),
++		longestFrameAt = R(after.gapAt / 1000),
++		profilerOn = C_AddOnProfiler.IsEnabled and C_AddOnProfiler.IsEnabled() or nil,
++		addons = #prof.names,
++		atLongestPrev = prof.gapPrev,
++		atLongest = prof.gapNow,
++		atLongestNext = prof.gapNext,
++		peaks = peaks,
++		openMapLater = parts,
++		-- (6차: 건너뛰기가 걸린 대상과, 지금까지 건너뛴 횟수 — 탐험 지역 그림 / 지역 지도 타일)
++		artSkip = mod.artSkip and ("%s %d/%d"):format(mod.artSkip.installed or "none", mod.artSkip.explore, mod.artSkip.detail) or nil,
++		-- (7차: 프레임 시간 조절기 — 지금 요청 수, 연 뒤의 최저 요청 수, 누적 감축 횟수, 기준 프레임 길이)
++		pace = S.Flow and ("rate %d, lowest %d, cuts %d, base %.1f ms"):format(S.Flow.rate, S.Flow.minRate, S.Flow.cuts, (S.Flow.low or 0) * 1000) or nil,
++	})
++	db.addonLog[11] = nil
++end
++
+ local afterFrame = CreateFrame("Frame")
+ afterFrame:Hide()
+ -- (after.first: the session's first opening's longest frame, { ms, ms in }, kept as AFTER_OPEN ends or the map
+@@ -1002,16 +1254,25 @@ end
+ afterFrame:SetScript("OnUpdate", function(self)
+ 	local now = debugprofilestop()
+ 	if not map:IsShown() or now - after.start > AFTER_OPEN * 1000 then KeepFirst() end
+-	if after.last and now - after.last > after.gap then after.gap, after.gapAt = now - after.last, after.last - after.start end
++	local longer = after.last and now - after.last > after.gap
++	if longer then after.gap, after.gapAt = now - after.last, after.last - after.start end
+ 	after.last = now
+-	if now - after.start > AFTER_OPEN * 1000 then self:Hide() end
++	-- (임시 계측 10차: 처음 10번의 OnUpdate 시각)
++	if #prof.o.frames < 10 then prof.o.frames[#prof.o.frames + 1] = ("%.1f"):format(now - after.start) end
++	if prof.on and not pcall(prof.Frame, longer) then prof.on = false end   -- (오류가 나면 이번 열기는 그만 잽니다)
++	if now - after.start > AFTER_OPEN * 1000 then
++		self:Hide()
++		if prof.on then pcall(prof.Save) end
++	end
+ end)
+ local function AfterOpening()
+ 	if not debugprofilestop then return end
+ 	KeepFirst()                                 -- (opened again before it was kept)
+ 	if not after.first then after.firstOn = true end
++	if prof.on then pcall(prof.Save) end   -- (3초 안에 다시 열면: 앞의 것을 먼저 남깁니다)
+ 	after.start, after.last, after.gap, after.gapAt = debugprofilestop(), nil, 0, 0
+ 	wipe(after.parts)
++	pcall(prof.Start)
+ 	afterFrame:Show()
+ end
+ local function Note(list, name, ms) if ms > (list[name] or 0) then list[name] = ms end end
+@@ -1046,6 +1307,11 @@ local reopenTimer
+ local viewFrame = CreateFrame("Frame")
+ viewFrame:Hide()
+ viewFrame:SetScript("OnUpdate", Ours("view update", function(self)
++	-- 캔버스의 실제 이동/배율은 원래 프레임 속도로 움직인다. 무거운 부가 레이어와
++	-- 컬링만 최대 30Hz로 처리하고, 건너뛴 요청은 frame을 숨기지 않아 최종 상태가 반드시 반영된다.
++	local now = GetTime()
++	if mod.db.performanceMode ~= false and self.omNextUpdate and now < self.omNextUpdate then return end
++	self.omNextUpdate = mod.db.performanceMode ~= false and (now + 1 / 30) or nil
+ 	self:Hide()
+ 	-- (only on the map open: Blizzard resets the view once more as it closes, and a view taken then was
+ 	-- read on the next opening as one put up while it's open, the zone's whole map, before the zoom kept
+@@ -1069,10 +1335,39 @@ local function ApplyView()
+ 	if active then viewFrame:Show() end
+ end
+ 
++-- [11차] 마지막으로 적용한 확대: S.SetZoom에 넘긴 값과 그때의 지도. 지도의 아이콘이 하나 올라오거나 내려갈 때마다
++-- 블리자드는 캔버스를 "다시 놓을 것"으로 표시하고(MarkCanvasDirty), 다음 갱신에서 배율이 그대로인데도 모든
++-- 아이콘과 공급자에게 OnCanvasScaleChanged를 부릅니다. 이것은 확대 변경이 아닙니다. 그런데 OpenMap은 이를 확대
++-- 변경으로 받아 다음 프레임에 확대를 다시 적용했고(S.SetZoom, 4 ms쯤), 그 전에 SetView가 오면 모든 애드온의
++-- 아이콘을 한 번 더 다시 놓았습니다(scaleWaiting). ZoomSame은 "지금 적용돼 있는 확대와 같은가"를 답합니다.
++-- 같으면 그 알림은 넘깁니다(dp.OnCanvasScaleChanged). "성능 우선"일 때만이고, 지도가 닫히면 잊습니다(dp.OnHide).
++-- ApplyZoom을 직접 부르는 곳(지도 전환, 설정 변경, 지도가 열릴 때)은 지금처럼 언제나 적용합니다.
++local zoomApplied = {}
++ZoomSame = function()
++	if mod.db.performanceMode == false or not active or zoomApplied.zoom == nil then return false end
++	local mapID, scale = map:GetMapID(), CanvasScale()
++	return zoomApplied.mapID == mapID and zoomApplied.scale == scale
++		and zoomApplied.zoom == ZoomFor(mapID, scale) * DetailK()
++end
++-- (초기화 함수는 Lua 5.1의 한도인 바깥 지역 변수 60개를 이미 다 쓰고 있어, 거기서는 mod.openHold를 거쳐 부릅니다)
++mod.openHold.ZoomSame = ZoomSame
++function mod.openHold.Forget()
++	zoomApplied.zoom = nil
++	mod.openHold.zoomDue = nil
++end
+ ApplyZoom = function()
+ 	if not active then return end
++	S.performanceMode = mod.db.performanceMode ~= false
+ 	local g, t0 = Before(), Clock()
+-	S.SetZoom(ZoomFor(map:GetMapID(), CanvasScale()) * DetailK(), CanvasScale())
++	local mapID, scale = map:GetMapID(), CanvasScale()
++	local zoom = ZoomFor(mapID, scale) * DetailK()
++	S.SetZoom(zoom, scale)
++	-- (지도 그림이 아직 지어지지 않았으면 S.SetZoom은 아무것도 하지 않습니다: 적용한 것으로 치지 않습니다)
++	if S.IsBuilt and S.IsBuilt() then
++		zoomApplied.zoom, zoomApplied.scale, zoomApplied.mapID = zoom, scale, mapID
++	else
++		zoomApplied.zoom = nil
++	end
+ 	-- (no view culled yet, at the session's first opening, or after the bench: the view's own box at once, not a
+ 	-- frame on in the view update. With none, the art the zoom brought in took everything as near the view,
+ 	-- the baked tiles all of the world's, two hundred and more files; and its first frame had nothing culled)
+@@ -1135,6 +1430,55 @@ local function BlizzardArt()
+ 	mod.RefreshZoneHighlight()
+ end
+ 
++-- [6차] 합성 지도가 떠 있는 동안에는 블리자드가 만들고 곧바로 숨겨질 그림을 처음부터 만들지 않습니다.
++-- 탐험 지역 그림은 지도를 열 때마다 텍스처를 다시 만들고, 지역 지도 타일은 지역이 바뀔 때마다 새로 불러옵니다.
++-- 블리자드 SetMapID는 ScrollContainer:SetMapID(여기서 Attach가 active를 정합니다)를 먼저 부르고, 그다음에
++-- RefreshDetailLayers와 데이터 공급자의 RefreshAllData를 부릅니다. 그래서 두 감싸기는 새 지도의 active를 봅니다.
++-- 합성되지 않는 지도로 바뀌면 Attach가 미뤄 둔 것을 한 번 만듭니다(Catchup).
++local skipArt = { exploreDue = false, detailDue = false, explore = 0, detail = 0 }
++mod.artSkip = skipArt          -- (계측 기록이 건너뛴 횟수를 읽습니다)
++function skipArt.Catchup()
++	local detail, explore = skipArt.detailDue, skipArt.exploreDue
++	skipArt.detailDue, skipArt.exploreDue = false, false
++	-- (닫혀 있으면 블리자드가 열 때 어차피 모두 다시 만듭니다)
++	if not map:IsShown() then return end
++	if detail and map.RefreshDetailLayers then map:RefreshDetailLayers() end
++	if explore and skipArt.provider then skipArt.provider:RefreshAllData() end
++end
++function mod.InstallArtSkip()
++	-- 탐험 지역 그림: 블리자드 공급자의 RefreshAllData(기존 그림을 지우고 새로 받아 모든 텍스처를 다시 붙임)
++	local mixin = MapExplorationDataProviderMixin
++	if mixin and mixin.RefreshAllData then
++		for provider in pairs(map.dataProviders or {}) do
++			if provider.RefreshAllData == mixin.RefreshAllData then skipArt.provider = provider break end
++		end
++	end
++	local provider = skipArt.provider
++	if provider then
++		local refresh = provider.RefreshAllData
++		provider.RefreshAllData = function(self, ...)
++			if active then
++				skipArt.exploreDue, skipArt.explore = true, skipArt.explore + 1
++				return
++			end
++			return refresh(self, ...)
++		end
++	end
++	-- 지역 지도 타일: 이미 BlizzardArt 훅이 걸린 함수를 감쌉니다. 건너뛰면 블리자드의 "다시 그려야 함" 표시가
++	-- 그대로 남아서, 나중에 부를 때 새 지도의 타일을 만듭니다
++	if map.RefreshDetailLayers then
++		local refresh = map.RefreshDetailLayers
++		map.RefreshDetailLayers = function(self, ...)
++			if active then
++				skipArt.detailDue, skipArt.detail = true, skipArt.detail + 1
++				return
++			end
++			return refresh(self, ...)
++		end
++	end
++	skipArt.installed = (provider and "explore" or "") .. (map.RefreshDetailLayers and "+detail" or "")
++end
++
+ -- A viewport-sized shade above all stitched art (including close-up terrain and caves),
+ -- below Blizzard's and OpenMap's pins. It stays still while the canvas pans or zooms.
+ function mod:UpdateBrightness()
+@@ -1165,6 +1509,7 @@ local function Attach(mapID, refreshed)
+ 	if not active and own and own.on and mod.OwnViewStop then mod.OwnViewStop(false) end
+ 	S.SetShown(active)
+ 	mod:UpdateBrightness()
++	if not active and (skipArt.detailDue or skipArt.exploreDue) then skipArt.Catchup() end
+ 	BlizzardArt()
+ 	if InCombatLockdown() then
+ 		afterCombat = true                          -- (Blizzard's map left as it is in a fight: CombatOver)
+@@ -1199,6 +1544,9 @@ local function Attach(mapID, refreshed)
+ 	if mod.OnStitchedChanged then mod.OnStitchedChanged(active) end
+ end
+ 
++-- 지도 전체(수천 개의 텍스처와 프레임)를 만든다. 호스트 지도나 화면 표시 상태와 무관하므로
++-- 첫 열기 때가 아니라 로딩 화면 중에 미리 실행할 수 있다(아래 Setup의 사전 생성 참고).
++-- (mod의 함수로 둔다: 이 파일의 최상위 local과 Setup의 upvalue 수를 늘리지 않는다)
+ -- zoom levels from the whole world to street level, in this map's scale
+ -- what's built on the stitched art once it is, one a step (a frame each, built ahead: Prebuild), then a refresh
+ local EXTRAS = { "BuildFlights", "BuildPaint", "BuildSketch", "BuildNav", "BuildMapPins" }
+@@ -2030,6 +2378,9 @@ local function Setup()
+ 		resetDue = false
+ 	end
+ 	if map.RefreshDetailLayers then hooksecurefunc(map, "RefreshDetailLayers", BlizzardArt) end
++	-- 원본 타일 갱신 함수에 블리자드 아트 숨김 훅을 먼저 건 뒤, 그 함수를 감쌉니다.
++	-- 합성 지도가 끝나면 Catchup이 원본 갱신과 숨김 훅을 그대로 거칩니다.
++	mod.InstallArtSkip()
+ 	-- (the world's room to pan, put in after Blizzard works out its map's, out of combat)
+ 	local extents = Extents(function() end)
+ 	hooksecurefunc(sc, "CalculateScrollExtents", function(self)
+@@ -2047,6 +2398,38 @@ local function Setup()
+ 		if active and button == "MiddleButton" then mod:FindMe(true) end
+ 	end)
+ 	sc:HookScript("OnMouseUp", pinBtn.Up)
++	-- [10차] 여는 프레임에 미뤄 둔 아이콘 배치(mod.openHold): 블리자드의 OnUpdate 바로 뒤, Animate보다 먼저.
++	-- 전체 배치가 불릴 때마다 세어 둡니다(블리자드의 것이든 OpenMap의 것이든): Settle이 겹치지 않게 봅니다.
++	if type(map.OnCanvasScaleChanged) == "function" then
++		hooksecurefunc(map, "OnCanvasScaleChanged", function()
++			local hold = mod.openHold
++			hold.passes = hold.passes + 1
++			if hold.frame == GetTime() then      -- (임시 계측 10차: 여는 프레임의 횟수와, 잴 수 있는 만큼의 시간)
++				local n = hold.n
++				n.passes = (n.passes or 0) + 1
++				if n.passStart then n.passMs, n.passStart = (n.passMs or 0) + (debugprofilestop() - n.passStart), nil end
++			elseif openStart then                -- (임시 계측 11차: 열기를 재는 동안, 여는 프레임이 지난 뒤의 횟수)
++				hold.n.latePasses = (hold.n.latePasses or 0) + 1
++			end
++		end)
++	end
++	sc:HookScript("OnUpdate", function()
++		local hold = mod.openHold
++		if hold.at or hold.due then hold.Settle() end
++	end)
++	-- (임시 계측 10차: 여는 프레임에 캔버스 크기 다시 맞추기와 확대 초기화가 몇 번 불리는지)
++	if type(sc.OnCanvasSizeChanged) == "function" then
++		hooksecurefunc(sc, "OnCanvasSizeChanged", function()
++			local hold = mod.openHold
++			if hold.frame == GetTime() then hold.n.sizes = (hold.n.sizes or 0) + 1
++			elseif openStart then hold.n.lateSizes = (hold.n.lateSizes or 0) + 1 end
++		end)
++	end
++	hooksecurefunc(sc, "ResetZoom", function()
++		local hold = mod.openHold
++		if hold.frame == GetTime() then hold.n.resets = (hold.n.resets or 0) + 1
++		elseif openStart then hold.n.lateResets = (hold.n.lateResets or 0) + 1 end
++	end)
+ 	sc:HookScript("OnUpdate", Animate)
+ 	sc:HookScript("OnUpdate", PressTrack)
+ 	-- the gamepad (Forever's gamepad mode): its zoom stick is ours on the stitched map (PadZoom);
+@@ -2183,8 +2566,15 @@ local function Setup()
+ 
+ 	local dp = CreateFromMixins(MapCanvasDataProviderMixin)
+ 	dp.OnCanvasScaleChanged = Ours("scale changed", function()
++		-- (임시 계측 10차: 전체 배치 한 번의 길이를 여기서부터 잽니다. 공급자들이 먼저, 아이콘들이 그 뒤에 불립니다)
++		if mod.openHold.frame == GetTime() and debugprofilestop then mod.openHold.n.passStart = debugprofilestop() end
+ 		if viewSetting or InCombatLockdown() or not active then return ApplyZoom() end
+ 		if scaleWaiting then return end
++		-- ([11차] 배율이 그대로인 다시 놓기: 확대 변경이 아니므로 넘깁니다. ZoomSame의 설명 참고)
++		if mod.openHold.ZoomSame() then
++			if openStart then mod.openHold.n.sameSkips = (mod.openHold.n.sameSkips or 0) + 1 end
++			return
++		end
+ 		scaleWaiting = true
+ 		C_Timer.After(0, function()
+ 			if scaleWaiting then scaleWaiting = false ApplyZoom() end   -- (no view of OpenMap's followed it)
+@@ -2213,6 +2603,10 @@ local function Setup()
+ 	dp.OnHide = function()
+ 		mod.instanceHost = nil
+ 		mod.FollowOnHide()   -- (Follow mode: the zoom it followed you at, for the next opening)
++		sc.omViewMetrics = nil -- 다음 지도 열기는 같은 배율이어도 전체 알림을 다시 수행한다.
++		mod.openHold.at, mod.openHold.due = nil, false   -- ([10차] 미뤄 둔 배치: 닫히면 버립니다. 다음 열기가 다시 합니다)
++		mod.openHold.Forget()                            -- ([11차] 다음 열기의 첫 확대 갱신은 언제나 적용합니다)
++		viewFrame.omNextUpdate = nil -- 다음 첫 열기는 제한 없이 바로 처리한다.
+ 		-- (the view noted first: closed in a fight, it's the own view's, which stopping it leaves behind; read
+ 		-- after, it was Blizzard's canvas's, the view from before the fight, and the map reopened there)
+ 		if mod.OnMapHidden then mod:OnMapHidden() end
+@@ -2249,6 +2643,13 @@ local function Setup()
+ 	dp.OnShow = function()
+ 		if debugprofilestop then openStart, openOurs, openFrames, openParts = debugprofilestop(), 0, 0, {} openTimer:Show() end
+ 		AfterOpening()
++		-- ([10차] AfterOpening이 앞선 열기의 기록을 남긴 뒤에 새로 시작합니다. 이 프레임의 SetView는 아이콘 배치를
++		-- 미룹니다: "성능 우선"이고 전투 중이 아닐 때만. frame과 n은 계측용입니다)
++		local hold = mod.openHold
++		hold.frame = GetTime()
++		wipe(hold.n)
++		wipe(prof.o.frames)
++		hold.at = (mod.db.performanceMode ~= false and not InCombatLockdown()) and hold.frame or nil
+ 		shown()
+ 		mod.FollowOnShow()   -- (Follow mode: the map opens on you, following you)
+ 	end
+@@ -2293,9 +2694,10 @@ local function Setup()
+ 	Timed("Dungeons", mod.SetupDungeons, mod, map)
+ 	Timed("Battlegrounds", mod.SetupBattlegrounds, mod, map)
+ 	if mod.SetupExplore then Timed("Explore", mod.SetupExplore, mod, map) end   -- (Forever's toc only)
+-	-- (the map's pins' mouse setters held through fights: off in 0.8.14 for #472, and opening the map or the quest log
+-	-- in a fight was "action blocked" again, #516. Never set up in a battleground or arena: Combat.lua)
+-	Timed("Combat", mod.SetupCombat, mod, map)
++	-- 일반 월드맵의 퀘스트와 지역 POI 핀만 보호합니다.
++	-- 전체 지도에 적용하면 전장 그룹원 핀의 자리 비움 신고 메뉴에도 영향을 줍니다.
++	Timed("Quest pin combat guard", mod.SetupQuestPinCombatGuard, mod, map)
++	Timed("Area POI pin combat guard", mod.SetupAreaPOIPinCombatGuard, mod, map)
+ 	ns.RegisterEvent(viewOwner, "PLAYER_REGEN_ENABLED", mod.CombatOver)
+ 	-- (a fight with the map open: the own view, OwnView.lua)
+ 	ns.RegisterEvent(viewOwner, "PLAYER_REGEN_DISABLED", function() if mod.OwnViewStart then mod.OwnViewStart() end end)
+@@ -2603,6 +3005,7 @@ function mod:BrowseInstanceWorld()
+ end
+ 
+ function mod:Refresh()
++	S.performanceMode = self.db.performanceMode ~= false
+ 	self:RefreshInstancePins()
+ 	mod.RefreshZoneHighlight()
+ 	ApplyChart()
+@@ -2662,6 +3065,20 @@ function mod:Diag()
+ 		info and info.name or "?", mapID or 0, active and "stitched" or "Blizzard's",
+ 		active and select(3, View()) or 0, sc:GetCanvasScale(),
+ 		S.stats.zones, S.stats.tiles, S.stats.overlays, S.stats.pins)
++	-- 누적 호출 감소와 실제 타일 재사용을 기존 status 명령에서 확인한다.
++	if S.spatialStats then
++		ns:Print(ns.L["Tile queries: %d entries examined / %d without index."], S.spatialStats.examined, S.spatialStats.baseline)
++	end
++	if S.tileReuseStats then
++		local c = S.tileReuseStats
++		ns:Print(ns.L["Tile cache: %d hits, %d misses, %d retained, %d evictions."], c.hits, c.misses, c.native.size+c.lod.size, c.evictions)
++	end
++	-- 프레임 시간 조절기(Stitch.lua의 S.Flow)가 지금 허용하는 요청 수와, 프레임이 길어져 줄인 횟수.
++	if S.Flow then
++		local P = S.Flow
++		ns:Print(ns.L["Load pacing: %d files a frame now (lowest %d since opening), cut %d times; frame baseline %.1f ms, longest %.1f ms."],
++			P.rate, P.minRate, P.cuts, (P.low or 0) * 1000, P.worst * 1000)
++	end
+ 	local fixed, live = S.RegionCount()
+ 	local kb
+ 	if UpdateAddOnMemoryUsage and GetAddOnMemoryUsage then
+@@ -2671,6 +3088,10 @@ function mod:Diag()
+ 	ns:Print("World map: %d art regions, %d live ones; addon memory %s.", fixed, live, kb and ("%.1f MB"):format(kb / 1024) or "?")
+ 	if map:IsVisible() then
+ 		ns:Print("Drawing %d of the art's textures now; %.0f frames a second.", S.DrawnCount(), GetFramerate())
++	if mod.viewWork then
++		ns:Print(ns.L["View updates: %d; full scale updates: %d; pan-only updates: %d."],
++			mod.viewWork.calls, mod.viewWork.scale, mod.viewWork.pan)
++	end
+ 	else
+ 		ns:Print("The map is closed: open it and run this again for what it's drawing.")
+ 	end
+@@ -2762,6 +3183,8 @@ function mod:Options()
+ 	local function off() return not mod.db.enabled end
+ 	local opts = {
+ 		intro = ns.Desc("Blizzard's world map with every zone stitched together: scroll out of a zone into the next, drag across the whole world. The quest log, the map's controls and Questie all keep working.\n\n|cffffd100Wheel|r zooms at the cursor, |cffffd100drag|r pans, |cffffd100left-click|r zooms into the place under the cursor, |cffffd100right-click|r zooms out a level.\n\nIf you use Leatrix Maps or another world map addon, turn it off.", 1),
++		performanceMode = { type = "toggle", name = ns.L["Performance first"], order = 3, width = "full", get = get, set = set, disabled = off,
++			desc = ns.L["Limit detail updates to 30 Hz, remove blur and paper grain, and pause minimap detail while moving. Original detail returns when movement stops; turn this off for the original effects."] },
+ 		autoSwitch = { type = "toggle", name = ns.L["Load the zone in view"], order = 10, width = "full", get = get, set = set, disabled = off,
+ 			desc = ns.L["Once the map stops moving, it loads the zone or continent you're looking at: its quest areas, coordinates and name, and other addons' icons for it (Questie's, GatherLite's ...). Off, the map keeps the zone it opened on."] },
+ 		hoverHighlight = { type = "toggle", name = ns.L["Highlight the zone under the cursor"], order = 11, width = "full", get = get, set = set, disabled = off,

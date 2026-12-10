@@ -9,7 +9,7 @@
 	-- Each line is how much the sound file ID goes up from the line before (empty means 1), a |, then the sound kits it's in (empty means the same as the line before)
 	-- The first sound kit is the sound kit ID and each one after it is how much the sound kit ID goes up from the one before
 
-	-- Sound kits for 1.60.1.70938 (35,668 sound files, 23,478 sound kits)
+	-- Sound kits for 1.60.1.71309 (35,668 sound files, 23,478 sound kits)
 	Leatrix_Sounds["KIT"] = [==[
 53183|10804,3018,347970,1
 |361796

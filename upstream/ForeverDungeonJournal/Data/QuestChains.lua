@@ -321,6 +321,10 @@ FDJ.QUEST_PREREQ_CHAINS = {
         { id = 8416, name = "Inert Scourgestones" },
     },
     [8257] = {
+
+
+
+        { id = 8254, name = "Cenarion Aid" },
         { id = 8255, name = "Of Coursers We Know" },
         { id = 8256, name = "The Ichor of Undeath" },
     },
@@ -429,7 +433,7 @@ FDJ.QUEST_PREREQ_CHAINS = {
         { id = 4808, name = "Felnok Steelspring" },
         { id = 4809, name = "Chillwind Horns" },
         { id = 4810, name = "Return to Tinkee" },
-        { id = 4907, name = "Tinkee Steamboil" },
+        { id = 4907, name = "Tinkee Steamboil", breadcrumb = true },
         { id = 4734, name = "Egg Freezing" },
     },
     [4974] = {
@@ -530,7 +534,7 @@ FDJ.QUEST_PREREQ_CHAINS = {
         { id = 4808, name = "Felnok Steelspring" },
         { id = 4809, name = "Chillwind Horns" },
         { id = 4810, name = "Return to Tinkee" },
-        { id = 4907, name = "Tinkee Steamboil" },
+        { id = 4907, name = "Tinkee Steamboil", breadcrumb = true },
         { id = 4734, name = "Egg Freezing" },
         { id = 4735, name = "Egg Collection" },
         { id = 5522, name = "Leonid Barthalomew" },
@@ -597,6 +601,33 @@ FDJ.QUEST_PREREQ_CHAINS = {
     [5125] = {
         { id = 5122, name = "The Medallion of Faith" },
     },
+
+    [84330] = {
+        { id = 84318, name = "Oi!" },
+        { id = 84319, name = "Oh No Ye Don't!" },
+    },
+
+
+
+
+    [5505] = {
+        { id = 5092, name = "Clear the Way" },
+        { id = 5097, name = "All Along the Watchtowers" },
+        { id = 5533, name = "Scholomance" },
+        { id = 5537, name = "Skeletal Fragments" },
+        { id = 5538, name = "Mold Rhymes With..." },
+        { id = 5801, name = "Fire Plume Forged" },
+        { id = 5803, name = "Araj's Scarab" },
+    },
+    [5511] = {
+        { id = 5096, name = "Scarlet Diversions" },
+        { id = 5098, name = "All Along the Watchtowers" },
+        { id = 838, name = "Scholomance" },
+        { id = 964, name = "Skeletal Fragments" },
+        { id = 5514, name = "Mold Rhymes With..." },
+        { id = 5802, name = "Fire Plume Forged" },
+        { id = 5804, name = "Araj's Scarab" },
+    },
 }
 
 FDJ.QUEST_PREREQ_DETAILS = {
@@ -654,6 +685,137 @@ FDJ.QUEST_PREREQ_DETAILS = {
     [79945] = { requires = 35, objective = "Players report: speak to the fishing trainer by the docks of Menethil Harbor, take the small boat south of the docks to Aeonas's hut on the coast, inspect the fallen Scarlet Crusader, defeat the level 40 elite assassin and loot the orders. Use them and return to Katherine the Pure.",
         pickup = "Orders, looted from the assassin at Aeonas's hut, Wetlands coast", turnin = "Katherine the Pure, Cathedral of Light, Stormwind",
         turninMap = { mapID = 1453, x = 0.485, y = 0.491, label = "Katherine the Pure — Cathedral of Light, Stormwind", targetName = "Katherine the Pure" } },
+
+
+
+
+
+
+
+    [84318] = { level = 57, requires = 55,
+        objective = "Find Orthas' missing hammer in Corin's Crossing: players find it on the top floor of the easternmost two-story building. Then rub Orthas' Favorite Gold Tooth.",
+        pickup = "Orthas: kill the Slack-Jawed Ghoul north of Darrowshire, Eastern Plaguelands, and he appears (level 55 or more)",
+        turnin = "Orthas (rub Orthas' Favorite Gold Tooth to call him)",
+        providedItem = {227687, "Orthas' Favorite Gold Tooth", 1, "Given by Orthas"},
+        map = { mapID = 1423, x = 0.241, y = 0.693, label = "Slack-Jawed Ghoul — north of Darrowshire, Eastern Plaguelands", targetName = "Slack-Jawed Ghoul" },
+        objectiveMap = { mapID = 1423, x = 0.516, y = 0.579, label = "Orthas' hammer — Corin's Crossing, Eastern Plaguelands", detail = "Top floor of the easternmost two-story building" } },
+    [84319] = { level = 58, requires = 55,
+        objective = "Recover Orthas' armor, the Partially-Digested Plate Armor, from an abomination: players get it from the Stitched Horrors around Corin's Crossing.",
+        pickup = "Orthas", turnin = "Orthas (rub Orthas' Favorite Gold Tooth to call him)",
+        objectiveMap = { mapID = 1423, x = 0.516, y = 0.579, label = "Stitched Horror — Corin's Crossing, Eastern Plaguelands", detail = "Kill them until the Partially-Digested Plate Armor drops" } },
+
+
+
+
+
+
+
+
+    [5092] = { level = 52, requires = 50,
+        objective = "Kill 10 Skeletal Flayers and 10 Slavering Ghouls in Sorrow Hill. Return to Commander Ashlam Valorfist at Chillwind Camp, Western Plaguelands.",
+        pickup = "Commander Ashlam Valorfist, Chillwind Camp, Western Plaguelands",
+        turnin = "Commander Ashlam Valorfist, Chillwind Camp, Western Plaguelands",
+        map = { mapID = 1422, x = 0.428, y = 0.840, label = "Commander Ashlam Valorfist — Western Plaguelands", targetName = "Commander Ashlam Valorfist" },
+        objectiveMap = { mapID = 1422, x = 0.485, y = 0.795, label = "Sorrow Hill — Western Plaguelands" } },
+    [5096] = { level = 53, requires = 50,
+        objective = "Proceed to the Scarlet Crusade's base camp between Felstone Field and Dalson's Tears and destroy their command tent. Place the Scourge banner at the camp, and then return to High Executor Derrington at the Bulwark, Western Plaguelands.",
+        pickup = "High Executor Derrington, The Bulwark, Tirisfal Glades",
+        turnin = "High Executor Derrington, The Bulwark, Tirisfal Glades",
+        requiredItems = {{12814, "Flame in a Bottle", 1, "Box of Incendiaries, next to High Executor Derrington"}},
+        providedItem = {12807, "Scourge Banner", 1, "Given by High Executor Derrington"},
+        note = "Loot the Flame in a Bottle from the Box of Incendiaries next to High Executor Derrington. Be out of combat when you burn the tent: in combat you lose the flame and have to abandon the quest and take it again.",
+        map = { mapID = 1420, x = 0.830, y = 0.690, label = "High Executor Derrington — Tirisfal Glades", targetName = "High Executor Derrington" },
+        objectiveMap = { mapID = 1422, x = 0.407, y = 0.519, label = "Scarlet Crusade camp — between Felstone Field and Dalson's Tears, Western Plaguelands" } },
+    [5097] = { level = 56, requires = 50,
+        objective = "Using the Beacon Torch, mark each tower in Andorhal; you will need to stand in the doorway of the tower to successfully mark it. Once all four towers are marked, return the Beacon Torch to Commander Ashlam Valorfist in Chillwind Camp, Western Plaguelands.",
+        pickup = "Commander Ashlam Valorfist, Chillwind Camp, Western Plaguelands",
+        turnin = "Commander Ashlam Valorfist, Chillwind Camp, Western Plaguelands",
+        providedItem = {12815, "Beacon Torch", 1, "Given by Commander Ashlam Valorfist"},
+        note = "The Beacon Torch has a 2-minute cooldown. Players also mark a tower from just outside its doorway, without pulling the elite inside.",
+        map = { mapID = 1422, x = 0.428, y = 0.840, label = "Commander Ashlam Valorfist — Western Plaguelands", targetName = "Commander Ashlam Valorfist" },
+        objectiveMap = { mapID = 1422, x = 0.433, y = 0.680, label = "The four towers — Andorhal, Western Plaguelands", detail = "Stand in each tower's doorway" } },
+    [5098] = { level = 56, requires = 50,
+        objective = "Using the Beacon Torch, mark each tower in Andorhal; you will need to stand in the doorway of the tower to successfully mark it. Once all four towers are marked, return the Beacon Torch to High Executor Derrington at the Bulwark, Western Plaguelands.",
+        pickup = "High Executor Derrington, The Bulwark, Tirisfal Glades",
+        turnin = "High Executor Derrington, The Bulwark, Tirisfal Glades",
+        providedItem = {12815, "Beacon Torch", 1, "Given by High Executor Derrington"},
+        note = "The Beacon Torch has a 2-minute cooldown. Players also mark a tower from just outside its doorway, without pulling the elite inside.",
+        map = { mapID = 1420, x = 0.830, y = 0.690, label = "High Executor Derrington — Tirisfal Glades", targetName = "High Executor Derrington" },
+        objectiveMap = { mapID = 1422, x = 0.433, y = 0.680, label = "The four towers — Andorhal, Western Plaguelands", detail = "Stand in each tower's doorway" } },
+    [5533] = { level = 55, requires = 55,
+        objective = "Speak with Alchemist Arbington at Chillwind Point, Western Plaguelands.",
+        pickup = "Commander Ashlam Valorfist, Chillwind Camp, Western Plaguelands",
+        turnin = "Alchemist Arbington, Chillwind Camp, Western Plaguelands",
+        map = { mapID = 1422, x = 0.428, y = 0.840, label = "Commander Ashlam Valorfist — Western Plaguelands", targetName = "Commander Ashlam Valorfist" },
+        turninMap = { mapID = 1422, x = 0.426, y = 0.838, label = "Alchemist Arbington — Western Plaguelands", targetName = "Alchemist Arbington" } },
+    [838] = { level = 55, requires = 55,
+        objective = "Speak with Apothecary Dithers at the Bulwark, Western Plaguelands.",
+        pickup = "High Executor Derrington, The Bulwark, Tirisfal Glades",
+        turnin = "Apothecary Dithers, The Bulwark, Tirisfal Glades",
+        map = { mapID = 1420, x = 0.830, y = 0.690, label = "High Executor Derrington — Tirisfal Glades", targetName = "High Executor Derrington" },
+        turninMap = { mapID = 1420, x = 0.832, y = 0.692, label = "Apothecary Dithers — Tirisfal Glades", targetName = "Apothecary Dithers" } },
+    [5537] = { level = 57, requires = 55,
+        objective = "Bring 15 Skeletal Fragments to Alchemist Arbington at Chillwind Point, Western Plaguelands.",
+        pickup = "Alchemist Arbington, Chillwind Camp, Western Plaguelands",
+        turnin = "Alchemist Arbington, Chillwind Camp, Western Plaguelands",
+        requiredItems = {{14619, "Skeletal Fragments", 15, "Skeletons in Andorhal, Western Plaguelands"}},
+        map = { mapID = 1422, x = 0.426, y = 0.838, label = "Alchemist Arbington — Western Plaguelands", targetName = "Alchemist Arbington" },
+        objectiveMap = { mapID = 1422, x = 0.445, y = 0.685, label = "Skeletons — Andorhal, Western Plaguelands" } },
+    [964] = { level = 57, requires = 55,
+        objective = "Bring 15 Skeletal Fragments to Apothecary Dithers at the Bulwark, Western Plaguelands.",
+        pickup = "Apothecary Dithers, The Bulwark, Tirisfal Glades",
+        turnin = "Apothecary Dithers, The Bulwark, Tirisfal Glades",
+        requiredItems = {{14619, "Skeletal Fragments", 15, "Skeletons in Andorhal, Western Plaguelands"}},
+        map = { mapID = 1420, x = 0.832, y = 0.692, label = "Apothecary Dithers — Tirisfal Glades", targetName = "Apothecary Dithers" },
+        objectiveMap = { mapID = 1422, x = 0.445, y = 0.685, label = "Skeletons — Andorhal, Western Plaguelands" } },
+    [5538] = { level = 57, requires = 55,
+        objective = "Bring the Imbued Skeletal Fragments and 15 gold coins to Krinkle Goodsteel in Gadgetzan.",
+        pickup = "Alchemist Arbington, Chillwind Camp, Western Plaguelands",
+        turnin = "Krinkle Goodsteel, Gadgetzan, Tanaris",
+        providedItem = {14628, "Imbued Skeletal Fragments", 1, "Given by Alchemist Arbington"},
+        map = { mapID = 1422, x = 0.426, y = 0.838, label = "Alchemist Arbington — Western Plaguelands", targetName = "Alchemist Arbington" },
+        turninMap = { mapID = 1446, x = 0.515, y = 0.288, label = "Krinkle Goodsteel — Tanaris", targetName = "Krinkle Goodsteel" } },
+    [5514] = { level = 57, requires = 55,
+        objective = "Bring the Imbued Skeletal Fragments and 15 gold coins to Krinkle Goodsteel in Gadgetzan.",
+        pickup = "Apothecary Dithers, The Bulwark, Tirisfal Glades",
+        turnin = "Krinkle Goodsteel, Gadgetzan, Tanaris",
+        providedItem = {14628, "Imbued Skeletal Fragments", 1, "Given by Apothecary Dithers"},
+        map = { mapID = 1420, x = 0.832, y = 0.692, label = "Apothecary Dithers — Tirisfal Glades", targetName = "Apothecary Dithers" },
+        turninMap = { mapID = 1446, x = 0.515, y = 0.288, label = "Krinkle Goodsteel — Tanaris", targetName = "Krinkle Goodsteel" } },
+    [5801] = { level = 57, requires = 55,
+        objective = "Take the Skeleton Key Mold and 2 Thorium Bars to the top of Fire Plume Ridge in Un'Goro Crater. Use the Skeleton Key Mold by the lava lake to forge the Unfinished Skeleton Key. Bring the Unfinished Skeleton Key to Alchemist Arbington at Chillwind Point, Western Plaguelands.",
+        pickup = "Krinkle Goodsteel, Gadgetzan, Tanaris",
+        turnin = "Alchemist Arbington, Chillwind Camp, Western Plaguelands",
+        requiredItems = {{12359, "Thorium Bar", 2, "Mining, or the Auction House"}},
+        providedItem = {14644, "Skeleton Key Mold", 1, "Given by Krinkle Goodsteel"},
+        map = { mapID = 1446, x = 0.515, y = 0.288, label = "Krinkle Goodsteel — Tanaris", targetName = "Krinkle Goodsteel" },
+        objectiveMap = { mapID = 1449, x = 0.482, y = 0.472, label = "Lava lake — top of Fire Plume Ridge, Un'Goro Crater", detail = "Use the Skeleton Key Mold here" },
+        turninMap = { mapID = 1422, x = 0.426, y = 0.838, label = "Alchemist Arbington — Western Plaguelands", targetName = "Alchemist Arbington" } },
+    [5802] = { level = 57, requires = 55,
+        objective = "Take the Skeleton Key Mold and 2 Thorium Bars to the top of Fire Plume Ridge in Un'Goro Crater. Use the Skeleton Key Mold by the lava lake to forge the Unfinished Skeleton Key. Bring the Unfinished Skeleton Key to Apothecary Dithers at the Bulwark, Western Plaguelands.",
+        pickup = "Krinkle Goodsteel, Gadgetzan, Tanaris",
+        turnin = "Apothecary Dithers, The Bulwark, Tirisfal Glades",
+        requiredItems = {{12359, "Thorium Bar", 2, "Mining, or the Auction House"}},
+        providedItem = {14644, "Skeleton Key Mold", 1, "Given by Krinkle Goodsteel"},
+        map = { mapID = 1446, x = 0.515, y = 0.288, label = "Krinkle Goodsteel — Tanaris", targetName = "Krinkle Goodsteel" },
+        objectiveMap = { mapID = 1449, x = 0.482, y = 0.472, label = "Lava lake — top of Fire Plume Ridge, Un'Goro Crater", detail = "Use the Skeleton Key Mold here" },
+        turninMap = { mapID = 1420, x = 0.832, y = 0.692, label = "Apothecary Dithers — Tirisfal Glades", targetName = "Apothecary Dithers" } },
+    [5803] = { level = 60, requires = 55,
+        objective = "Destroy Araj the Summoner and bring Araj's Scarab to Alchemist Arbington at Chillwind Point, Western Plaguelands.",
+        pickup = "Alchemist Arbington, Chillwind Camp, Western Plaguelands",
+        turnin = "Alchemist Arbington, Chillwind Camp, Western Plaguelands",
+        requiredItems = {{14610, "Araj's Scarab", 1, "Araj's Phylactery, on the ground after Araj dies"}},
+        note = "Araj is an elite. The scarab is not a drop: when Araj dies, click Araj's Phylactery on the ground.",
+        map = { mapID = 1422, x = 0.426, y = 0.838, label = "Alchemist Arbington — Western Plaguelands", targetName = "Alchemist Arbington" },
+        objectiveMap = { mapID = 1422, x = 0.454, y = 0.690, label = "Araj the Summoner — Andorhal, Western Plaguelands" } },
+    [5804] = { level = 60, requires = 55,
+        objective = "Destroy Araj the Summoner and bring Araj's Scarab to Apothecary Dithers at the Bulwark, Western Plaguelands.",
+        pickup = "Apothecary Dithers, The Bulwark, Tirisfal Glades",
+        turnin = "Apothecary Dithers, The Bulwark, Tirisfal Glades",
+        requiredItems = {{14610, "Araj's Scarab", 1, "Araj's Phylactery, on the ground after Araj dies"}},
+        note = "Araj is an elite. The scarab is not a drop: when Araj dies, click Araj's Phylactery on the ground.",
+        map = { mapID = 1420, x = 0.832, y = 0.692, label = "Apothecary Dithers — Tirisfal Glades", targetName = "Apothecary Dithers" },
+        objectiveMap = { mapID = 1422, x = 0.454, y = 0.690, label = "Araj the Summoner — Andorhal, Western Plaguelands" } },
 
 
 
@@ -1066,6 +1228,13 @@ FDJ.QUEST_PREREQ_DETAILS = {
         pickup = "High Priest Thel'danis, Western Plaguelands",
         turnin = "Commander Ashlam Valorfist, Western Plaguelands",
         map = { mapID = 1422, x = 0.518, y = 0.824, label = "High Priest Thel'danis — Western Plaguelands", targetName = "High Priest Thel'danis" },
+    },
+    [8254] = {
+        level = 52, requires = 50,
+        objective = "Seek out Ogtinc in Azshara.",
+        pickup = "Priest trainers",
+        turnin = "Ogtinc, Azshara",
+        turninMap = { mapID = 1447, x = 0.424, y = 0.426, label = "Ogtinc — Azshara", targetName = "Ogtinc" },
     },
     [8255] = {
         level = 52, requires = 50,
@@ -1530,6 +1699,13 @@ FDJ.QUEST_PREREQ_DETAILS = {
         pickup = "Emberstrife, Dustwallow Marsh",
         turnin = "Emberstrife, Dustwallow Marsh",
         map = { mapID = 1445, x = 0.562, y = 0.880, label = "Emberstrife — Dustwallow Marsh", targetName = "Emberstrife" },
+
+
+
+
+
+        requiredItems = { { 16869, "The Skull of Scryer", 1, "Dropped by Scryer, in a cave in Winterspring near 53, 56", noRouteStop = true,
+            map = { markerType = "location", mapID = 1452, x = 0.527, y = 0.559, label = "Scryer — Winterspring", targetName = "Scryer", kill = true } } },
     },
     [6583] = {
         level = 60, requires = 55,
@@ -1537,6 +1713,13 @@ FDJ.QUEST_PREREQ_DETAILS = {
         pickup = "Emberstrife, Dustwallow Marsh",
         turnin = "Emberstrife, Dustwallow Marsh",
         map = { mapID = 1445, x = 0.562, y = 0.880, label = "Emberstrife — Dustwallow Marsh", targetName = "Emberstrife" },
+
+
+
+
+
+        requiredItems = { { 16870, "The Skull of Somnus", 1, "Dropped by Somnus, who wanders round the Pool of Tears in the Swamp of Sorrows", noRouteStop = true,
+            map = { markerType = "location", mapID = 1435, x = 0.760, y = 0.666, label = "Somnus — Swamp of Sorrows", targetName = "Somnus", kill = true } } },
     },
     [6584] = {
         level = 60, requires = 55,
@@ -1544,6 +1727,13 @@ FDJ.QUEST_PREREQ_DETAILS = {
         pickup = "Emberstrife, Dustwallow Marsh",
         turnin = "Emberstrife, Dustwallow Marsh",
         map = { mapID = 1445, x = 0.562, y = 0.880, label = "Emberstrife — Dustwallow Marsh", targetName = "Emberstrife" },
+
+
+
+
+
+        requiredItems = { { 16871, "The Skull of Chronalis", 1, "Dropped by Chronalis, who guards the Caverns of Time in Tanaris near 64, 49", noRouteStop = true,
+            map = { markerType = "location", mapID = 1446, x = 0.642, y = 0.485, label = "Chronalis — Tanaris", targetName = "Chronalis", kill = true } } },
     },
     [6585] = {
         level = 60, requires = 55,
@@ -1551,6 +1741,13 @@ FDJ.QUEST_PREREQ_DETAILS = {
         pickup = "Emberstrife, Dustwallow Marsh",
         turnin = "Emberstrife, Dustwallow Marsh",
         map = { mapID = 1445, x = 0.562, y = 0.880, label = "Emberstrife — Dustwallow Marsh", targetName = "Emberstrife" },
+
+
+
+
+
+        requiredItems = { { 16872, "The Skull of Axtroz", 1, "Dropped by Axtroz, who guards the way to Grim Batol in the Wetlands near 82, 48", noRouteStop = true,
+            map = { markerType = "location", mapID = 1437, x = 0.818, y = 0.482, label = "Axtroz — Wetlands", targetName = "Axtroz", kill = true } } },
     },
     [6601] = {
         level = 60, requires = 55,
@@ -2017,6 +2214,8 @@ FDJ.QUEST_PREREQ_DETAILS = {
 
         spawns = { { x = 0.307, y = 0.244 }, { x = 0.313, y = 0.281 } } },
 
+        alsoSpawn = { at = "31, 28", map = { mapID = 1441, x = 0.313, y = 0.281, label = "Lonebrow's Journal" } },
+
 
         lootItem = { 5791, "Henrig Lonebrow's Journal" } },
     [1109] = { level = 33, requires = 30, objective = "Bring 1 pile of Kraul Guano to Master Apothecary Faranell in the Undercity.", pickup = "Master Apothecary Faranell, Apothecarium, Undercity", turnin = "Master Apothecary Faranell, Apothecarium, Undercity", description = "Required before Hearts of Zeal.", map = { mapID = 1458, x = 0.480, y = 0.690, label = "Master Apothecary Faranell — Apothecarium", detail = "Start Going, Going, Guano! here" } },
@@ -2107,3 +2306,17 @@ for _, dungeon in pairs(FDJ.DB or {}) do
         end
     end
 end
+
+
+
+
+
+
+
+
+
+
+FDJ.QUEST_DONE_BY = FDJ.QUEST_DONE_BY or {}
+FDJ.QUEST_DONE_BY[4907] = FDJ.QUEST_DONE_BY[4907] or { 4734, 4735 }
+FDJ.QUEST_DONE_BY_LOG = FDJ.QUEST_DONE_BY_LOG or {}
+FDJ.QUEST_DONE_BY_LOG[4907] = FDJ.QUEST_DONE_BY_LOG[4907] or { 4734, 4735 }

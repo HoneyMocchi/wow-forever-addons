@@ -11,7 +11,9 @@
 -- librarians (the quests each ends, with each quest's side), not the guide's
 -- "Alliance Only" and "Horde Only" labels. The 38 books' reward comes from
 -- Mike's saved page of its quest. The game names each book and gives its
--- icon and tooltip.
+-- icon and tooltip. The guide's 40th book, The Liminal and the Arcane
+-- (item 220347, Feralas), is left out: WoW: Forever removed its hand-in
+-- quest (81951), so it can't be handed in (Mike, 2026-11-29).
 --
 -- Gaps wait on IDs Mike is looking up: a book whose hand-in quest isn't
 -- known for a side (no `quest`, nor that side in `questBySide`) has it
@@ -79,7 +81,6 @@ ns.Data:RegisterLibraryBooks({
         [1418] = { 35, 45, EASTERN_KINGDOMS },       -- Badlands
         [1445] = { 35, 45, KALIMDOR },               -- Dustwallow Marsh
         [1435] = { 35, 45, EASTERN_KINGDOMS },       -- Swamp of Sorrows
-        [1444] = { 40, 50, KALIMDOR },               -- Feralas
         [1425] = { 40, 50, EASTERN_KINGDOMS },       -- The Hinterlands
         [1446] = { 40, 50, KALIMDOR },               -- Tanaris
         [1427] = { 43, 50, EASTERN_KINGDOMS },       -- Searing Gorge
@@ -110,9 +111,6 @@ ns.Data:RegisterLibraryBooks({
         { item = 228134, questBySide = { Alliance = 84397 }, name = "Northern Kalimdor - A Comprehensive Guide",
           spots = { { 1448, 65.2, 3.3 } },
           place = L["Timbermaw Hold"], how = L["By the bridge above the vendor"] },
-        -- Its hand-in quest isn't known yet.
-        { item = 220347, name = "The Liminal and the Arcane",
-          spots = { { 1444, 50.6, 15.7 } } },
         { item = 207972, quest = 79094, name = "The Lessons of Ta'zo", side = "Horde",
           spots = { { 1454, 38.7, 78.4 } },
           place = L["Valley of Spirits"], how = L["Trace the tablet before the Darkbriar Lodge sign"] },

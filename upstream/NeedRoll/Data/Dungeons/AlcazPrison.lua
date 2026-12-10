@@ -23,6 +23,7 @@ ns.Data:Register({
             { itemID = 276733, dropRate = 0.321 },  -- Grips of Control
             { itemID = 263992, dropRate = 0.106 },  -- Overseer's Keyring
             { itemID = 274028 },                    -- Blood Red Bandana
+            { itemID = 276737, dropRate = 0 },      -- Cloak of the Tidemistress
         } },
         { id = "KATERINA_THE_CLEANER", name = "Katerina the Cleaner", display = 2317, npc = 257016, loot = {
             { itemID = 276740, dropRate = 0.348 },  -- Sentimental Locket
@@ -42,6 +43,14 @@ ns.Data:Register({
             { itemID = 276741, dropRate = 0.319 },  -- Defias Enforcer's Shoulderpads
             { itemID = 276742, dropRate = 0.3027 }, -- Girdle of Extracted Answers
             { itemID = 274028 },                    -- Blood Red Bandana
+        } },
+        { id = "TRASH", name = "Trash Drops", note = "Zone-wide", loot = {
+            { itemID = 287020 },                    -- Defias Enforcer's Chest
+            { itemID = 287019 },                    -- Defias Enforcer's Mask
+            { itemID = 287021 },                    -- Defias Enforcer's Prowlers
+            { itemID = 287025 },                    -- Enchantresses' Spire
+            { itemID = 287023 },                    -- Iron-Wrought Cuffs
+            { itemID = 287024 },                    -- Mark of Captivity
         } },
     },
 })

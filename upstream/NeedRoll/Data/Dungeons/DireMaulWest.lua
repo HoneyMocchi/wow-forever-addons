@@ -13,6 +13,7 @@ ns.Data:Register({
     encounters = {
         { id = "TENDRIS_WARPWOOD", name = "Tendris Warpwood", loot = {
             { itemID = 235787, dropRate = 1 },      -- Ancient Ironwood Branch
+            { itemID = 18360, dropRate = 1 },       -- Harnessing Shadows
             { itemID = 226404, dropRate = 1 },      -- Tarnished Undermine Real
             { itemID = 18352, dropRate = 0.25 },    -- Petrified Bark Shield
             { itemID = 18353, dropRate = 0.25 },    -- Stoneflower Staff
@@ -24,7 +25,9 @@ ns.Data:Register({
             { itemID = 273120 },                    -- Blueprint: Seed Hybridizer
         } },
         { id = "ILLYANNA_RAVENOAK", name = "Illyanna Ravenoak", loot = {
+            { itemID = 18360, dropRate = 1 },       -- Harnessing Shadows
             { itemID = 226404, dropRate = 1 },      -- Tarnished Undermine Real
+            { itemID = 18358, dropRate = 1 },       -- The Arcanist's Cookbook
             { itemID = 18383, dropRate = 0.25 },    -- Force Imbued Gauntlets
             { itemID = 18349, dropRate = 0.25 },    -- Gauntlets of Accuracy
             { itemID = 18386, dropRate = 0.25 },    -- Padre's Trousers
@@ -35,6 +38,7 @@ ns.Data:Register({
         } },
         { id = "MAGISTER_KALENDRIS", name = "Magister Kalendris", loot = {
             { itemID = 227912, dropRate = 1 },      -- Applied Divinity
+            { itemID = 18356, dropRate = 1 },       -- Garona: A Study on Stealth and Treachery
             { itemID = 226404, dropRate = 1 },      -- Tarnished Undermine Real
             { itemID = 18350, dropRate = 0.2 },     -- Amplifying Cloak
             { itemID = 18397, dropRate = 0.2 },     -- Elder Magus Pendant

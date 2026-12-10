@@ -10,6 +10,10 @@ MT.target = _G.SLASH_TARGET1
 MT.MAX_EXTRA_MACROS = 1000 -- I'd like to see you try to hit this limit :P
 local L = MT.L
 local format = format
+local interface = select(4, GetBuildInfo())
+-- Forever uses modern protected unit frames even though its interface version
+-- is in the 1.x range. Keep the toolkit editor out of shared Blizzard UI state.
+MT.isForever = interface >= 16000 and interface < 20000
 
 MT.frame:RegisterEvent("ADDON_LOADED")
 MT.frame:RegisterEvent("PLAYER_LOGIN")

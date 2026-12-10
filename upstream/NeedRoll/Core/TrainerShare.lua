@@ -54,8 +54,9 @@
 --         shared = true (sent, or heard from another copy: not sent again but in a probe's answer),
 --         heard = true (heard from another copy, not read here),
 --         viaWhisper = true (heard by whisper, by a dev build's pull: kept out of probe answers),
---         senders = { [<sender key, Drops.SenderKey>] = { build, skill, level, cost, standing, viaWhisper } }
---             (heard only: what each player heard reported, see Senders in Core/Trainers.lua) }
+--         senders = { [<sender key, Drops.SenderKey>] = { build, skill, level, cost, standing, npc, viaWhisper } }
+--             (heard only: what each player heard reported, and at which trainer, see Senders in
+--             Core/Trainers.lua: the scraper lists a recipe's trainer once two players name it) }
 local _, ns = ...
 
 local TrainerShare = {}
@@ -113,7 +114,9 @@ local function AddRecipeListings(instance, isProfession)
         if encounter.spellID then
             local byTrainer = not encounter.quests
             if isProfession then byTrainer = ns.Names.IsLearnedFromTrainer(encounter.learned) end
-            AddListing(encounter.spellID, { list = instance.id, skill = encounter.skill and encounter.skill[1],
+            -- As shipped: a game read's gray can pull the learned-at skill down (Core/GameRecipes.lua).
+            local skill = ns.GameRecipes.ShippedSkill(encounter)
+            AddListing(encounter.spellID, { list = instance.id, skill = skill and skill[1],
                 level = encounter.level, cost = encounter.cost, byTrainer = byTrainer, isProfession = isProfession })
         end
     end
@@ -484,7 +487,8 @@ function TrainerShare.SaveHeard(heard)
             report.shared, report.heard, report.viaWhisper = true, true, heard.viaWhisper
             local isNew = SaveHeardReport(saved, rank.spell, report)
             Trainers.NoteSender(saved[rank.spell], heard.senderKey, { build = heard.build, skill = report.skill,
-                level = report.level, cost = report.cost, standing = heard.standing, viaWhisper = heard.viaWhisper })
+                level = report.level, cost = report.cost, standing = heard.standing, npc = heard.npc,
+                viaWhisper = heard.viaWhisper })
             status = (isNew or status == "new") and "new" or "known"
         end
     end

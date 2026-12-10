@@ -16,7 +16,7 @@ This addon only does quest items. For herbs, ore and other objects, use one of t
 
 | Addon | What it adds |
 | --- | --- |
-| [Forever Loot Sparkles : Herbs & Ores](https://www.curseforge.com/wow/addons/forever-loot-sparkles-herbs-ores) by N3zr0k | Sparkles on herbs, ore veins, quest objects and corpses with loot, each in a color you pick. Needs this addon installed. |
+| [Forever Loot Sparkles : Herbs & Ores](https://www.curseforge.com/wow/addons/forever-loot-sparkles-herbs-ores) by N3zr0k | Sparkles on herbs, ore veins, quest objects and corpses with loot, each in a color you pick. Needs this addon installed. Bugs in it (flickering icons, the interact key switching off, its Lua errors) go to its own page. |
 | [Lueur](https://www.curseforge.com/wow/addons/lueur) | Lights up ore veins, herbs, chests and quest objects as you get close. Ten effects, sparkles and a light beam among them. |
 
 Versions 1.2.0 to 1.3.1 had herb and ore sparkles built in. They broke self-cast and left empty nameplates on dead mobs, so 2.0.0 removed them and put your interact key settings back.
@@ -35,7 +35,8 @@ Removing the addon alone does not switch the sparkle off, because WoW saves the 
 
 - The game shows either the sparkle or the outline on quest items, never both.
 - The game decides which objects sparkle. Addons can't pick.
-- Quest givers sparkle too. The game uses one setting for both, so there is no way to keep the sparkle on quest items and drop it on NPCs.
+- Some mobs sparkle while still alive, quest givers too. The game shows the sparkle on units it ties to a quest, and it uses one setting for those and quest items, so there is no way to keep one and drop the other.
+- Objects you loot for a quest, like dirt piles or traps, only sparkle when the game marks them. This addon can't add sparkles to more objects.
 
 ## About me
 

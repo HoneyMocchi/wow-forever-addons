@@ -2,17 +2,21 @@
 -- place of the tabs' panes, with Back to return. General holds the
 -- player's settings: the language of NeedRoll's own text (a box opening a
 -- menu, switching after a reload), then each a switch between its choices:
--- window style, UI scale, the minimap button (then, in local checkouts only,
--- the run tracker's line under the minimap and its kill cards), whether the
--- world map shows NeedRoll's map inside a dungeon, the lines naming bosses on
--- item tooltips and quest chains on quest tooltips, the collection ticks after
--- item names, where open and shut sections are remembered; last the key that
--- opens NeedRoll. Modules turns each tab on or off (ns.Modules, Core/Init.lua).
--- The Discord button by the title shows the community's invite, ready to
--- copy. A quiet link under the columns opens the Game hotfixes page
--- (UI/Hotfixes.lua), which shares the page's scrolling.
--- Each window (one per style) builds its own Settings button and page (UI:Build and
--- UI:ShowSettingsPage in MainFrame.lua).
+-- window style, UI scale, the minimap button (then Run tracking and, under
+-- it, the tracker's progress on screen with a Reset for where its line
+-- hangs, its kill cards with a Move and Reset for where they show, and
+-- the run's value with what it counts),
+-- whether the world map shows NeedRoll's map inside a dungeon, the lines
+-- naming bosses on item tooltips and quest chains on quest tooltips, the
+-- collection ticks after item names, where open and shut sections are
+-- remembered; last the key that opens NeedRoll. Modules turns each tab on
+-- or off (ns.Modules, Core/Init.lua). The Discord button by the title shows
+-- the community's invite, ready to copy. View Forever Patch Notes under the
+-- columns opens the Forever Patch Notes page (UI/Hotfixes.lua), which shares
+-- the page's scrolling.
+-- Each window (one per style) builds its own Settings button and page
+-- (UI:Build and UI:ShowSettingsPage in MainFrame.lua). The game's own
+-- Options > AddOns > NeedRoll offers the same settings (UI/GameSettings.lua).
 local _, ns = ...
 local Theme = ns.Theme
 local L = ns.L
@@ -21,7 +25,7 @@ local Settings = {}
 ns.Settings = Settings
 
 local PAD = 18
-Settings.PAD = PAD -- the Game hotfixes page's too (UI/Hotfixes.lua)
+Settings.PAD = PAD -- the Forever Patch Notes page's too (UI/Hotfixes.lua)
 local ROW = 30
 local MODULE_ROW = 40
 local COLUMN_GAP = 36
@@ -29,6 +33,7 @@ local HEAD = 44      -- a section's heading (its 36 icon) and the rule under it
 local ICON = 29      -- a module's tab icon
 local SUB_INDENT = 22 -- a part of a tab (Professions Icons) or setting (Credit my finds), under it
 local SAMPLE_ITEM = 118 -- Minor Healing Potion, in Professions Icons' row
+local GREYED_ALPHA = 0.35 -- a switch or an action row's pill that can't be clicked now
 
 -- Share drops and Credit my finds are hidden while drop sharing is switched
 -- off for everyone (see Switch in Core/Drops.lua).
@@ -36,16 +41,17 @@ local function IsSharingSwitchedOff()
     return not ns.Drops.isSharingEnabled
 end
 
--- The run tracker's switches are hidden where the tracker is left out: a release, which
--- records no runs (ns.Runs.available, Core/Runs.lua).
-local function IsRunTrackerLeftOut()
-    return not ns.Runs.available
-end
-
 -- Saves a run tracker switch (NeedRollDB `key`) and lets the tracker follow it at once.
+-- UI/RunTracker.lua loads after this file, so ns.RunTracker is looked up as the switch is picked.
 local function SetRunTrackerOption(key, isOn)
     ns.db[key] = isOn
-    if ns.RunTracker then ns.RunTracker.ApplySettings() end
+    ns.RunTracker.ApplySettings()
+end
+
+-- The rows under Run tracking (the run's progress, the kill cards, its value) can be switched while it is
+-- on; off, they show off and keep their own choices for when it comes back.
+local function IsRunTrackingOn()
+    return ns.Runs:IsOn()
 end
 
 -- The window styles the Settings page offers: each skin that can be shown
@@ -78,45 +84,164 @@ end
 -- currently in effect, and what picking one does. `about` is a line under
 -- the label, `tip` its tooltip, and `ticks` puts the loot grid's two
 -- collection ticks after the label. A setting whose `isHidden` says true
--- gets no row at all, so the rows under it close up.
+-- gets no row at all, so the rows under it close up. A `sub` setting is a
+-- part of the one above it: indented under it, and while its `needs` says
+-- false it shows its `offName` (Off unless given), greyed out. A setting
+-- with `actions` has pills in place of a switch, and no choices: each
+-- { label (a word, or a function giving it as things are now), click,
+-- isEnabled (a function; left out: always) }, the last at the right.
+-- `onPageHide` runs as the page closes.
+-- The game's Options > AddOns offers every setting here too (UI/GameSettings.lua): `key` names
+-- it there (stable, never shown), and `default` is the choice its Defaults button picks, given
+-- only where that isn't the first choice.
 local OPTIONS = {
     {
+        key = "windowStyle",
         label = L["Window style"],
         names = SkinChoices,
         current = function() return Theme.skinNames[Theme.name] end,
         pick = function(name) ns.UI:SetSkin(SKIN_BY_NAME[name]) end,
     },
     {
+        key = "uiScale",
         label = L["UI scale"],
         names = { L["Normal"], L["Large"] },
         current = function() return Theme.textSizeNames[ns.db.textSize] or L["Normal"] end,
         pick = function(name) ns.UI:SetTextSize(name == L["Large"] and "large" or "normal") end,
     },
     {
+        key = "minimap",
         label = L["Minimap button"],
         names = { L["Shown"], L["Hidden"] },
         current = function() return ns.db.minimap.hide and L["Hidden"] or L["Shown"] end,
         pick = function(name) ns.MinimapButton:SetHidden(name == L["Hidden"]) end,
     },
-    -- The run tracker's progress (on the Objectives pane or under the minimap) and cards
-    -- (UI/RunTracker.lua): English, as the tracker's own words, until it ships.
+    -- Run tracking (Core/Runs.lua), then its progress (on the Objectives pane or under the
+    -- minimap) and cards (UI/RunTracker.lua) as its parts, under it as Credit my finds is under
+    -- Share drops, each followed by where it shows.
     {
-        label = "Run progress on screen",
+        key = "runTracking",
+        label = L["Run tracking"],
+        names = { L["On"], L["Off"] },
+        current = function() return ns.db.runTracking == false and L["Off"] or L["On"] end,
+        pick = function(name) SetRunTrackerOption("runTracking", name == L["On"]) end,
+        about = L["Bosses, drops and rolls in dungeons and raids"],
+    },
+    {
+        key = "runProgress",
+        label = L["Run progress on screen"],
         names = { L["Shown"], L["Hidden"] },
         current = function() return ns.db.runProgressLine == false and L["Hidden"] or L["Shown"] end,
         pick = function(name) SetRunTrackerOption("runProgressLine", name == L["Shown"]) end,
-        about = "Bosses down, over your objectives or under the minimap",
-        isHidden = IsRunTrackerLeftOut,
+        about = L["Bosses down, over your objectives or under the minimap"],
+        sub = true,
+        needs = IsRunTrackingOn,
+        needsLabel = L["Run tracking"],
+        offName = L["Hidden"],
     },
     {
-        label = "Boss kill cards",
+        key = "runProgressPosition",
+        label = L["Run progress position"],
+        actions = {
+            {
+                label = L["Reset"],
+                click = function() ns.RunTracker.ResetLine() end,
+                isEnabled = function() return ns.db.runLinePoint ~= nil end,
+            },
+        },
+        about = L["Drag the line under the minimap to move it"],
+        sub = true,
+        -- The tracker's own rule for when the run's progress shows.
+        needs = function() return ns.RunTracker.IsProgressOn() end,
+        needsLabel = L["Run progress on screen"],
+    },
+    {
+        key = "killCards",
+        label = L["Boss kill cards"],
         names = { L["On"], L["Off"] },
         current = function() return ns.db.runKillCards == false and L["Off"] or L["On"] end,
         pick = function(name) SetRunTrackerOption("runKillCards", name == L["On"]) end,
-        about = "A short card as each boss dies",
-        isHidden = IsRunTrackerLeftOut,
+        about = L["A short card as each boss dies"],
+        sub = true,
+        needs = IsRunTrackingOn,
+        needsLabel = L["Run tracking"],
     },
     {
+        key = "killCardPosition",
+        label = L["Kill card position"],
+        actions = {
+            {
+                label = function() return ns.RunTracker.IsPlacingKillCard() and L["Done"] or L["Move"] end,
+                click = function()
+                    if ns.RunTracker.IsPlacingKillCard() then
+                        ns.RunTracker.StopPlacingKillCard()
+                    else
+                        ns.RunTracker.PlaceKillCard()
+                    end
+                end,
+            },
+            {
+                label = L["Reset"],
+                click = function() ns.RunTracker.ResetKillCardSpot() end,
+                isEnabled = function() return ns.db.runKillCardSpot ~= nil end,
+            },
+        },
+        about = L["Move shows a card to drag where you want it"],
+        sub = true,
+        -- The tracker's own rule for when kill cards show.
+        needs = function() return ns.RunTracker.AreCardsOn() end,
+        needsLabel = L["Boss kill cards"],
+        onPageHide = function() ns.RunTracker.StopPlacingKillCard() end,
+    },
+    -- What each run was worth (Core/RunValue.lua), then what that counts. A change redraws whatever
+    -- shows a run (Runs:NoteChange), as it can come from the game's Options > AddOns too, where no
+    -- NeedRoll Settings page closes to redraw them.
+    {
+        key = "runValue",
+        label = L["Run value"],
+        names = { L["On"], L["Off"] },
+        current = function() return ns.db.runValue == false and L["Off"] or L["On"] end,
+        pick = function(name)
+            ns.db.runValue = name == L["On"]
+            ns.Runs:NoteChange()
+        end,
+        about = L["Coin and the worth of your loot, with Auctionator's prices"],
+        sub = true,
+        needs = IsRunTrackingOn,
+        needsLabel = L["Run tracking"],
+    },
+    {
+        key = "valueCounts",
+        label = L["Value counts"],
+        names = { ns.RunValue.SCOPE_NAMES.all, ns.RunValue.SCOPE_NAMES.vendorOnly },
+        current = function() return ns.RunValue.SCOPE_NAMES[ns.RunValue:Scope()] end,
+        pick = function(name)
+            ns.db.runValueScope = name == ns.RunValue.SCOPE_NAMES.vendorOnly and "vendorOnly" or "all"
+            ns.Runs:NoteChange()
+        end,
+        about = L["Coin, junk and BoP skips tradeable loot"],
+        sub = true,
+        needs = function() return IsRunTrackingOn() and ns.RunValue:IsOn() end,
+        needsLabel = L["Run value"],
+    },
+    -- The reputation each run gained or lost (Core/RunReputation.lua); a change redraws as Run
+    -- value's does.
+    {
+        key = "runReputation",
+        label = L["Run reputation"],
+        names = { L["On"], L["Off"] },
+        current = function() return ns.RunReputation:IsOn() and L["On"] or L["Off"] end,
+        pick = function(name)
+            ns.db.runReputation = name == L["On"]
+            ns.Runs:NoteChange()
+        end,
+        about = L["Reputation gained in each run, faction by faction"],
+        sub = true,
+        needs = IsRunTrackingOn,
+        needsLabel = L["Run tracking"],
+    },
+    {
+        key = "dungeonMap",
         label = L["Map in dungeons"],
         names = { "NeedRoll", L["Game"] },
         current = function() return ns.db.dungeonMap == "game" and L["Game"] or "NeedRoll" end,
@@ -127,6 +252,7 @@ local OPTIONS = {
         about = L["Whether the world map shows NeedRoll's map inside a dungeon"],
     },
     {
+        key = "tooltipSources",
         label = L["Drop sources on tooltips"],
         names = { L["On"], L["Off"] },
         current = function() return ns.Tooltip:IsOn() and L["On"] or L["Off"] end,
@@ -135,6 +261,7 @@ local OPTIONS = {
         tip = L["Item tooltips anywhere in the game (bags, inspect, chat links, loot) name the dungeon or raid boss that drops the item. Quest tooltips (chat links, the quest log) name the dungeon or raid whose quest chain the quest is on."],
     },
     {
+        key = "collectionTicks",
         label = L["Collection ticks"],
         names = { L["Shown"], L["Hidden"] },
         current = function() return ns.db.collectionTicks == false and L["Hidden"] or L["Shown"] end,
@@ -144,6 +271,7 @@ local OPTIONS = {
         tip = L["A tick after an item's name shows whether you have collected its appearance: in color once collected, grey until then."],
     },
     {
+        key = "sectionMemory",
         label = L["Remember sections"],
         names = SECTION_MEMORY_CHOICES,
         current = function() return SECTION_MEMORY_NAMES[ns.SectionMemory.Mode()] end,
@@ -152,21 +280,28 @@ local OPTIONS = {
         tip = L["Loot sections, the middle column's groups and a raid's Attunement heading stay open or shut as you left them, after a reload or logout too. This character keeps each character's own; All characters shares one set; Off forgets them when the game reloads."],
     },
     {
+        key = "shareDrops",
         label = L["Share drops"],
         names = { L["On"], L["Off"] },
         current = function() return ns.Drops:ChannelOn() and L["On"] or L["Off"] end,
         -- An answer to the first-login notice too (UI/Welcome.lua).
         pick = function(name) ns.Welcome:AnswerDropSharing(name == L["On"]) end,
+        -- Nothing is shared until the player says yes (Drops:ChannelOn).
+        default = L["Off"],
         about = L["Helps fill in loot lists for everyone"],
         isHidden = IsSharingSwitchedOff,
-        tip = L["NeedRoll tells other NeedRoll players on your realm and in your guild which items bosses drop, new quests, which spells and recipes trainers teach and what vendors sell (recipes and rare items), through hidden addon messages, to help fill in its lists. Off stops those messages, so its lists fill in more slowly. NeedRoll still tells your guild and group which version it runs, so it can say when an update is out."]
+        tip = L["Through hidden addon messages, NeedRoll tells NeedRoll players in your group and guild, and your Battle.net friends, what you find, to help fill in its lists: boss drops, Epics and recipes you loot from creatures out in the world, new quests, what trainers teach, and the recipes and rare items vendors sell. Off stops those messages, so its lists fill in more slowly. NeedRoll still tells your guild and group which version it runs, so it can say when an update is out."]
+            .. " " .. L["As group leader with Run tracking on, it also tells your group when you reset instances."]
             .. " " .. L["When NeedRoll's developer asks for finds, it also tells him who in your guild or group shared finds in the past week, so he can ask them too."],
     },
     {
+        key = "creditFinds",
         label = L["Credit my finds"],
         names = { L["On"], L["Off"] },
         current = function() return ns.Drops:CreditOn() and L["On"] or L["Off"] end,
         pick = function(name) ns.db.dropCredit = name == L["On"] end,
+        -- A reset never names anyone: the player says yes to credit themselves.
+        default = L["Off"],
         -- A part of Share drops, under it as Professions Icons is under
         -- Professions: greyed out, showing Off, while sharing is off (its
         -- own choice is kept for when sharing comes back).
@@ -178,11 +313,25 @@ local OPTIONS = {
         tip = L["On puts your character name, with what you shared, in NeedRoll's credits list. Off stores your finds anonymously."],
     },
 }
-Settings.OPTIONS = OPTIONS -- for the smoke tests (tests/smoke)
+-- The game's Options > AddOns builds its rows from these (UI/GameSettings.lua); the smoke tests read them too.
+Settings.OPTIONS = OPTIONS
 
 -- A setting's choices as shown, as things are now.
 function Settings.Choices(option)
     return type(option.names) == "function" and option.names() or option.names
+end
+
+-- An action's label (one of an option's `actions`) as things are now: Move or Done.
+function Settings.ActionLabel(action)
+    return type(action.label) == "function" and action.label() or action.label
+end
+
+-- Draws the Settings page again while it shows, for a change made somewhere else: in the game's
+-- Options > AddOns (UI/GameSettings.lua), or the run tracker's line or kill card moved
+-- (UI/RunTracker.lua). The page of the window in the style in use is the one that can show.
+function Settings.RefreshOpenPage()
+    local page = ns.UI.settingsPage
+    if page and page:IsVisible() then page:Refresh() end
 end
 
 -- The Settings gear (Mike). Where a client hasn't it, the first of
@@ -367,6 +516,32 @@ local function SwitchRow(column, y, height, names, onPick)
     return row
 end
 
+-- A row with a pill for each of `actions` at its right (an option's
+-- `actions`), 6 apart, the last at the right; a click runs its action, then
+-- `afterClick`. Text beside them stops at the first.
+local ACTION_GAP = 6
+local function ActionRow(column, y, height, actions, afterClick)
+    local row = ColumnRow(column, y, height)
+    row.pills = {}
+    local rightPill
+    for i = #actions, 1, -1 do
+        local pill = Theme:Pill(row)
+        pill.action = actions[i]
+        pill:SetScript("OnClick", function()
+            pill.action.click()
+            afterClick()
+        end)
+        if rightPill then
+            pill:SetPoint("RIGHT", rightPill, "LEFT", -ACTION_GAP, 0)
+        else
+            pill:SetPoint("RIGHT")
+        end
+        row.pills[i], rightPill = pill, pill
+    end
+    row.switchLeft = row.pills[1]
+    return row
+end
+
 -- A label with a note under it, stacked about the row's middle, `left`
 -- in; the note stops `noteGap` short of the switch.
 local function AddLabelAndNote(row, left, noteGap)
@@ -413,8 +588,14 @@ end
 
 -- Greys a switch out (a choice that can't be changed right now) or not.
 local function EnableSwitch(switch, enabled)
-    switch:SetAlpha(enabled and 1 or 0.35)
+    switch:SetAlpha(enabled and 1 or GREYED_ALPHA)
     for _, button in pairs(switch.buttons) do button:SetEnabled(enabled) end
+end
+
+-- Greys an action row's pill out (it can't be clicked right now) or not, as a switch.
+local function EnablePill(pill, enabled)
+    pill:SetEnabled(enabled)
+    pill:SetAlpha(enabled and 1 or GREYED_ALPHA)
 end
 
 local function ShowModuleTooltip(row)
@@ -445,6 +626,7 @@ end
 -- Click the box and press a key to set one (Escape cancels); right-click
 -- clears it.
 local BINDING = "NEEDROLL_TOGGLE"
+Settings.BINDING = BINDING -- the game's Options > AddOns offers it too (UI/GameSettings.lua)
 -- Keys that only modify another key, so capturing waits for the next one.
 local MODIFIERS = {
     LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true,
@@ -572,6 +754,8 @@ end
 -- box. NeedRoll looks its text up as its files load, so a new pick shows
 -- after the interface reloads, which a dialog offers to do now.
 local LANGUAGE_MENU_WIDTH = 200
+-- The Language row's tooltip, here and in the game's Options > AddOns (UI/GameSettings.lua).
+Settings.LANGUAGE_TIP = L["NeedRoll's own text (labels, buttons, notes, tooltips) changes. Names from the game (items, places, creatures, quests) stay in the game's language."]
 local RELOAD_DIALOG_WIDTH, RELOAD_DIALOG_HEIGHT = 360, 140
 
 -- The language picked in NeedRollDB.language, nil for the game's.
@@ -637,8 +821,7 @@ end
 
 local function LanguageRow(page, column, y)
     local row = BoxRow(column, y, L["Language"])
-    AddLabelTooltip(row, L["Language"],
-        L["NeedRoll's own text (labels, buttons, notes, tooltips) changes. Names from the game (items, places, creatures, quests) stay in the game's language."])
+    AddLabelTooltip(row, L["Language"], Settings.LANGUAGE_TIP)
     local box = row.box
     row.menu = CreateLanguageMenu(page, row)
 
@@ -687,11 +870,20 @@ end
 -- One setting's row, `y` down the column. Returns its height.
 local function AddOptionRow(page, column, option, y)
     local height = option.about and MODULE_ROW or ROW
-    local row = SwitchRow(column, y, height, Settings.Choices(option), function(name)
-        if name ~= option.current() then option.pick(name) end
+    local function RefreshShownPage()
         -- A new style is a new window, whose own page takes over.
         if page:IsVisible() then page:Refresh() end
-    end)
+    end
+    local row
+    if option.actions then
+        row = ActionRow(column, y, height, option.actions, RefreshShownPage)
+    else
+        row = SwitchRow(column, y, height, Settings.Choices(option), function(name)
+            if name ~= option.current() then option.pick(name) end
+            RefreshShownPage()
+        end)
+    end
+    if option.onPageHide then page:HookScript("OnHide", option.onPageHide) end
     local left = option.sub and SUB_INDENT or 0
     if option.about then
         AddLabelAndNote(row, left, 8)
@@ -839,8 +1031,8 @@ local function CreateDiscordButton(parent, onClick)
 end
 
 -- The page ---------------------------------------------------------------
--- Scrolling (AddScrolling, ScrollPageTo) is the Game hotfixes page's and the
--- Professions tab's filter sidebar's (UI/RecipeBand.lua) too.
+-- Scrolling (AddScrolling, ScrollPageTo) is the Forever Patch Notes page's
+-- and the Professions tab's filter sidebar's (UI/RecipeBand.lua) too.
 local function ScrollPageTo(page, offset)
     local maxOffset = math.max(0, page.canvas:GetHeight() - page.scroll:GetHeight())
     offset = math.min(maxOffset, math.max(0, offset))
@@ -894,51 +1086,58 @@ local function AddTitle(page, canvas)
     page:HookScript("OnHide", function() if page.discordDialog then page.discordDialog:Close() end end)
 end
 
--- Under the columns, small and muted (lit on hover): the way to the Game
--- hotfixes page, kept out of the tabs on purpose. Sized to its word, again
--- on show in case the font arrived late.
-local HOTFIXES_LINK_GAP = 16    -- under the taller column
-local HOTFIXES_LINK_HEIGHT = 16
+-- Under the columns: View Forever Patch Notes, a pill like Back, opening
+-- the Forever Patch Notes page (UI/Hotfixes.lua). Kept out of the tabs on
+-- purpose. Sized to its words again on show, in case the font arrived late.
+local PATCH_NOTES_GAP = 16    -- under the taller column
 
-local function FitHotfixesLink(link)
-    link:SetWidth(math.ceil(link.text:GetStringWidth()))
+local function LabelPatchNotesButton(button)
+    button:SetLabel(L["View Forever Patch Notes"])
 end
 
-local function AddHotfixesLink(canvas, y)
-    local link = CreateFrame("Button", nil, canvas)
-    link:SetHeight(HOTFIXES_LINK_HEIGHT)
-    link:SetPoint("TOPLEFT", PAD, -y)
-    link.text = Theme:Text(link, Theme.font.small)
-    link.text:SetPoint("LEFT")
-    link.text:SetText(L["Game hotfixes"])
-    Theme:SetTextColor(link.text, Theme.color.muted)
-    FitHotfixesLink(link)
-    link:HookScript("OnShow", FitHotfixesLink)
-    link:SetScript("OnEnter", function()
-        Theme:SetTextColor(link.text, Theme.color.text)
-        ShowTooltip(link, "ANCHOR_TOPLEFT", L["Game hotfixes"],
+local function AddPatchNotesButton(canvas, y)
+    local button = Theme:Pill(canvas)
+    button:SetPoint("TOPLEFT", PAD, -y)
+    LabelPatchNotesButton(button)
+    button:HookScript("OnShow", LabelPatchNotesButton)
+    button:HookScript("OnEnter", function()
+        ShowTooltip(button, "ANCHOR_TOPLEFT", L["Forever Patch Notes"],
             L["Blizzard's WoW: Forever hotfixes, in short. Ones Blizzard takes back stay, struck through."],
             L["Also: /nr hotfixes"])
     end)
-    link:SetScript("OnLeave", function()
-        Theme:SetTextColor(link.text, Theme.color.muted)
-        GameTooltip:Hide()
-    end)
-    link:SetScript("OnClick", function()
+    button:HookScript("OnLeave", GameTooltip_Hide)
+    button:SetScript("OnClick", function()
         GameTooltip:Hide()
         ns.UI:OpenHotfixes()
     end)
-    return link
+    return button
+end
+
+-- An action row's pills: each its label as things are now, greyed out
+-- while it can't be clicked (or the whole row is blocked).
+local function RefreshActions(row, isBlocked)
+    for _, pill in ipairs(row.pills) do
+        local action = pill.action
+        local label = Settings.ActionLabel(action)
+        local isEnabled = not isBlocked and (action.isEnabled == nil or action.isEnabled())
+        pill:SetLabel(label)
+        EnablePill(pill, isEnabled)
+    end
 end
 
 -- A setting whose `needs` isn't met (Credit my finds while sharing is off)
--- shows Off, greyed out, saying what it needs; its own choice is kept.
+-- shows Off (its `offName`), greyed out, saying what it needs; its own
+-- choice is kept.
 local function RefreshOptionRow(row)
     local option = row.option
     local isBlocked = option.needs and not option.needs()
-    row.switch:SetActive(isBlocked and L["Off"] or option.current())
+    if option.actions then
+        RefreshActions(row, isBlocked)
+    else
+        row.switch:SetActive(isBlocked and (option.offName or L["Off"]) or option.current())
+        if option.needs then EnableSwitch(row.switch, not isBlocked) end
+    end
     if not option.needs then return end
-    EnableSwitch(row.switch, not isBlocked)
     Theme:SetTextColor(row.label, isBlocked and Theme.color.faint or Theme.color.text)
     row.note:SetText(isBlocked and L["Needs %s"]:format(option.needsLabel) or option.about)
     Theme:SetTextColor(row.note, isBlocked and Theme.color.note or Theme.color.muted)
@@ -990,7 +1189,7 @@ function Settings:CreatePage(parent)
     local height = math.max(BuildGeneral(page, left), BuildModules(page, right))
     left:SetHeight(height)
     right:SetHeight(height)
-    page.hotfixesLink = AddHotfixesLink(canvas, top + height + HOTFIXES_LINK_GAP)
-    canvas:SetHeight(top + height + HOTFIXES_LINK_GAP + HOTFIXES_LINK_HEIGHT + PAD)
+    page.patchNotesButton = AddPatchNotesButton(canvas, top + height + PATCH_NOTES_GAP)
+    canvas:SetHeight(top + height + PATCH_NOTES_GAP + page.patchNotesButton:GetHeight() + PAD)
     return page
 end

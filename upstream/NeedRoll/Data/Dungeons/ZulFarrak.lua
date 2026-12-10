@@ -17,6 +17,7 @@ ns.Data:Register({
             { itemID = 9640, dropRate = 0.318 },    -- Vice Grips
             { itemID = 9639, dropRate = 0.1783 },   -- The Hand of Antu'sul
             { itemID = 9379, dropRate = 0.0214 },   -- Sang'thraze the Deflector
+            { itemID = 254096 },                    -- Pattern: Gilded Gloves
             { itemID = 252869 },                    -- Pattern: Warden's Leather Gauntlets
             { itemID = 251403 },                    -- Plans: Officer's Gloves
             { itemID = 251404 },                    -- Plans: Sentinel's Gloves
@@ -56,6 +57,7 @@ ns.Data:Register({
             { itemID = 274642 },                    -- Blood Ritual Ring
             { itemID = 12471 },                     -- Desertwalker Cane
             { itemID = 12469 },                     -- Mutilator
+            { itemID = 254098 },                    -- Pattern: Frothing Gloves
             { itemID = 252871 },                    -- Pattern: Mender's Leather Gauntlets
             { itemID = 252867 },                    -- Pattern: Prowler's Leather Gauntlets
             { itemID = 252869 },                    -- Pattern: Warden's Leather Gauntlets
@@ -112,6 +114,8 @@ ns.Data:Register({
             { itemID = 274645 },                    -- Desert Ziggurat Drape
             { itemID = 274647 },                    -- Farraki Kris
             { itemID = 274643 },                    -- Gutcutter Hatchet
+            { itemID = 254098 },                    -- Pattern: Frothing Gloves
+            { itemID = 252867 },                    -- Pattern: Prowler's Leather Gauntlets
             { itemID = 274648 },                    -- The Desert Rose
             { itemID = 274644 },                    -- Undying Headdress
             { itemID = 251403 },                    -- Plans: Officer's Gloves
@@ -173,6 +177,7 @@ ns.Data:Register({
             { itemID = 9469, dropRate = 0.4436 },   -- Gahz'rilla Scale Armor
             { itemID = 12471 },                     -- Desertwalker Cane
             { itemID = 274657 },                    -- Hydra Leather Legs
+            { itemID = 254098 },                    -- Pattern: Frothing Gloves
             { itemID = 252871 },                    -- Pattern: Mender's Leather Gauntlets
             { itemID = 12470 },                     -- Sandstalker Ankleguards
             { itemID = 251403 },                    -- Plans: Officer's Gloves

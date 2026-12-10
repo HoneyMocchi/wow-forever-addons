@@ -81,6 +81,7 @@ ns.Data:Register({
             { itemID = 22225, dropRate = 0.2 },     -- Dragonskin Cowl
             { itemID = 12960, dropRate = 0.2 },     -- Tribal War Feathers
             { itemID = 16669, dropRate = 0.1907 },  -- Pauldrons of Elements
+            { itemID = 12871, dropRate = 0.0667 },  -- Chromatic Carapace
             { itemID = 13522, dropRate = 0.0422 },  -- Recipe: Flask of Chromatic Resistance
         } },
         { id = "THE_BEAST", name = "The Beast", loot = {

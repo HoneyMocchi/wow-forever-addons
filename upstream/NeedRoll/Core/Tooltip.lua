@@ -4,7 +4,9 @@
 -- Settings shows the collection ticks, the first line ends with the loot grid's tick for items
 -- with a look: in color once the look is collected, greyed out until then. Under them, each
 -- dungeon quest with the item as a reward (to pick or always given) that the player's side can
--- take: "Hidden Enemies - Ragefire Chasm" after the maps' quest marker.
+-- take: "Hidden Enemies - Ragefire Chasm" after the maps' quest marker, and
+-- likewise each collection's quest (a D2 piece's turn-in: "Saving the Best
+-- for Last - Dungeon Sets").
 -- Settings can turn the lines off (ns.db.tooltipSources = false), and with them the dungeon
 -- quest chain lines on quest tooltips (UI/QuestChainNotes.lua).
 local _, ns = ...
@@ -29,22 +31,6 @@ local CROPPED = { DUNGEON = true, RAID = true }
 local CROP = 0.15
 local sourceIcons = {} -- tab key or "QUEST" -> its icon's markup, made once
 
--- `atlas` cut down by CROP as |T markup, which takes the file's size and
--- the cut in its pixels. Nil when the client doesn't say where it lies.
-local function CroppedMarkup(atlas)
-    local info = C_Texture.GetAtlasInfo(atlas)
-    local u = info and (info.rightTexCoord - info.leftTexCoord) -- the atlas's share of the file, across and down
-    local v = info and (info.bottomTexCoord - info.topTexCoord)
-    if not (info and info.file and u > 0 and v > 0) then return nil end
-    local fileWidth, fileHeight = info.width / u, info.height / v
-    local function Pixels(coord, size) return math.floor(coord * size + 0.5) end
-    local left, right = info.leftTexCoord + u * CROP, info.rightTexCoord - u * CROP
-    local top, bottom = info.topTexCoord + v * CROP, info.bottomTexCoord - v * CROP
-    return ("|T%s:%d:%d:0:0:%d:%d:%d:%d:%d:%d|t"):format(info.file, ICON_SIZE, ICON_SIZE,
-        Pixels(1, fileWidth), Pixels(1, fileHeight), Pixels(left, fileWidth), Pixels(right, fileWidth),
-        Pixels(top, fileHeight), Pixels(bottom, fileHeight))
-end
-
 -- `atlas` as |A markup fitted inside the 18px box, keeping its shape.
 local function FittedMarkup(atlas)
     local info = C_Texture.GetAtlasInfo(atlas)
@@ -64,7 +50,7 @@ function Tooltip.SourceIcon(key)
     if icon then return icon end
     local atlas = key == "QUEST" and QUEST_ATLAS or ns.UI.TabIcon(key)
     if not atlas then return "" end
-    icon = (CROPPED[key] and CroppedMarkup(atlas) or FittedMarkup(atlas)) .. " "
+    icon = (CROPPED[key] and ns.Theme:CroppedAtlasMarkup(atlas, ICON_SIZE, CROP, 0) or FittedMarkup(atlas)) .. " "
     sourceIcons[key] = icon
     return icon
 end
@@ -73,7 +59,7 @@ local TICK_SCALE = 1.2 -- against the line's font size, as in the loot grid
 
 -- Built at the first item tooltip (the loot lists never change once loaded): item ID ->
 -- { { category, text, isPool } } for drops in tab and boss order, and item ID ->
--- { { category, text, side } } for the dungeon quests rewarding it.
+-- { { category, text, side } } for the dungeon, raid and collection quests rewarding it.
 local dropSources, questSources
 -- item ID -> the tooltip lines last made for it, for the tabs on and side in `madeFor`.
 local madeLines, madeFor = {}, nil
@@ -98,20 +84,19 @@ local function AddDropSources(category, instance)
     end
 end
 
--- One line per quest of `instance` rewarding the item (to pick or always given), and side.
+-- One line per quest of `instance` rewarding the item (to pick, always given or in a set
+-- container it gives), and side.
 local function AddQuestSources(category, instance)
     for _, quest in ipairs(ns.Data:Quests(instance.id)) do
         local text = Tooltip.SourceIcon("QUEST") .. L["%s - %s"]:format(quest.name, instance.name)
-        for _, field in ipairs({ "rewards", "choice" }) do
-            for _, itemID in ipairs(quest[field] or {}) do
-                local list = questSources[itemID] or {}
-                questSources[itemID] = list
-                local isListed = false
-                for _, source in ipairs(list) do
-                    if source.text == text and source.side == quest.side then isListed = true end
-                end
-                if not isListed then table.insert(list, { category = category, text = text, side = quest.side }) end
+        for _, itemID in ipairs(ns.Data:ItemsFromQuest(quest)) do
+            local list = questSources[itemID] or {}
+            questSources[itemID] = list
+            local isListed = false
+            for _, source in ipairs(list) do
+                if source.text == text and source.side == quest.side then isListed = true end
             end
+            if not isListed then table.insert(list, { category = category, text = text, side = quest.side }) end
         end
     end
 end
@@ -124,6 +109,7 @@ local function BuildSources()
             AddQuestSources(category, instance)
         end
     end
+    for _, collection in ipairs(ns.Data:List("COLLECTION")) do AddQuestSources("COLLECTION", collection) end
 end
 
 -- The first three of `shown` onto `lines` as { text, color }, then a muted
@@ -143,7 +129,8 @@ local function LinesFor(itemID)
     local drops, quests = dropSources[itemID], questSources[itemID]
     if not drops and not quests then return nil end
     local side = ns.PlayerFaction()
-    local madeForNow = tostring(ns.Modules:IsOn("DUNGEON")) .. tostring(ns.Modules:IsOn("RAID")) .. side
+    local madeForNow = tostring(ns.Modules:IsOn("DUNGEON")) .. tostring(ns.Modules:IsOn("RAID"))
+        .. tostring(ns.Modules:IsOn("COLLECTION")) .. side
     if madeForNow ~= madeFor then madeLines, madeFor = {}, madeForNow end
     local lines = madeLines[itemID]
     if lines then return lines end

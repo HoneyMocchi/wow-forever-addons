@@ -1080,6 +1080,7 @@ local function FillBattleground(key)
     page.info:SetText(name)
     page.mapLoc = side.vendor
     page.where:SetText(L("PVP_QUARTERMASTER", FDJ.LocalizeFreeText and FDJ.LocalizeFreeText(side.vendor.label) or side.vendor.label))
+    if page.rankCap then page.rankCap:Hide() end
 
 
     if page.side == OwnSide() then
@@ -1280,6 +1281,45 @@ local function PlaceSpecs(lines)
 end
 local function Gap() Y = Y + 16 end
 
+
+
+
+
+
+
+
+
+
+local function RankCapText()
+    local MF = C_MajorFactions
+    if not (MF and type(MF.GetMajorFactionProgressionInfo) == "function" and type(MF.GetTotalReputationForRenownLevel) == "function") then return nil end
+    local ok, info = pcall(MF.GetMajorFactionProgressionInfo, 2800)
+    if not ok or type(info) ~= "table" then return nil end
+    local function Total(level)
+        level = tonumber(level)
+        if not level or level <= 0 then return 0 end
+        local okT, v = pcall(MF.GetTotalReputationForRenownLevel, 2800, level)
+        return okT and math.floor(tonumber(v) or 0) or 0
+    end
+    local function Say(name, fallback, ...)
+        local text = _G[name]
+        if type(text) ~= "string" or text == "" then text = fallback end
+        local okF, s = pcall(string.format, text, ...)
+        return okF and s or nil
+    end
+    local cap = Total(info.currentWeekProgressiveMaxLevel)
+    local mine = Total(info.renownLevel) + math.floor(tonumber(info.renownReputationEarned) or 0)
+    local rise = cap - Total(info.previousWeekProgressiveMaxLevel)
+    local lines = {}
+    local progress
+    if cap > 0 then progress = Say("PVP_RANK_SEASON_PROGRESS", "Total Rank Progress: %d / %d", mine, cap)
+    elseif mine > 0 then progress = Say("PVP_RANK_SEASON_PROGRESS_NO_MAX", "Total Rank Progress: %d", mine) end
+    if progress then lines[#lines + 1] = "|cffffffff" .. progress .. "|r" end
+    local more = rise > 0 and Say("PVP_RANK_WEEKLY_CAP_INCREASE", "Cap increase this week: %d", rise)
+    if more then lines[#lines + 1] = "|cffffd100" .. more .. "|r" end
+    return #lines > 0 and table.concat(lines, "\n") or nil
+end
+
 local function FillHonor()
     local H = FDJ.PVP_HONOR
     if not H then return end
@@ -1287,8 +1327,14 @@ local function FillHonor()
     local hall = H.vendors[side]
     page.info:SetText(L(side == "Horde" and "PVP_HALL_H" or "PVP_HALL_A") .. ", " .. ZoneName(hall.mapID, side == "Horde" and "Orgrimmar" or "Stormwind City"))
     page.mapLoc = hall
-    page.where:SetText(hall.targetName or "")
+
+
+
+    page.where:SetText("")
     page.repBar:Hide()
+    local capText = side == OwnSide() and RankCapText() or nil
+    page.rankCap:SetText(capText or "")
+    page.rankCap:SetShown(capText ~= nil)
 
 
 
@@ -1992,6 +2038,13 @@ local function Build(panel)
         end
         bar:Show()
     end
+
+
+    page.rankCap = page:CreateFontString(nil, "OVERLAY", "ForeverDJ_GameFontHighlightSmall")
+    page.rankCap:SetPoint("TOPLEFT", page.info, "BOTTOMLEFT", 0, -5)
+    page.rankCap:SetJustifyH("LEFT")
+    page.rankCap:SetSpacing(3)
+    page.rankCap:Hide()
     page.where = page:CreateFontString(nil, "OVERLAY", "ForeverDJ_GameFontHighlightSmall")
     page.where:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", -1, -4)
     page.where:SetJustifyH("LEFT")
@@ -2011,7 +2064,7 @@ local function Build(panel)
     panel:HookScript("OnHide", function() page:Hide() end)
 
     local pending
-    for _, event in ipairs({ "GET_ITEM_INFO_RECEIVED", "UPDATE_FACTION", "QUEST_TURNED_IN", "QUEST_DATA_LOAD_RESULT", "PLAYER_LEVEL_UP", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_LOG_UPDATE" }) do
+    for _, event in ipairs({ "GET_ITEM_INFO_RECEIVED", "UPDATE_FACTION", "QUEST_TURNED_IN", "QUEST_DATA_LOAD_RESULT", "PLAYER_LEVEL_UP", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_LOG_UPDATE", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED" }) do
         pcall(page.RegisterEvent, page, event)
     end
     page:SetScript("OnEvent", function(self)

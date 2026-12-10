@@ -2,7 +2,7 @@
 -- Corrections go in scraper/professions/gates.json, farming.json, trainer_ranks.json or inside.json,
 -- then rerun:
 --   py -m needroll_scraper professions
--- Source: CMaNGOS Classic-DB (ClassicDB_1_12_1_z2815.sql.gz) trainers, vendors, quests and skinnable beasts; trainers' sides, quests, map spots and node spawns from QuestieDB (github.com/Questie/QuestieDB, commit ae4404b01a); scraper/professions/gates.json, farming.json, trainer_ranks.json and inside.json
+-- Source: CMaNGOS Classic-DB (ClassicDB_1_12_1_z2815.sql.gz) trainers, vendors, quests and skinnable beasts; rank prices Forever's trainers were read asking from scraper/professions/trainer_checks.json; trainers' sides, quests, map spots and node spawns from QuestieDB (github.com/Questie/QuestieDB, commit ae4404b01a); scraper/professions/gates.json, farming.json, trainer_ranks.json and inside.json
 local _, ns = ...
 
 -- Trainers' map spots: NPC ID = { uiMapID, x, y, continent, world x, world y }
@@ -49,7 +49,7 @@ ns.Data:RegisterNpcs({
     [2326] = { 1426, 47.2, 52.6, 0, -5604.5, -521.4 },
     [2327] = { 1453, 53, 44.7, 0, -8513.3, 802.1 },
     [2329] = { 1429, 43.4, 65.5, 0, -9456.8, 29.4 },
-    [2367] = { 1424, 50.8, 61, 0, -902.1, -558.3 },
+    [2367] = { 1424, 50.4, 64.2 },
     [2390] = { 1424, 61.7, 19.5, 0, -16.4, -908.1 },
     [2391] = { 1424, 61.6, 19.2, 0, -9.3, -905.5 },
     [2393] = { 1424, 62.3, 19, 0, -6.2, -926.6 },
@@ -904,9 +904,9 @@ ns.Data:RegisterProfessionGuide({
         },
         BLACKSMITHING = {
             ranks = {
-                { level = 5, cost = 9, trainers = { 3174, 3557, 1241, 514, 2836, 6299, 957, 5511, 3355, 1383, 10266, 4258, 10277, 10276, 2998, 10278, 4605 } },  -- Apprentice
-                { level = 10, cost = 450, trainers = { 3478, 3136, 2836, 5511, 3355, 1383, 4258, 10276, 2998, 4596 } },  -- Journeyman
-                { level = 20, cost = 4500, trainers = { 2836, 3355, 4258 } },  -- Expert
+                { level = 5, cost = 10, trainers = { 3174, 3557, 1241, 514, 2836, 6299, 957, 5511, 3355, 1383, 10266, 4258, 10277, 10276, 2998, 10278, 4605 } },  -- Apprentice
+                { level = 10, cost = 500, trainers = { 3478, 3136, 2836, 5511, 3355, 1383, 4258, 10276, 2998, 4596 } },  -- Journeyman
+                { level = 20, cost = 5000, trainers = { 2836, 3355, 4258 } },  -- Expert
                 { level = 35, cost = 50000, trainers = { 2836 } },  -- Artisan
             },
             specs = {
@@ -1118,7 +1118,7 @@ ns.Data:RegisterProfessionGuide({
             ranks = {
                 { cost = 10, trainers = { 3175, 267328, 267331, 267325, 3555, 1701, 267337, 5392, 247226, 3137, 1681, 267334, 6297, 8128, 5513, 3357, 4254, 3001, 4598 } },  -- Apprentice
                 { cost = 500, trainers = { 3175, 3555, 1701, 5392, 3137, 1681, 6297, 8128, 5513, 3357, 4254, 3001, 4598 } },  -- Journeyman
-                { cost = 4500, trainers = { 3175, 3555, 1701, 5392, 3137, 1681, 6297, 8128, 5513, 3357, 4254, 3001, 4598 } },  -- Expert
+                { cost = 5000, trainers = { 3175, 3555, 1701, 5392, 3137, 1681, 6297, 8128, 5513, 3357, 4254, 3001, 4598 } },  -- Expert
                 { cost = 50000, trainers = { 3175, 3555, 1701, 5392, 3137, 1681, 6297, 8128, 5513, 3357, 4254, 3001, 4598 } },  -- Artisan
             },
             quests = { 4083 },

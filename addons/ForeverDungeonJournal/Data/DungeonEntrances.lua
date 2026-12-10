@@ -8,32 +8,32 @@ local entrances = {
     ["City of Dalaran"] = {
         mapID = 1416, x = 0.085, y = 0.593,
         label = "City of Dalaran Entrance",
-        detail = "Enter through the city's sewers: drop through a grate in the streets and follow the Underbelly pipe to the portal",
+        detail = "Enter through the city sewers",
         markerType = "dungeon",
     },
     ["The Drowned City"] = {
         mapID = 1434, x = 0.214, y = 0.279,
         label = "The Drowned City Entrance",
-        detail = "Underwater west of the Vile Reef: swim to Sunken Hollow by the island with the water elementals; the cave has a large tablet beside it",
+        detail = "Underwater",
         markerType = "dungeon",
     },
 
     ["Krol'dok Stronghold"] = {
         mapID = 2548, x = 0.375, y = 0.373,
         label = "Krol'dok Stronghold Entrance",
-        detail = "Northern Riverglades, on the hill above Sunnyglade: not the big fortress gates but the small cave just west of them",
+        detail = "Northern Riverglades, on the hill above Sunnyglade",
         markerType = "dungeon",
     },
     ["Alcaz Prison"] = {
         mapID = 1445, x = 0.753, y = 0.141,
         label = "Alcaz Prison Entrance",
-        detail = "On Alcaz Island, off north-east Dustwallow Marsh: from the dock take the path up the hill to the prison building at the north end; the portal is in its cellar",
+        detail = "From the dock take the path up the hill to the prison building at the north end; the portal is in its cellar",
         markerType = "dungeon",
     },
     ["Blackmaw Hold"] = {
         mapID = 1447, x = 0.386, y = 0.332,
         label = "Blackmaw Hold Entrance",
-        detail = "Northern Azshara, at the old furbolg gate: follow the long tunnel into the mountain; the portal is at its far end, under Darkwhisper Gorge by the Winterspring border",
+        detail = "",
         markerType = "dungeon",
     },
     ["Shaper's Terrace"] = {
@@ -45,7 +45,12 @@ local entrances = {
     ["Gnomeregan"] = {
         mapID = 1426, x = 0.243, y = 0.398,
         label = "Gnomeregan Entrance",
-        detail = "Take the elevator down in north-west Dun Morogh, then keep left through the tunnels to the portal",
+
+
+
+
+        detail = "Take the elevator down",
+        detailHorde = "Take the teleport from Booty Bay",
         markerType = "dungeon",
     },
     ["Razorfen Kraul"] = {
@@ -59,8 +64,10 @@ local entrances = {
 
 
         mapID = 1420, x = 0.8535, y = 0.3239,
-        label = "Scarlet Monastery Entrance",
-        detail = "Inside the Scarlet Monastery; the Library has its own portal door",
+
+
+        label = "Scarlet Monastery Library",
+        detail = "The library is the portal on the right",
         markerType = "dungeon",
     },
     ["Scarlet Monastery: Armory"] = {
@@ -78,93 +85,96 @@ local entrances = {
     ["Razorfen Downs"] = {
         mapID = 1413, x = 0.500, y = 0.920,
         label = "Razorfen Downs Entrance",
-        detail = "Far south of the Barrens, at the border with Thousand Needles: through the thorny tunnel to the entrance",
+        detail = "Far south of the Barrens: through the thorny tunnel to the entrance",
         markerType = "dungeon",
     },
     ["Dire Maul: East"] = {
         mapID = 1444, x = 0.590, y = 0.450,
         label = "Dire Maul Entrance",
-        detail = "Central Feralas, inside the ruins of Eldre'Thalas: the East wing is reached through the Broken Commons and the gate on the east side",
+        detail = "Central Feralas, inside the ruins of Eldre'Thalas",
         markerType = "dungeon",
     },
     ["Dire Maul: West"] = {
         mapID = 1444, x = 0.590, y = 0.450,
         label = "Dire Maul Entrance",
-        detail = "Central Feralas, inside the ruins of Eldre'Thalas: the West wing door, opened with the Crescent Key",
+        detail = "Central Feralas, inside the ruins of Eldre'Thalas",
         markerType = "dungeon",
     },
     ["Dire Maul: North"] = {
         mapID = 1444, x = 0.590, y = 0.450,
         label = "Dire Maul Entrance",
-        detail = "Central Feralas, inside the ruins of Eldre'Thalas: the North (Gordok) wing door, opened with the Crescent Key",
+        detail = "Central Feralas, inside the ruins of Eldre'Thalas",
         markerType = "dungeon",
     },
     ["Stratholme: Living"] = {
-        mapID = 1423, x = 0.300, y = 0.150,
+        mapID = 1423, x = 0.277, y = 0.104,
         label = "Stratholme Main Gate",
-        detail = "North-west Eastern Plaguelands: the main gate of Stratholme",
+        detail = "The main gate of Stratholme",
         markerType = "dungeon",
     },
     ["Stratholme: Undead"] = {
-        mapID = 1423, x = 0.440, y = 0.190,
+        mapID = 1423, x = 0.416, y = 0.171,
         label = "Stratholme Service Entrance",
-        detail = "North of the Eastern Plaguelands: the service entrance on the east side of the city",
+        detail = "The service entrance on the east side of the city",
         markerType = "dungeon",
     },
     ["Lower Blackrock Spire"] = {
         mapID = 1427, x = 0.348, y = 0.840,
         label = "Lower Blackrock Spire Entrance",
-        detail = "Blackrock Mountain, between Searing Gorge and the Burning Steppes: climb to the upper ledge to the Blackrock Spire portal",
+        detail = "Climb to the upper ledge to the Blackrock Spire portal",
         markerType = "dungeon",
     },
     ["Upper Blackrock Spire"] = {
         mapID = 1427, x = 0.348, y = 0.840,
         label = "Upper Blackrock Spire Entrance",
-        detail = "Blackrock Mountain, between Searing Gorge and the Burning Steppes: climb to the upper ledge to the Blackrock Spire portal, then through Lower Blackrock Spire to the sealed door",
+        detail = "Climb to the upper ledge to the Blackrock Spire portal, then through Lower Blackrock Spire to the sealed door",
         markerType = "dungeon",
     },
     ["Blackrock Depths"] = {
         mapID = 1427, x = 0.348, y = 0.840,
         label = "Blackrock Depths Entrance",
-        detail = "Blackrock Mountain, between Searing Gorge and the Burning Steppes: take the chain down from the Blackrock Spire ledge and follow the lower path to the Depths portal",
+        detail = "Take the chain down from the Blackrock Spire ledge and follow the lower path to the Depths portal",
         markerType = "dungeon",
     },
     ["Sunken Temple"] = {
         mapID = 1435, x = 0.695, y = 0.535,
         label = "Sunken Temple Entrance",
-        detail = "Swamp of Sorrows: dive into the Pool of Tears and follow the stairs down to the temple door",
+        detail = "Swamp of Sorrows",
         markerType = "dungeon",
     },
     ["Scholomance"] = {
         mapID = 1422, x = 0.697, y = 0.732,
         label = "Scholomance Entrance",
-        detail = "Caer Darrow, the island in Darrowmere Lake, Western Plaguelands: the crypt door at the back of the keep",
+        detail = "The crypt door at the back of the keep",
         markerType = "dungeon",
     },
     ["Maraudon"] = {
         mapID = 1443, x = 0.291, y = 0.625,
         label = "Maraudon Entrance",
-        detail = "Western Desolace: through the Valley of Spears into the cave mouth below the Maraudon cliffs",
+        detail = "Western Desolace: through the Valley of Spears into the cave",
         markerType = "dungeon",
     },
     ["Uldaman"] = {
         mapID = 1418, x = 0.443, y = 0.120,
         label = "Uldaman Entrance",
-        detail = "Northern Badlands: through the excavation cave north of Angor Fortress to the stone door at the back",
+        detail = "Through the excavation cave",
         markerType = "dungeon",
     },
     ["Zul'Farrak"] = {
         mapID = 1446, x = 0.387, y = 0.200,
         label = "Zul'Farrak Entrance",
-        detail = "North-west Tanaris, at the gate of the troll city",
+        detail = "Dungeon entrance in Tanaris",
         markerType = "dungeon",
     },
     ["Scarlet Monastery: Graveyard"] = {
 
 
         mapID = 1420, x = 0.8480, y = 0.3037,
-        label = "Scarlet Monastery Entrance",
-        detail = "Inside the Scarlet Monastery courtyard; the Graveyard is the portal on the right",
+
+
+
+        label = "Scarlet Monastery Graveyard",
+        detail = "The graveyard is the portal on the left",
         markerType = "dungeon",
     },
     ["Hall of Thanes"] = {
@@ -182,7 +192,7 @@ local entrances = {
     ["Excavation Site: Wetlands"] = {
         mapID = 1437, x = 0.477, y = 0.562,
         label = "Excavation Site: Wetlands Entrance",
-        detail = "Blue mist portal under a large tree, in the hills southeast of Whelgar's Excavation, reached from Thelgen Rock",
+        detail = "",
         markerType = "dungeon",
     },
     ["Ruins of Lordaeron"] = {
@@ -226,5 +236,26 @@ local entrances = {
 for dungeonName, entrance in pairs(entrances) do
     if DB[dungeonName] then
         DB[dungeonName].entrance = entrance
+    end
+end
+
+
+
+do
+    local function Apply()
+        local ok, faction = pcall(UnitFactionGroup, "player")
+        if not ok or (faction ~= "Alliance" and faction ~= "Horde") then return end
+        for _, entrance in pairs(entrances) do
+            if entrance.detailHorde then
+                entrance.detailAlliance = entrance.detailAlliance or entrance.detail
+                entrance.detail = faction == "Horde" and entrance.detailHorde or entrance.detailAlliance
+            end
+        end
+    end
+    Apply()
+    if type(CreateFrame) == "function" then
+        local f = CreateFrame("Frame")
+        f:RegisterEvent("PLAYER_LOGIN")
+        f:SetScript("OnEvent", Apply)
     end
 end

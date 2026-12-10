@@ -13,6 +13,8 @@
 -- pane, whose cards open each step's quest page. The page marks the steps
 -- done in this dungeon as the goal, and at its top says which of them the
 -- questline leads to and how far off it is, and what to do next (Guide).
+-- Pages elsewhere open a whole chain's page too (ShowChain): a Dungeon
+-- Sets page and a set piece's turn-in open the Tier 0.5 chain's.
 local _, ns = ...
 local Questlines = ns.UI.Questlines
 local Theme = ns.Theme
@@ -238,6 +240,55 @@ function DungeonQuestlines.UpdateRow(row)
     local line = DungeonQuestlines.Of(row.questline)
     row.note, row.noteColor = Questlines.StatusText(line)
     row.figure, row.figureColor = Questlines.FigureText(Questlines.Progress(line))
+end
+
+-- A whole chain, opened from another page --------------------------------------
+
+-- The dungeon (or raid) whose own quest `questID` is, with that quest, on
+-- a tab that is on (ns.QuestChainNotes.Dungeons); nil when it is none's.
+local function DungeonHolding(questID)
+    for _, entry in ipairs(ns.QuestChainNotes.Dungeons(questID)) do
+        local quest = ns.Data:DungeonQuest(entry.instance.id, questID)
+        if quest then return entry.instance, quest end
+    end
+end
+
+-- Chain `chainIndex` (of Data.chains) as a questline for the player's side
+-- and class, as the dungeon it leads to lists it: the one holding its latest
+-- step that is a dungeon's own quest (the Tier 0.5 chain's Mea Culpa, Lord
+-- Valthalak in Upper Blackrock Spire). Returns the questline's fold, that
+-- dungeon and the chain's steps; nil when no dungeon on a tab that is on has
+-- one of its quests.
+local function ChainQuestline(chainIndex)
+    local side = ns.PlayerFaction()
+    local steps = ns.Data:FittingChain(chainIndex, side, PlayerClass())
+    for index = #steps, 1, -1 do
+        for _, id in ipairs(steps[index]) do
+            local instance, quest = DungeonHolding(id)
+            local firstID = instance and ChainStartOf(quest, side)
+            if firstID then return FoldOf(instance, side, firstID), instance, steps end
+        end
+    end
+end
+
+-- Whether chain `chainIndex` has a questline page to open (ChainQuestline).
+function DungeonQuestlines.CanShowChain(chainIndex)
+    return ChainQuestline(chainIndex) ~= nil
+end
+
+-- Opens chain `chainIndex`'s questline page (ChainQuestline) on the Dungeons
+-- tab, from a page elsewhere (a set's page, a set piece's turn-in); one Back
+-- returns there. With `stepIndex`, the page opens at that step of the chain.
+-- Whether it opened.
+function DungeonQuestlines.ShowChain(chainIndex, stepIndex)
+    local fold, instance, steps = ChainQuestline(chainIndex)
+    if not fold then return false end
+    ns.UI:ShowInDungeon(instance, function()
+        ns.UI:SetQuestSide(fold.side)
+        ns.UI:SelectQuestline(fold)
+        ns.UI.questlinePage:FocusOn(stepIndex and steps[stepIndex])
+    end)
+    return true
 end
 
 -- The guide ----------------------------------------------------------------------

@@ -18,6 +18,7 @@ ns.Data:Register({
             { itemID = 7717, dropRate = 0.14 },     -- Ravager
             { itemID = 254042, dropRate = 0.1 },    -- Pattern: Fiery Cord
             { itemID = 274295 },                    -- Band of Crimson Light
+            { itemID = 254040, dropRate = 0 },      -- Pattern: Frothing Cord
             { itemID = 251398 },                    -- Plans: Officer's Boots
             { itemID = 251399 },                    -- Plans: Sentinel's Boots
             { itemID = 251400 },                    -- Plans: Warder's Boots

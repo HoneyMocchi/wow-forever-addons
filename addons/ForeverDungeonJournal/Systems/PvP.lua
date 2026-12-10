@@ -597,12 +597,19 @@ end
 
 FDJ.PvPLayout = function() Layout() end
 
+
+
+
+
+
 local function HideList(f)
-    for _, part in ipairs({ f.homeScroll, f.homeEmptyText, f.homeShowAllButton, f.hideDungeonsButton }) do
+    if FDJ.IsHomeEditMode and FDJ.IsHomeEditMode() and FDJ.SetHomeEditMode then pcall(FDJ.SetHomeEditMode, false, true) end
+    for _, part in ipairs({ f.homeScroll, f.homeEmptyText, f.homeShowAllButton }) do
         if part then part:Hide() end
     end
 
-    if FDJ.HideHomeTop then pcall(FDJ.HideHomeTop, f) end
+    if FDJ.ShowHomeTop then pcall(FDJ.ShowHomeTop, f) end
+    if f.hideDungeonsButton then f.hideDungeonsButton:Show() end
 end
 
 local function Build(f)
@@ -641,6 +648,10 @@ local function Build(f)
     end)
 
     home:HookScript("OnHide", function() panel:Hide() end)
+
+    if f.hideDungeonsButton and f.hideDungeonsButton.HookScript then
+        f.hideDungeonsButton:HookScript("PreClick", function() if panel:IsShown() then panel:Hide() end end)
+    end
     panel:Hide()
     return panel
 end
@@ -670,6 +681,7 @@ function FDJ.OpenPvPPage()
     Build(f)
     local tier = _G.ForeverDungeonJournalTierPanel
     if tier and tier:IsShown() then tier:Hide() end
+    if FDJ.HideRealsPage then FDJ.HideRealsPage() end
     panel:Show()
     HideList(f)
     Layout()
@@ -846,6 +858,7 @@ end
 
 
 
+
 Place = function(frame, raid, size)
     if not frame or not frame.homePanel or not raid then return end
     placed = { frame, raid, size }
@@ -862,14 +875,14 @@ Place = function(frame, raid, size)
     local glow = math.floor(inner * 1.92 + 0.5)
     b.halo:SetSize(glow, glow)
     local anchor = raid
-    for _, other in ipairs({ frame.tierButton or false, frame.onyxiaButton or false, frame.sleepingBagButton or false }) do
+    for _, other in ipairs({ frame.realsButton or false, frame.tierButton or false, frame.onyxiaButton or false, frame.sleepingBagButton or false }) do
         if other and other:IsShown() then anchor = other break end
     end
     b:ClearAllPoints()
     b:SetPoint("LEFT", anchor, "RIGHT", size >= 40 and 12 or (size >= 30 and 10 or 8), 0)
     b:SetShown(not FDJ.IsPvPIconHidden())
 
-    for _, other in ipairs({ frame.tierButton or false, frame.onyxiaButton or false, frame.sleepingBagButton or false }) do
+    for _, other in ipairs({ frame.realsButton or false, frame.tierButton or false, frame.onyxiaButton or false, frame.sleepingBagButton or false }) do
         if other and not other.fdjPvPHooked then
             other.fdjPvPHooked = true
             other:HookScript("OnShow", Replace)

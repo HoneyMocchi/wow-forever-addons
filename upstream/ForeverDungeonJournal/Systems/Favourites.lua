@@ -252,6 +252,7 @@ local function ShowItemTooltip(owner, itemID, hint)
         GameTooltip:AddLine(hint, 0.75, 0.75, 0.75, true)
     end
     GameTooltip:Show()
+    if FDJ.GameTooltipShiftCompare then FDJ.GameTooltipShiftCompare(owner) end
 end
 
 local function EnsureFallbackMenu()

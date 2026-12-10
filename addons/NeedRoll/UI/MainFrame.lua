@@ -90,11 +90,6 @@ end
 -- Space between the first pane's label and the Alliance / Horde toggle.
 local FACTION_GAP = 20
 
--- The second column's width where it isn't Theme.size.encounterList (the first
--- is Theme.size.instanceList, or the Professions tab's filter sidebar):
--- Dungeons and Raids take Theme.size.questList for quest names, and recipe
--- names are long.
-local SECOND_WIDTHS = { DUNGEON = Size.questList, RAID = Size.questList, PROFESSION = 315 }
 -- The recipe list's strip: the Filter recipes box from its left edge to the
 -- count of recipes listed at its right (UI/RecipeBand.lua), this far apart.
 local RECIPE_FILTER = { INSET = 12, COUNT_GAP = 8, HEIGHT = 20 }
@@ -128,17 +123,39 @@ local function CountText(count, one, many)
     return count == 1 and one or many:format(count)
 end
 
+-- An encounter's loot as its page draws it. A boss with a reward note
+-- (Data.lua's undermineReals, pane:SetBossNotes) names its Tarnished
+-- Undermine Reals after its name, so its grid leaves the Real out; every
+-- other page keeps it in the grid, since nothing else would show it there:
+-- raid bosses, bosses the list doesn't name and All drops. Only the page
+-- leaves it out: the data keeps the rows, which the run's value, the
+-- wishlist, known drops and drop sharing read. Built once per loot list
+-- (kept by the list, so a list swapped in gets its own).
+local drawnLootOf = setmetatable({}, { __mode = "k" })
+local function DrawnLoot(instance, encounter)
+    local loot = encounter.loot
+    if not ns.Data:BossReward(instance.id, encounter.id) then return loot end
+    if drawnLootOf[loot] then return drawnLootOf[loot] end
+    local drawn = {}
+    for _, entry in ipairs(loot) do
+        if entry.itemID ~= ns.Data.UNDERMINE_REAL.itemID then table.insert(drawn, entry) end
+    end
+    drawnLootOf[loot] = drawn
+    return drawn
+end
+
 -- Loot of an encounter whose bosses each drop their own (items carry
 -- boss = N): a fold per boss heading its items, in Bosses.lua order. Built
 -- once per encounter, so a redraw hands the pane the same list (it keeps
 -- the list's trainers in order); the folds' open or shut states are
 -- remembered by each boss's NPC ID (UI/LootGrid.lua's FoldMemoryKey).
-local function BossFolds(encounter, bosses)
-    if encounter.folds ~= nil then return encounter.folds or encounter.loot end
+local function BossFolds(instance, encounter, bosses)
+    if encounter.folds ~= nil then return encounter.folds or DrawnLoot(instance, encounter) end
     encounter.folds = false
-    if not (bosses and #bosses > 1 and encounter.loot[1] and encounter.loot[1].boss) then return encounter.loot end
+    local loot = DrawnLoot(instance, encounter)
+    if not (bosses and #bosses > 1 and loot[1] and loot[1].boss) then return loot end
     local byBoss = {}
-    for _, entry in ipairs(encounter.loot) do
+    for _, entry in ipairs(loot) do
         local bossNumber = entry.boss or 0
         byBoss[bossNumber] = byBoss[bossNumber] or {}
         table.insert(byBoss[bossNumber], entry)
@@ -160,9 +177,9 @@ end
 -- boss when its bosses drop their own (BossFolds), else as it is. Built
 -- once per encounter, like BossFolds.
 local function LootFolds(instance, encounter, bosses)
-    if instance.category ~= "PVP" then return BossFolds(encounter, bosses) end
-    if encounter.folds == nil then encounter.folds = UI.ClassFolds(encounter.loot) or false end
-    return encounter.folds or encounter.loot
+    if instance.category ~= "PVP" then return BossFolds(instance, encounter, bosses) end
+    if encounter.folds == nil then encounter.folds = UI.ClassFolds(DrawnLoot(instance, encounter)) or false end
+    return encounter.folds or DrawnLoot(instance, encounter)
 end
 
 -- A dungeon boss's abilities (Data/Abilities.lua) as loot pane entries,
@@ -603,21 +620,23 @@ local function PlaceBack(back, strip)
     return hint
 end
 
--- "Add to shopping list", at the right of the strip on recipes that make
--- an item. Each click adds one more craft's worth. `Recipe()` gives the
--- recipe's list (a profession, or a class's own recipes) and the recipe.
+-- "Add to shopping list", at the right of the strip on recipes that need
+-- materials: one that makes an item goes on the list as that item, an
+-- enchant as itself with its materials under its name. Each click adds one
+-- more craft's (or cast's) worth. `Recipe()` gives the recipe's list (a
+-- profession, or a class's own recipes) and the recipe.
 local function CreateAddButton(parent, Recipe)
     local btn = Theme:Pill(parent, "plus")
     btn:HookScript("OnEnter", function(self)
-        local _, encounter = Recipe()
-        local made = encounter and encounter.loot[1]
-        if not made then return end
-        local _, entry = ns.Shopping:Find(made.itemID)
+        local instance, encounter = Recipe()
+        if not ns.Shopping:CanAdd(encounter) then return end
+        local _, entry = ns.Shopping:FindRecipe(instance, encounter)
+        local about = ns.Shopping:MakesItem(encounter) and L["Adds %s and its materials to the Shopping List tab."]
+            or L["Adds the materials for %s to the Shopping List tab, under its name."]
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
         GameTooltip:AddLine(L["Shopping list"])
         local r, g, b = unpack(Theme.tip.text)
-        GameTooltip:AddLine(L["Adds %s and its materials to the Shopping List tab."]:format(encounter.name),
-            r, g, b, true)
+        GameTooltip:AddLine(about:format(encounter.name), r, g, b, true)
         if entry then GameTooltip:AddLine(L["On your list: %d"]:format(entry.count), unpack(Theme.tip.info)) end
         GameTooltip:Show()
     end)
@@ -630,8 +649,8 @@ local function CreateAddButton(parent, Recipe)
     end)
     -- Its label for the recipe: how many are on the list already.
     function btn:UpdateLabel()
-        local _, encounter = Recipe()
-        local _, entry = ns.Shopping:Find(encounter.loot[1].itemID)
+        local instance, encounter = Recipe()
+        local _, entry = ns.Shopping:FindRecipe(instance, encounter)
         self:SetLabel(entry and L["Add another  ·  %d on list"]:format(entry.count) or L["Add to shopping list"])
     end
     return btn
@@ -820,7 +839,7 @@ local function AddNativeTitle(window)
     templateTitle:SetText("")
 end
 
--- The window's scale: 1, or 4/3 with Large text (Theme.textScale). Every pane
+-- The window's scale: 1, or about 1.26 with Large text (Theme.textScale). Every pane
 -- is laid out in the window's own units, so scaling the whole window grows
 -- text, rows, icons and columns together and each pane's fitting (names
 -- cut short, the loot grid going one to a line) works as at Normal. Where
@@ -1164,7 +1183,7 @@ local function CreateLists(body)
     UI.professionBar:SetPoint("TOPLEFT", gutter, -gutter)
     UI.professionBar:SetPoint("TOPRIGHT", -gutter, -gutter)
     UI.encounters = UI.CreateEncounterList(body)
-    UI.encounters:SetWidth(Size.encounterList)
+    UI.encounters:SetWidth(Size.middlePane)  -- the same on every tab
     PlaceSecondPane(UI.instances)
     UI.recipeSidebar = ns.RecipeBand:CreateSidebar(body, UI.encounters)
     UI.recipeSidebar:SetPoint("TOPLEFT", UI.professionBar, "BOTTOMLEFT", 0, -gutter)
@@ -1227,9 +1246,9 @@ local function CreateContent(body)
     UI.professionOverview:Hide()
     UI.questlinePage = UI.CreateDungeonQuestlinePage(body)
     UI.questlinePage:SetAllPoints(UI.loot)
-    -- A dungeon's or raid's run report (UI/RunPage.lua): local checkouts only, so nil in a release.
-    UI.runPage = ns.RunPage and ns.RunPage.CreateReport(body)
-    if UI.runPage then UI.runPage:SetAllPoints(UI.loot) end
+    -- A dungeon's or raid's run report (UI/RunPage.lua).
+    UI.runPage = ns.RunPage.CreateReport(body)
+    UI.runPage:SetAllPoints(UI.loot)
     -- Every page of the content pane, in one list so that whatever hides
     -- them all (another tab, the Settings page) hides each one.
     UI.contentPages = { UI.loot, UI.overview, UI.professionOverview, UI.questlinePage, UI.runPage }
@@ -1389,14 +1408,15 @@ end
 -- Settings page ------------------------------------------------------------
 -- The Settings button opens Settings in place of the tabs' panes, in a pane
 -- of its own whose strip holds Back. Back, a right-click on it, Escape, the
--- Settings button or a tab returns to the tab it was opened from. The Game
--- hotfixes page (UI/Hotfixes.lua, from the link at the bottom of Settings or
--- /nr hotfixes) shows in the same pane, in the Settings page's place, while
--- `hotfixesOpen`: there Back, a right-click and Escape return to Settings.
+-- Settings button or a tab returns to the tab it was opened from. The
+-- Forever Patch Notes page (UI/Hotfixes.lua, from the View Forever Patch
+-- Notes button at the bottom of Settings or /nr hotfixes) shows in the same
+-- pane, in the Settings page's place, while `hotfixesOpen`: there Back, a
+-- right-click and Escape return to Settings.
 
 -- A host across the whole body for `page` (and the pages after it, laid over it), with Back
 -- and its right-click hint in its strip: the Settings page's, and the run history's
--- (UI/RunHistory.lua, local checkouts only). Back calls `onBack`.
+-- (UI/RunHistory.lua). Back calls `onBack`.
 function UI.CreateBackedHost(onBack, page, ...)
     local host = CreateWholeBodyHost(UI.body, page, ...)
     host:SetStrip(true)
@@ -1471,15 +1491,15 @@ function UI:ToggleSettings()
     if self.settingsOpen then self:CloseSettings() else self:OpenSettings() end
 end
 
--- The Game hotfixes page, in the Settings page's place.
+-- The Forever Patch Notes page, in the Settings page's place.
 function UI:OpenHotfixes()
     self:OpenSettings()
     self.hotfixesOpen = true
     self:Refresh()
 end
 
--- Back on the Settings pane: from the Game hotfixes page to Settings, from
--- Settings to the tab it was opened from.
+-- Back on the Settings pane: from the Forever Patch Notes page to Settings,
+-- from Settings to the tab it was opened from.
 function UI:SettingsBack()
     if not self.hotfixesOpen then return self:CloseSettings() end
     self.hotfixesOpen = false
@@ -1597,8 +1617,8 @@ function UI:SetSkin(name)
     if name == Theme.name then return end
     local shown = self.frame:IsShown()
     local search = self.search:GetText()
-    -- A style picked on the Settings page (or /nr style on the Game hotfixes
-    -- page): the new window opens on it too.
+    -- A style picked on the Settings page (or /nr style on the Forever Patch
+    -- Notes page): the new window opens on it too.
     local settingsOpen, hotfixesOpen = self.settingsOpen, self.hotfixesOpen
     self:CloseSettings()
     self:ClearRecipeFilter()
@@ -1729,7 +1749,8 @@ end
 
 -- Selection ---------------------------------------------------------------
 
--- Labels, icon, row style and widths of the first two panes on tab `key`.
+-- Labels, icon and row style of the first two panes on tab `key`, and the
+-- first pane's width (the middle pane's is the same on every tab).
 -- `byFaction`: its list is shown one side at a time, with the switch. On
 -- Professions the filter sidebar is the first pane, under the profession
 -- bar; the profession list stays behind it, hidden, for the order and the
@@ -1754,7 +1775,6 @@ local function LayoutLists(key, byFaction)
         instanceWidth = math.max(instanceWidth, math.ceil(neededWidth))
     end
     UI.instances:SetWidth(instanceWidth)
-    UI.encounters:SetWidth(SECOND_WIDTHS[key] or Size.encounterList)
     UI.factionToggle:SetShown(byFaction)
 end
 
@@ -1870,8 +1890,8 @@ function UI:SelectInstance(instance, encounterID)
     local scarce = ns.Data:Scarce(instance.id)
     local overview = instance.professionOverview
     self.state.encounter = overview or instance.encounters[1] or scarce[1]
-    -- The run section (UI/RunPage.lua, local checkouts only) is picked by its ID too, for Back.
-    local runEntry = ns.RunPage and ns.RunPage.ListEntry(instance)
+    -- The run section (UI/RunPage.lua) is picked by its ID too, for Back.
+    local runEntry = ns.RunPage.ListEntry(instance)
     for _, encounters in ipairs({ instance.encounters, scarce, { overview }, { runEntry } }) do
         for _, encounter in ipairs(encounters) do
             if encounter.id == encounterID then self.state.encounter = encounter end
@@ -2029,8 +2049,8 @@ end
 
 -- Right-clicking anywhere on the content pane goes back while Back shows:
 -- its background, the strip, and the rows, pins and buttons on it alike (on
--- the Settings page it closes the page; on the Game hotfixes page it returns
--- to Settings). The Library tab's pane does the same while its own Back
+-- the Settings page it closes the page; on the Forever Patch Notes page it
+-- returns to Settings). The Library tab's pane does the same while its own Back
 -- shows. Watched for the whole screen, kept to clicks on frames in the
 -- pane. Map edit mode keeps its own right-clicks.
 local BACK_CLICKS = CreateFrame("Frame")
@@ -2039,7 +2059,7 @@ BACK_CLICKS:SetScript("OnEvent", function(_, _, button)
     if button ~= "RightButton" or ns.MapEdit.on then return end
     if not (UI.frame and UI.frame:IsShown()) then return end
     local focus = GetMouseFoci()[1]
-    if ns.RunPage and ns.RunPage.TakeBackClick(focus) then return end
+    if ns.RunPage.TakeBackClick(focus) then return end
     if UI.settingsOpen then
         -- The hotfixes page lies over the pane rather than in it, and its
         -- struck-through hotfixes take the mouse for their tooltips.
@@ -2074,9 +2094,10 @@ end
 
 -- A search result's go-to: sets the search aside and opens the page the
 -- item is on (its tab, list and encounter, scrolled into view), with the
--- item highlighted until something else is chosen. Without an encounter it
--- opens the instance's Overview; `fold` opens one boss's section of an
--- encounter whose bosses drop their own loot (the Ring of Law).
+-- item highlighted until something else is chosen. `itemID` may be a list
+-- of item IDs, all highlighted: the pieces a set box holds. Without an
+-- encounter it opens the instance's Overview; `fold` opens one boss's
+-- section of an encounter whose bosses drop their own loot (the Ring of Law).
 function UI:GoToSource(instance, encounter, itemID, fold)
     -- Nothing to open on a tab turned off in Settings.
     if not ns.Modules:IsOn(instance.category) then return end
@@ -2355,12 +2376,28 @@ local function LabelBossTabs(itemCount, abilities)
     UI.abilitiesTab:SetLabel(L["Abilities  ·  %d"]:format(abilities.count))
 end
 
+-- What a boss's Loot and Abilities pages both add to the header, each
+-- left out where the boss has none: the quests whose map markers are on
+-- the boss, its secret behind a spoiler, and after its name its notes and
+-- the Undermine Reals it gives. A set's page names the quest chain that
+-- upgrades or gives it in the quests' place (UI/TierSets.lua's
+-- UpgradeChainLink).
+local function ShowBossExtras(instance, encounter)
+    local upgradeChainLink = UI.TierSets.UpgradeChainLink(instance, encounter)
+    if upgradeChainLink then
+        UI.loot:SetRelatedLinks(nil, { upgradeChainLink })
+    else
+        UI.loot:SetRelatedQuests(UI.RelatedQuests(instance, encounter))
+    end
+    UI.loot:SetSpoiler(ns.Data:BossSpoiler(instance.id, encounter.id))
+    UI.loot:SetBossNotes(ns.Data:BossNotes(instance.id, encounter.id), ns.Data:BossReward(instance.id, encounter.id))
+end
+
 -- A dungeon boss's abilities page (the Abilities pill lit).
 local function ShowAbilitiesPage(instance, encounter, abilities, subtitle, bosses)
     -- Redrawn as the loot's names load: keep the scroll.
     UI.loot:ShowItems(encounter.name, subtitle, abilities, nil, nil, UI.loot.entries == abilities, nil, bosses)
-    UI.loot:SetRelatedQuests(UI.RelatedQuests(instance, encounter))
-    UI.loot:SetSpoiler(ns.Data:BossSpoiler(instance.id, encounter.id))
+    ShowBossExtras(instance, encounter)
     UI.status:SetText(CountText(abilities.count, L["1 ability"], L["%d abilities"]))
     LoadAbilities(abilities, function()
         if UI.state.bossTab == encounter and UI.loot.entries == abilities then UI.loot:Refresh() end
@@ -2403,9 +2440,7 @@ local function ShowLootPage(instance, encounter, highlight)
     UI.loot:ShowItems(encounter.name, subtitle, entries, encounter.allDrops, highlight, nil,
         reputation and reputation[1] and reputation or nil, bosses)
     UI.loot:ShowFilters(filtered)
-    -- Quests whose map markers are on this boss.
-    UI.loot:SetRelatedQuests(UI.RelatedQuests(instance, encounter))
-    UI.loot:SetSpoiler(ns.Data:BossSpoiler(instance.id, encounter.id))
+    ShowBossExtras(instance, encounter)
     UI.status:SetText(L["%d items"]:format(itemCount))
 end
 
@@ -2413,9 +2448,9 @@ end
 -- Searching covers every category, so it can show results over an empty tab.
 function UI:Refresh()
     local state = self.state
-    -- The run history (UI/RunHistory.lua, local checkouts only) lies over a Dungeons or Raids
-    -- tab while it is open; it is asked first, so it hides while the Settings page shows.
-    local isRunHistoryShown = ns.RunPage ~= nil and ns.RunPage.ShowHistory()
+    -- The run history (UI/RunHistory.lua) lies over a Dungeons or Raids tab while it is open; it
+    -- is asked first, so it hides while the Settings page shows.
+    local isRunHistoryShown = ns.RunPage.ShowHistory()
     if self:ShowSettingsPage() or isRunHistoryShown then return end
     RefreshStrip()
     local wholeBodyPane = not state.search and WHOLE_BODY[state.category]
@@ -2490,8 +2525,9 @@ function UI:Refresh()
     end
 end
 
--- Shows the "Add to shopping list" link when the open recipe makes an item,
--- naming how many are on the list already. Returns whether it shows.
+-- Shows the "Add to shopping list" link when the open recipe needs
+-- materials (it makes an item, or is an enchant), naming how many are on the
+-- list already. Returns whether it shows.
 function UI:UpdateAddButton()
     local state = self.state
     local encounter = state.encounter

@@ -12,6 +12,53 @@
 local FDJ = _G.ForeverDungeonJournal_NS
 if not FDJ then return end
 
+
+
+
+
+
+
+
+do
+    local ITEM, NAME = 12563, "Warlord Goretooth's Command"
+    local TEXT = {
+        enUS = "Starts from {item} in your bags",
+        deDE = "Beginnt mit {item} in deinen Taschen",
+        frFR = "Commence avec {item} dans vos sacs",
+        esES = "Empieza con {item} en tus bolsas",
+        itIT = "Inizia da {item} nelle tue borse",
+        ptBR = "Começa com {item} nas suas bolsas",
+        ruRU = "Начинается с {item} в сумках",
+        koKR = "가방에 있는 {item}에서 시작",
+        zhCN = "从背包中的{item}开始",
+        zhTW = "從背包中的{item}開始",
+    }
+    TEXT.esMX = TEXT.esES
+    local english = (TEXT.enUS:gsub("{item}", NAME))
+    local d = FDJ.QUEST_PREREQ_DETAILS and FDJ.QUEST_PREREQ_DETAILS[4903]
+    if type(d) == "table" then d.warning, d.warningTop = english, true end
+    local lbrs = FDJ.DB and FDJ.DB["Lower Blackrock Spire"]
+    for _, q in ipairs((lbrs and lbrs.quests) or {}) do
+        if type(q) == "table" and q.id == 4903 then q.warning = english end
+    end
+    local base = FDJ.LocalizeQuestField
+    if base then
+        FDJ.LocalizeQuestField = function(questID, field, fallback, ...)
+            if questID == 4903 and field == "warning" then
+                local lang = FDJ.GetLanguage and FDJ.GetLanguage() or "enUS"
+                local text = TEXT[lang] or TEXT.enUS
+                local name = NAME
+                if FDJ.ItemNameByID and FDJ.CanUseClientLocalizedText and FDJ.CanUseClientLocalizedText() then
+                    name = FDJ.ItemNameByID(ITEM, name)
+                end
+                local item = FDJ.InlineItemLink and FDJ.InlineItemLink(ITEM, name) or name
+                return (text:gsub("{item}", function() return item end))
+            end
+            return base(questID, field, fallback, ...)
+        end
+    end
+end
+
 local PAGE = FDJ.ONYXIA_PAGE
 if not (PAGE and FDJ.DB and FDJ.DB[PAGE]) then return end
 

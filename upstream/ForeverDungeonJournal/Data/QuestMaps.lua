@@ -180,6 +180,10 @@ FDJ.QUEST_START_MAPS = {
     [5382] = { mapID = 1422, x = 0.702, y = 0.738, label = "Eva Sarkhoff — Western Plaguelands", targetName = "Eva Sarkhoff" },
     [5384] = { mapID = 1422, x = 0.702, y = 0.738, label = "Eva Sarkhoff — Western Plaguelands", targetName = "Eva Sarkhoff" },
     [5466] = { mapID = 1422, x = 0.704, y = 0.740, label = "Magistrate Marduke — Western Plaguelands", targetName = "Magistrate Marduke" },
+
+
+    [5505] = { mapID = 1422, x = 0.426, y = 0.838, label = "Alchemist Arbington — Western Plaguelands", targetName = "Alchemist Arbington" },
+    [5511] = { mapID = 1420, x = 0.832, y = 0.692, label = "Apothecary Dithers — Tirisfal Glades", targetName = "Apothecary Dithers" },
     [5515] = { mapID = 1422, x = 0.702, y = 0.738, label = "Eva Sarkhoff — Western Plaguelands", targetName = "Eva Sarkhoff" },
     [5529] = { mapID = 1423, x = 0.737, y = 0.505, label = "Betina Bigglezink — Eastern Plaguelands", targetName = "Betina Bigglezink" },
     [5848] = { mapID = 1422, x = 0.656, y = 0.754, label = "Artist Renfray — Western Plaguelands", targetName = "Artist Renfray" },
@@ -248,7 +252,7 @@ FDJ.QUEST_START_MAPS = {
     [5463] = { mapID = 1423, x = 0.739, y = 0.490, label = "Leonid Barthalomew the Revered — Eastern Plaguelands", targetName = "Leonid Barthalomew the Revered" },
     [707] = { mapID = 1455, x = 0.746, y = 0.117, label = "Prospector Stormpike — Ironforge", targetName = "Prospector Stormpike" },
     [8415] = { mapID = 1453, x = 0.484, y = 0.502, label = "Lord Grayson Shadowbreaker — Stormwind", targetName = "Lord Grayson Shadowbreaker" },
-    [5281] = { mapID = 1423, x = 0.718, y = 0.544, label = "Caretaker Alen — Eastern Plaguelands", targetName = "Caretaker Alen" },
+    [5281] = { mapID = 1423, x = 0.698, y = 0.540, label = "Caretaker Alen — Eastern Plaguelands", targetName = "Caretaker Alen" },
     [5961] = { mapID = 1458, x = 0.580, y = 0.916, label = "Lady Sylvanas Windrunner — Undercity", targetName = "Lady Sylvanas Windrunner" },
     [722] = { mapID = 1418, x = 0.379, y = 0.106, label = "Hammertoe Grez — Uldaman excavation (outside the instance)", detail = "Hammertoe is in the outer excavation caves, before the instance portal" },
 
@@ -308,26 +312,26 @@ FDJ.TURNIN_SPOTS = {
 
 FDJ.MAP_QUEST_PINS = {
     ["Blackfathom Deeps"] = {
-        { floor = 1, x = 0.329, y = 0.412, spots = {
+        { floor = 1, x = 0.32966, y = 0.41208, spots = {
             { name = "Pitted Iron Chest", quests = {
                 { id = 971, name = "Knowledge in the Deeps", dungeon = "Blackfathom Deeps", acts = { "loot" }, item = 5359, itemName = "Lorgalis Manuscript", textKey = "MAP_OBJ_BFD_CHEST" },
             } },
         } },
-        { floor = 1, x = 0.208, y = 0.753, spots = {
+        { floor = 1, x = 0.20812, y = 0.75379, spots = {
             { name = "Argent Guard Thaelrid", quests = {
                 { id = 1198, name = "In Search of Thaelrid", dungeon = "Blackfathom Deeps", acts = { "end" } },
                 { id = 1200, name = "Blackfathom Villainy", dungeon = "Blackfathom Deeps", acts = { "start" } },
                 { id = 6561, name = "Blackfathom Villainy", dungeon = "Blackfathom Deeps", acts = { "start" } },
             } },
         } },
-        { floor = 2, x = 0.406, y = 0.804, spots = {
+        { floor = 2, x = 0.40632, y = 0.80445, spots = {
             { name = "Fathom Stone", quests = {
                 { id = 6921, name = "Amongst the Ruins", dungeon = "Blackfathom Deeps", acts = { "loot" }, item = 16762, itemName = "Fathom Core", textKey = "MAP_OBJ_BFD_FATHOM" },
             } },
         } },
     },
     ["Blackrock Depths"] = {
-        { floor = 1, x = 0.509, y = 0.844, spots = {
+        { floor = 1, x = 0.50956, y = 0.84451, spots = {
             { name = "Commander Gor'shak", quests = {
                 { id = 3982, name = "What Is Going On?", dungeon = "Blackrock Depths", acts = { "start", "end" } },
                 { id = 3981, name = "Commander Gor'shak", dungeon = "Blackrock Depths", main = 3982, acts = { "end" } },
@@ -339,7 +343,7 @@ FDJ.MAP_QUEST_PINS = {
                 { id = 4361, name = "The Bearer of Bad News", dungeon = "Blackrock Depths", main = 4362, acts = { "start" } },
             } },
         } },
-        { floor = 1, x = 0.532, y = 0.928, spots = {
+        { floor = 1, x = 0.53204, y = 0.92818, spots = {
             { name = "Marshal Windsor", quests = {
                 { id = 4322, name = "Jail Break!", dungeon = "Blackrock Depths", acts = { "start" } },
                 { id = 4241, name = "Marshal Windsor", dungeon = "Blackrock Depths", main = 4322, acts = { "end" } },
@@ -348,7 +352,7 @@ FDJ.MAP_QUEST_PINS = {
                 { id = 4282, name = "A Shred of Hope", dungeon = "Blackrock Depths", main = 4322, acts = { "start", "end" } },
             } },
         } },
-        { floor = 2, x = 0.551, y = 0.331, spots = {
+        { floor = 2, x = 0.55158, y = 0.33159, spots = {
             { name = "Spectral Chalice", quests = {
                 { id = 4083, name = "The Spectral Chalice", dungeon = "Blackrock Depths", acts = { "start", "end" } },
             } },
@@ -357,7 +361,7 @@ FDJ.MAP_QUEST_PINS = {
 
 
 
-        { floor = 2, x = 0.514, y = 0.614, spots = {
+        { floor = 2, x = 0.51467, y = 0.61407, spots = {
             { name = "Mistress Nagmara", quests = {
                 { id = 4201, name = "The Love Potion", dungeon = "Blackrock Depths", acts = { "start", "end" } },
             } },
@@ -365,7 +369,11 @@ FDJ.MAP_QUEST_PINS = {
                 { id = 7604, name = "A Binding Contract", dungeon = "Blackrock Depths", acts = { "end" } },
             } },
         } },
-        { floor = 2, x = 0.632, y = 0.732, spots = {
+
+
+
+
+        { floor = 2, x = 0.614698, y = 0.685493, spots = {
             { name = "Heart of the Mountain", quests = {
                 { id = 4123, name = "The Heart of the Mountain", dungeon = "Blackrock Depths", acts = { "loot" }, item = 11309, itemName = "The Heart of the Mountain" },
             } },
@@ -373,19 +381,35 @@ FDJ.MAP_QUEST_PINS = {
                 { id = 4083, name = "The Spectral Chalice", dungeon = "Blackrock Depths", acts = { "loot" }, item = 7910, itemName = "Star Ruby" },
             } },
         } },
-        { floor = 2, x = 0.615, y = 0.950, spots = {
+
+
+
+        { floor = 2, x = 0.538704, y = 0.972648, spots = {
             { name = "Monument of Franclorn Forgewright", quests = {
                 { id = 3802, name = "Dark Iron Legacy", dungeon = "Blackrock Depths", acts = { "end" } },
             } },
         } },
+
+
+
+
+
+        { floor = 2, x = 0.557562, y = 0.780567, spots = {
+            { quests = {
+                { id = 82062, name = "Ever After", dungeon = "Blackrock Depths", acts = { "start", "end" }, textKey = "MAP_OBJ_BRD_EVERAFTER" },
+            } },
+        } },
     },
     ["Dire Maul: North"] = {
-        { floor = 1, x = 0.217, y = 0.526, spots = {
+        { floor = 1, x = 0.21711, y = 0.52664, spots = {
             { name = "Ogre Tannin Basket", quests = {
                 { id = 5518, name = "The Gordok Ogre Suit", dungeon = "Dire Maul: North", acts = { "loot" }, item = 18240, itemName = "Ogre Tannin" },
             } },
         } },
-        { floor = 1, x = 0.321, y = 0.599, spots = {
+
+
+
+        { floor = 1, x = 0.286674, y = 0.545012, spots = {
             { name = "Knot Thimblejack", quests = {
                 { id = 5525, name = "Free Knot!", dungeon = "Dire Maul: North", acts = { "start", "end" } },
                 { id = 5518, name = "The Gordok Ogre Suit", dungeon = "Dire Maul: North", acts = { "start", "end" } },
@@ -393,26 +417,26 @@ FDJ.MAP_QUEST_PINS = {
         } },
     },
     ["Dire Maul: West"] = {
-        { floor = 1, x = 0.484, y = 0.538, spots = {
+        { floor = 1, x = 0.48481, y = 0.53827, spots = {
             { name = "Shen'dralar Ancient", quests = {
                 { id = 7461, name = "The Madness Within", dungeon = "Dire Maul: West", acts = { "start", "end" } },
             } },
         } },
-        { floor = 3, x = 0.747, y = 0.113, spots = {
+        { floor = 3, x = 0.74777, y = 0.11357, spots = {
             { name = "Lorekeeper Javon", quests = {
                 { id = 7506, name = "The Emerald Dream...", dungeon = "Dire Maul: North", acts = { "end" } },
                 { id = 7504, name = "Holy Bologna: What the Light Won't Tell You", dungeon = "Dire Maul: North", acts = { "end" } },
                 { id = 7505, name = "Frost Shock and You", dungeon = "Dire Maul: North", acts = { "end" } },
             } },
         } },
-        { floor = 3, x = 0.802, y = 0.114, spots = {
+        { floor = 3, x = 0.80214, y = 0.11476, spots = {
             { name = "Lorekeeper Mykos", quests = {
                 { id = 7503, name = "The Greatest Race of Hunters", dungeon = "Dire Maul: North", acts = { "end" } },
                 { id = 7501, name = "The Light and How To Swing It", dungeon = "Dire Maul: North", acts = { "end" } },
                 { id = 7502, name = "Harnessing Shadows", dungeon = "Dire Maul: North", acts = { "end" } },
             } },
         } },
-        { floor = 3, x = 0.737, y = 0.171, spots = {
+        { floor = 3, x = 0.73789, y = 0.17125, spots = {
             { name = "Lorekeeper Lydros", quests = {
                 { id = 7463, name = "Arcane Refreshment", dungeon = "Dire Maul: East", acts = { "start", "end" } },
                 { id = 7507, name = "Nostro's Compendium", dungeon = "Dire Maul: North", acts = { "end" } },
@@ -421,16 +445,28 @@ FDJ.MAP_QUEST_PINS = {
                 { id = 7485, name = "Libram of Protection", dungeon = "Dire Maul: North", acts = { "start", "end" } },
             } },
         } },
-        { floor = 3, x = 0.845, y = 0.230, spots = {
+        { floor = 3, x = 0.84543, y = 0.23087, spots = {
             { name = "Lorekeeper Kildrath", quests = {
                 { id = 7500, name = "The Arcanist's Cookbook", dungeon = "Dire Maul: North", acts = { "end" } },
                 { id = 7498, name = "Garona: A Study on Stealth and Treachery", dungeon = "Dire Maul: North", acts = { "end" } },
                 { id = 7499, name = "Codex of Defense", dungeon = "Dire Maul: North", acts = { "end" } },
             } },
         } },
-        { floor = 3, x = 0.573, y = 0.276, spots = {
+        { floor = 3, x = 0.57346, y = 0.27606, spots = {
             { name = "The Prince's Chest", quests = {
                 { id = 7703, name = "Unfinished Gordok Business", dungeon = "Dire Maul: West", acts = { "loot" }, item = 18336, itemName = "Gauntlet of Gordok Might" },
+            } },
+        } },
+
+
+
+
+
+
+
+        { floor = 3, x = 0.782100, y = 0.158300, spots = {
+            { name = "Falrin Treeshaper", quests = {
+                { id = 8948, name = "Anthion's Old Friend", dungeon = "Tier 0.5", acts = { "end" } },
             } },
         } },
     },
@@ -438,13 +474,13 @@ FDJ.MAP_QUEST_PINS = {
 
 
     ["Excavation Site: Wetlands"] = {
-        { floor = 1, x = 0.262, y = 0.668, spots = {
+        { floor = 1, x = 0.26214, y = 0.66848, spots = {
             { name = "Ardin Grassman", quests = {
                 { id = 95647, name = "Lost in the Thicket Things", dungeon = "Excavation Site: Wetlands", main = 95809, acts = { "end" } },
                 { id = 95809, name = "Heartwoven", dungeon = "Excavation Site: Wetlands", acts = { "start" } },
             } },
         } },
-        { floor = 1, x = 0.074, y = 0.497, spots = {
+        { floor = 1, x = 0.07486, y = 0.49721, spots = {
             { name = "Daewyn Songblade", quests = {
                 { id = 95772, name = "Songblade Search", dungeon = "Excavation Site: Wetlands", acts = { "end" } },
                 { id = 95795, name = "Fallen in the Fen", dungeon = "Excavation Site: Wetlands", acts = { "start" } },
@@ -457,7 +493,10 @@ FDJ.MAP_QUEST_PINS = {
 
 
 
-        { floor = 1, x = 0.452, y = 0.877, spots = {
+
+
+
+        { floor = 1, x = 0.384659, y = 0.635904, spots = {
             { name = "The Sparklematic 5200", quests = {
                 { id = 2951, name = "The Sparklematic 5200!", dungeon = "Gnomeregan", acts = { "start", "end" } },
                 { id = 2945, name = "Grime-Encrusted Ring", dungeon = "Gnomeregan", main = 2948, acts = { "end" } },
@@ -465,12 +504,12 @@ FDJ.MAP_QUEST_PINS = {
                 { id = 2949, name = "Return of the Ring", dungeon = "Gnomeregan", main = 2950, acts = { "start" } },
             } },
         } },
-        { floor = 2, x = 0.776, y = 0.797, spots = {
+        { floor = 2, x = 0.77676, y = 0.79794, spots = {
             { name = "Kernobee", quests = {
                 { id = 2904, name = "A Fine Mess", dungeon = "Gnomeregan", acts = { "start" } },
             } },
         } },
-        { floor = 4, x = 0.354, y = 0.177, spots = {
+        { floor = 4, x = 0.35405, y = 0.17743, spots = {
             { name = "Thermaplugg's Safe", quests = {
                 { id = 2841, name = "Rig Wars", dungeon = "Gnomeregan", acts = { "loot" }, item = 9153, itemName = "Rig Blueprints" },
             } },
@@ -481,7 +520,7 @@ FDJ.MAP_QUEST_PINS = {
 
 
     ["Hall of Thanes"] = {
-        { floor = 1, x = 0.427, y = 0.647, spots = {
+        { floor = 1, x = 0.42793, y = 0.64766, spots = {
             { name = "Ghostly Attendant", quests = {
                 { id = 96395, name = "An Ancient Grudge", dungeon = "Hall of Thanes", acts = { "start", "end" } },
             } },
@@ -493,7 +532,7 @@ FDJ.MAP_QUEST_PINS = {
 
 
 
-        { floor = 1, x = 0.571, y = 0.363, spots = {
+        { floor = 1, x = 0.57131, y = 0.36349, spots = {
             { name = "Maur Grimtotem", quests = {
                 { id = 5724, name = "Returning the Lost Satchel", dungeon = "Ragefire Chasm", acts = { "start" } },
                 { id = 5722, name = "Searching for the Lost Satchel", dungeon = "Ragefire Chasm", main = 5724, acts = { "end" } },
@@ -501,20 +540,20 @@ FDJ.MAP_QUEST_PINS = {
         } },
     },
     ["Razorfen Downs"] = {
-        { floor = 1, x = 0.775, y = 0.152, spots = {
+        { floor = 1, x = 0.77569, y = 0.15228, spots = {
             { name = "Belnistrasz", quests = {
                 { id = 3525, name = "Extinguishing the Idol", dungeon = "Razorfen Downs", acts = { "start", "end" } },
                 { id = 3523, name = "Scourge of the Downs", dungeon = "Razorfen Downs", main = 3525, acts = { "start", "end" } },
             } },
         } },
-        { floor = 1, x = 0.469, y = 0.223, spots = {
+        { floor = 1, x = 0.46948, y = 0.22337, spots = {
             { name = "Belnistrasz's Brazier", quests = {
                 { id = 3525, name = "Extinguishing the Idol", dungeon = "Razorfen Downs", acts = { "end" } },
             } },
         } },
     },
     ["Razorfen Kraul"] = {
-        { floor = 1, x = 0.364, y = 0.324, spots = {
+        { floor = 1, x = 0.36445, y = 0.32462, spots = {
             { name = "Willix the Importer", quests = {
                 { id = 1144, name = "Willix the Importer", dungeon = "Razorfen Kraul", acts = { "start", "end" } },
             } },
@@ -524,43 +563,43 @@ FDJ.MAP_QUEST_PINS = {
         } },
     },
     ["Ruins of Lordaeron"] = {
-        { floor = 1, x = 0.612, y = 0.272, spots = {
+        { floor = 1, x = 0.61236, y = 0.27241, spots = {
             { name = "Captain Truman", quests = {
                 { id = 95250, name = "Abominable Creatures", dungeon = "Ruins of Lordaeron", acts = { "start", "end" } },
             } },
         } },
     },
     ["Scarlet Monastery: Graveyard"] = {
-        { floor = 1, x = 0.719, y = 0.514, spots = {
+        { floor = 1, x = 0.71934, y = 0.51467, spots = {
             { name = "Vorrel Sengutz", quests = {
                 { id = 1051, name = "Vorrel's Revenge", dungeon = "Scarlet Monastery: Graveyard", acts = { "start" } },
             } },
         } },
     },
     ["Scarlet Monastery: Library"] = {
-        { floor = 1, x = 0.593, y = 0.122, spots = {
+        { floor = 1, x = 0.59364, y = 0.12283, spots = {
             { name = "Mythology of the Titans", quests = {
                 { id = 1050, name = "Mythology of the Titans", dungeon = "Scarlet Monastery: Library", acts = { "loot" }, item = 5536, itemName = "Mythology of the Titans" },
             } },
         } },
-        { floor = 1, x = 0.822, y = 0.140, spots = {
+        { floor = 1, x = 0.82202, y = 0.14023, spots = {
             { name = "Compendium of the Fallen", quests = {
                 { id = 1049, name = "Compendium of the Fallen", dungeon = "Scarlet Monastery: Library", acts = { "loot" }, item = 5535, itemName = "Compendium of the Fallen" },
             } },
         } },
-        { floor = 1, x = 0.454, y = 0.322, spots = {
+        { floor = 1, x = 0.45456, y = 0.32258, spots = {
             { name = "Beginnings of the Undead Threat", quests = {
                 { id = 1160, name = "Test of Lore", dungeon = "Scarlet Monastery: Library", main = 1394, acts = { "loot" }, item = 5861, itemName = "Beginnings of the Undead Threat" },
             } },
         } },
     },
     ["Shadowfang Keep"] = {
-        { floor = 1, x = 0.336, y = 0.550, spots = {
+        { floor = 1, x = 0.33606, y = 0.55091, spots = {
             { name = "Jordan's Hammer", quests = {
                 { id = 1654, name = "The Test of Righteousness", dungeon = "Shadowfang Keep", main = 1806, acts = { "loot" }, item = 6895, itemName = "Jordan's Smithing Hammer" },
             } },
         } },
-        { floor = 1, x = 0.558, y = 0.622, spots = {
+        { floor = 1, x = 0.55837, y = 0.62228, spots = {
             { name = "Deathstalker Vincent", quests = {
                 { id = 1098, name = "Deathstalkers in Shadowfang", dungeon = "Shadowfang Keep", acts = { "end" } },
             } },
@@ -568,7 +607,7 @@ FDJ.MAP_QUEST_PINS = {
 
 
 
-        { floor = 3, x = 0.451, y = 0.538, spots = {
+        { floor = 3, x = 0.45113, y = 0.53827, spots = {
             { name = "The Book of Ur", quests = {
                 { id = 1013, name = "The Book of Ur", dungeon = "Shadowfang Keep", acts = { "loot" }, item = 6283, itemName = "The Book of Ur" },
             } },
@@ -582,24 +621,37 @@ FDJ.MAP_QUEST_PINS = {
 
 
     ["Blackmaw Hold"] = {
-        { floor = 5, x = 0.431, y = 0.445, spots = {
+        { floor = 5, x = 0.43146, y = 0.44573, spots = {
             { name = "Totem of Ursol", quests = {
                 { id = 92066, name = "The Twin Bears", dungeon = "Blackmaw Hold", acts = { "loot" }, item = 249693, itemName = "Totem of Ursol" },
             } },
         } },
-        { floor = 6, x = 0.474, y = 0.513, spots = {
+        { floor = 6, x = 0.47454, y = 0.51375, spots = {
             { name = "Totem of Ursoc", quests = {
                 { id = 92066, name = "The Twin Bears", dungeon = "Blackmaw Hold", acts = { "loot" }, item = 249694, itemName = "Totem of Ursoc" },
             } },
         } },
+
+
+
+        { floor = 6, x = 0.567625, y = 0.728302, spots = {
+            { name = "Flesh-Eating Lasher", quests = {
+                { id = 92067, name = "Feeding Time!", dungeon = "Blackmaw Hold", acts = { "start", "end" } },
+            } },
+        } },
     },
     ["Stratholme: Living"] = {
-        { floor = 1, x = 0.310, y = 0.408, spots = {
+        { floor = 1, x = 0.31078, y = 0.40868, spots = {
             { name = "Malor's Strongbox", quests = {
                 { id = 5122, name = "The Medallion of Faith", dungeon = "Stratholme: Living", acts = { "loot" }, item = 12845, itemName = "Medallion of Faith" },
             } },
         } },
-        { floor = 1, x = 0.307, y = 0.818, spots = {
+
+
+
+
+
+        { floor = 1, x = 0.280922, y = 0.749337, spots = {
             { name = "Scarlet Archive", quests = {
                 { id = 5251, name = "The Archivist", dungeon = "Stratholme: Living", acts = { "use" } },
             } },
@@ -607,29 +659,37 @@ FDJ.MAP_QUEST_PINS = {
                 { id = 5848, name = "Of Love and Family", dungeon = "Stratholme: Living", acts = { "loot" }, item = 14679, itemName = "Of Love and Family" },
             } },
         } },
+
+
+
+        { floor = 1, x = 0.538704, y = 0.701122, spots = {
+            { name = "Grimm's Premium Tobacco", quests = {
+                { id = 5214, name = "The Great Fras Siabi", dungeon = "Stratholme: Living", acts = { "loot" }, item = 13172, itemName = "Grimm's Premium Tobacco" },
+            } },
+        } },
     },
     ["Stratholme: Undead"] = {
-        { floor = 1, x = 0.695, y = 0.146, spots = {
+        { floor = 1, x = 0.69589, y = 0.14642, spots = {
             { name = "Scourge Data", quests = {
                 { id = 5213, name = "The Active Agent", dungeon = "Stratholme: Undead", acts = { "loot" }, item = 13176, itemName = "Scourge Data" },
             } },
         } },
-        { floor = 1, x = 0.414, y = 0.258, spots = {
+        { floor = 1, x = 0.41433, y = 0.25825, spots = {
             { name = "Menethil's Gift", quests = {
                 { id = 5463, name = "Menethil's Gift", dungeon = "Stratholme: Undead", acts = { "end" } },
             } },
         } },
-        { floor = 1, x = 0.803, y = 0.463, spots = {
+        { floor = 1, x = 0.80363, y = 0.46326, spots = {
             { name = "Scourge Data", quests = {
                 { id = 5213, name = "The Active Agent", dungeon = "Stratholme: Undead", acts = { "loot" }, item = 13176, itemName = "Scourge Data" },
             } },
         } },
-        { floor = 1, x = 0.530, y = 0.520, spots = {
+        { floor = 1, x = 0.53051, y = 0.52022, spots = {
             { name = "Scourge Data", quests = {
                 { id = 5213, name = "The Active Agent", dungeon = "Stratholme: Undead", acts = { "loot" }, item = 13176, itemName = "Scourge Data" },
             } },
         } },
-        { floor = 1, x = 0.678, y = 0.729, spots = {
+        { floor = 1, x = 0.67874, y = 0.72993, spots = {
             { name = "Aurius", quests = {
                 { id = 5122, name = "The Medallion of Faith", dungeon = "Stratholme: Undead", main = 5125, acts = { "start", "end" } },
                 { id = 5125, name = "Aurius' Reckoning", dungeon = "Stratholme: Undead", acts = { "start", "end" } },
@@ -637,17 +697,17 @@ FDJ.MAP_QUEST_PINS = {
         } },
     },
     ["Sunken Temple"] = {
-        { floor = 1, x = 0.501, y = 0.358, spots = {
+        { floor = 1, x = 0.50186, y = 0.35823, spots = {
             { name = "Altar of Hakkar", quests = {
                 { id = 3446, name = "Into the Depths", dungeon = "Sunken Temple", acts = { "end" } },
             } },
         } },
-        { floor = 1, x = 0.501, y = 0.477, spots = {
+        { floor = 1, x = 0.50186, y = 0.47777, spots = {
             { name = "Idol of Hakkar", quests = {
                 { id = 3447, name = "Secret of the Circle", dungeon = "Sunken Temple", acts = { "end" } },
             } },
         } },
-        { floor = 1, x = 0.719, y = 0.803, spots = {
+        { floor = 1, x = 0.71934, y = 0.80363, spots = {
             { name = "Essence Font", quests = {
                 { id = 3373, name = "The Essence of Eranikus", dungeon = "Sunken Temple", acts = { "end" } },
             } },
@@ -657,16 +717,23 @@ FDJ.MAP_QUEST_PINS = {
 
 
 
-        { floor = 1, x = 0.253, y = 0.327, spots = {
+        { floor = 1, x = 0.25313, y = 0.32706, spots = {
             { name = "Tablet of Will", quests = {
                 { id = 1139, name = "The Lost Tablets of Will", dungeon = "Uldaman", acts = { "loot" }, item = 5824, itemName = "Tablet of Will" },
             } },
+        } },
+
+
+
+
+
+        { floor = 1, x = 0.261475, y = 0.294481, spots = {
             { name = "Shadowforge Cache", quests = {
                 { id = 2201, name = "Find the Gems", dungeon = "Uldaman", acts = { "loot" }, item = 7669, itemName = "Shattered Necklace Ruby" },
                 { id = 2339, name = "Find the Gems and Power Source", dungeon = "Uldaman", acts = { "loot" }, item = 7669, itemName = "Shattered Necklace Ruby" },
             } },
         } },
-        { floor = 1, x = 0.533, y = 0.638, spots = {
+        { floor = 1, x = 0.53311, y = 0.63879, spots = {
             { name = "Remains of a Paladin", quests = {
                 { id = 2200, name = "Back to Uldaman", dungeon = "Uldaman", acts = { "end" } },
                 { id = 2201, name = "Find the Gems", dungeon = "Uldaman", acts = { "start" } },
@@ -677,7 +744,7 @@ FDJ.MAP_QUEST_PINS = {
 
 
 
-        { floor = 1, x = 0.388, y = 0.739, spots = {
+        { floor = 1, x = 0.38803, y = 0.73985, spots = {
             { quests = {
                 { id = 2240, name = "The Hidden Chamber", dungeon = "Uldaman", acts = { "explore" } },
             } },
@@ -685,17 +752,33 @@ FDJ.MAP_QUEST_PINS = {
 
 
 
-        { floor = 1, x = 0.5665, y = 0.920, spots = {
+        { floor = 1, x = 0.566502, y = 0.92049, spots = {
             { name = "Baelog", quests = {
                 { id = 2398, name = "The Lost Dwarves", dungeon = "Uldaman", acts = { "end" } },
                 { id = 2240, name = "The Hidden Chamber", dungeon = "Uldaman", acts = { "start" } },
             } },
+        } },
+
+
+
+
+
+        { floor = 1, x = 0.482765, y = 0.603856, iconFile = "Interface\\Icons\\Trade_Engraving", npc = { title = {
+            enUS = "Master Enchanter", deDE = "Meisterverzauberin", frFR = "Maîtresse enchanteresse",
+            esES = "Maestra encantadora", itIT = "Maestra incantatrice", ptBR = "Mestra encantadora",
+            ruRU = "Мастер наложения чар", koKR = "마법부여 대가", zhCN = "附魔大师", zhTW = "附魔大師",
+        } } },
+
+
+
+
+        { floor = 1, x = 0.629323, y = 0.916555, spots = {
             { name = "Conspicuous Urn", quests = {
                 { id = 2201, name = "Find the Gems", dungeon = "Uldaman", acts = { "loot" }, item = 7671, itemName = "Shattered Necklace Topaz" },
                 { id = 2339, name = "Find the Gems and Power Source", dungeon = "Uldaman", acts = { "loot" }, item = 7671, itemName = "Shattered Necklace Topaz" },
             } },
         } },
-        { floor = 2, x = 0.501, y = 0.331, spots = {
+        { floor = 2, x = 0.50186, y = 0.33159, spots = {
             { name = "The Discs of Norgannon", quests = {
                 { id = 2278, name = "The Platinum Discs", dungeon = "Uldaman", acts = { "start", "end" } },
                 { id = 2279, name = "The Platinum Discs", dungeon = "Uldaman", acts = { "start" } },
@@ -704,4 +787,54 @@ FDJ.MAP_QUEST_PINS = {
         } },
     },
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+do
+    local pins = FDJ.MAP_QUEST_PINS
+    if type(pins) == "table" and pins["Shaper's Terrace"] == nil then
+        local function Kit(x, y, name)
+            return { floor = 1, x = x, y = y, itemIcon = 271770, iconFile = "Interface\\Icons\\INV_Misc_Map07", spots = {
+                { name = name, quests = {
+                    { id = 95925, name = "Mapping the Way Forward", dungeon = "Shaper's Terrace", acts = { "use" } },
+                } },
+            } }
+        end
+        pins["Shaper's Terrace"] = {
+            Kit(0.031, 0.413, "Western Gates"),
+            Kit(0.211, 0.463, "Unearthed Stone Watcher"),
+            Kit(0.5125, 0.2946, "Regrowth Vestibule"),
+            Kit(0.477, 0.506, "Achromatic Crystal"),
+            Kit(0.7303, 0.5905, "Pillar of Assimilation"),
+
+
+
+
+
+
+
+
+            { floor = 1, x = 0.466076, y = 0.512039, itemIcon = 271771, spots = {
+                { name = "Achromatic Crystal", quests = {
+                    { id = 95926, name = "The Dark Crystal", dungeon = "Shaper's Terrace", acts = { "loot" }, item = 271771, itemName = "Drained Crystal Fragment" },
+                } },
+            } },
+        }
+    end
+end
 

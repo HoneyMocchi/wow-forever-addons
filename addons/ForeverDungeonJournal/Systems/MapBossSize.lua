@@ -11,6 +11,79 @@ local LABEL = {
     zhCN = "首领图标", zhTW = "首領圖示",
 }
 
+
+
+
+
+
+
+
+
+
+local HIDE_TIP = {
+    enUS = "Right-click to hide button", deDE = "Rechtsklick, um die Schaltfläche auszublenden",
+    frFR = "Clic droit pour masquer le bouton", esES = "Clic derecho para ocultar el botón",
+    itIT = "Clic destro per nascondere il pulsante", ptBR = "Clique com o botão direito para ocultar o botão",
+    ruRU = "Правый клик — скрыть кнопку", koKR = "우클릭하여 버튼 숨기기",
+    zhCN = "右键点击隐藏按钮", zhTW = "右鍵點擊隱藏按鈕",
+}
+HIDE_TIP.esMX = HIDE_TIP.esES
+local OPTION_OF = { boss = "OPT_HIDE_MAP_BOSS_BUTTON", quests = "OPT_HIDE_MAP_QUESTS_BUTTON" }
+local DB_KEY = { boss = "mapHideBossButton", quests = "mapHideQuestsButton" }
+
+function FDJ.IsMapButtonHidden(which)
+    local key = DB_KEY[which]
+    return key ~= nil and ForeverDungeonJournalDB ~= nil and ForeverDungeonJournalDB[key] == true
+end
+
+local function RedrawMap()
+    local frame = _G.ForeverDungeonJournalFrame
+    local dungeon = FDJ.GetSelectedDungeon and FDJ.GetSelectedDungeon()
+    local data = dungeon and FDJ.DUNGEON_MAPS and FDJ.DUNGEON_MAPS[dungeon]
+    if data and frame and FDJ.RenderCustomDungeonMap then
+        pcall(FDJ.RenderCustomDungeonMap, data, frame.dungeonMapFloor)
+    end
+end
+
+function FDJ.SetMapButtonHidden(which, on)
+    local key = DB_KEY[which]
+    if not key then return end
+    ForeverDungeonJournalDB = ForeverDungeonJournalDB or {}
+    ForeverDungeonJournalDB[key] = on and true or nil
+    RedrawMap()
+end
+
+
+local function LabelHint(box, label, which, onLeftClick)
+    local h = box.fdjHint
+    if not h then
+        h = CreateFrame("Button", nil, box)
+        box.fdjHint = h
+        h:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        h:SetScript("OnEnter", function(self)
+            local lang = FDJ.GetLanguage and FDJ.GetLanguage() or "enUS"
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(HIDE_TIP[lang] or HIDE_TIP.enUS, 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        h:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        h:SetScript("OnClick", function(self, button)
+            if button == "RightButton" then
+                GameTooltip:Hide()
+                if FDJ.OpenSettingsAt then FDJ.OpenSettingsAt(OPTION_OF[self.fdjWhich]) end
+            elseif self.fdjLeft then
+                self.fdjLeft()
+            end
+        end)
+    end
+    h.fdjWhich, h.fdjLeft = which, onLeftClick
+    h:ClearAllPoints()
+    h:SetPoint("TOPLEFT", label, "TOPLEFT", 0, 2)
+    h:SetPoint("BOTTOMRIGHT", label, "BOTTOMRIGHT", 2, -2)
+    h:SetFrameLevel(box:GetFrameLevel() + 5)
+    h:Show()
+end
+
 function FDJ.MapBossScale()
     local v = ForeverDungeonJournalDB and tonumber(ForeverDungeonJournalDB.mapBossScale)
     if not v then return DEFAULT end
@@ -78,8 +151,15 @@ function FDJ.UpdateMapBossSizer(panel, holder, floorButtons)
     c:ClearAllPoints()
     c:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 8, 8)
     c:SetFrameLevel(holder:GetFrameLevel() + 30)
-    c:Show()
-    if FDJ.UpdateMapQuestToggle then pcall(FDJ.UpdateMapQuestToggle, panel, holder, c) end
+    LabelHint(c, c.label, "boss")
+    local bossHidden = FDJ.IsMapButtonHidden("boss")
+    c:SetShown(not bossHidden)
+    if FDJ.UpdateMapQuestToggle then pcall(FDJ.UpdateMapQuestToggle, panel, holder, (not bossHidden) and c or nil) end
+
+    if FDJ.SmallMapShown and FDJ.SmallMapShown() then
+        c:Hide()
+        if panel.fdjQuestToggle then panel.fdjQuestToggle:Hide() end
+    end
 end
 
 
@@ -156,8 +236,6 @@ function FDJ.UpdateMapQuestToggle(panel, holder, sizer)
         q.label = q:CreateFontString(nil, "OVERLAY", "ForeverDJ_GameFontHighlightSmall")
         q.label:SetPoint("LEFT", q.check, "RIGHT", 0, 1)
         q.label:SetJustifyH("LEFT")
-
-        q.check:SetHitRectInsets(0, -200, 0, 0)
         q.check:SetScript("OnClick", function(self)
             FDJ.SetMapQuestsHidden(self:GetChecked() and true or false)
         end)
@@ -167,15 +245,18 @@ function FDJ.UpdateMapQuestToggle(panel, holder, sizer)
     q.check:SetChecked(FDJ.MapQuestsHidden())
     local w = math.max(sizer and sizer:GetWidth() or 92, 4 + 22 + (q.label:GetStringWidth() or 60) + 10)
     q:SetWidth(w)
-    q.check:SetHitRectInsets(0, -(w - 30), 0, 0)
     if sizer and sizer.GetWidth and sizer:GetWidth() < w then sizer:SetWidth(w) end
     q:ClearAllPoints()
     if sizer then
         q:SetPoint("BOTTOMLEFT", sizer, "TOPLEFT", 0, 4)
     else
-        q:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 8, 58)
+
+        q:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 8, 8)
     end
     q:SetFrameLevel(holder:GetFrameLevel() + 30)
-    q:Show()
+
+
+    LabelHint(q, q.label, "quests", function() q.check:Click() end)
+    q:SetShown(not FDJ.IsMapButtonHidden("quests"))
 end
 

@@ -81,15 +81,13 @@ function TierSets.Of(token)
     return setsByClass[token]
 end
 
--- Where a piece comes from (one of ns.Wishlist:Sources): the boss likeliest
--- to drop it, else a quest or anything else NeedRoll lists it under, but not
--- the set list itself. Nil when NeedRoll knows of none.
+-- Where a piece comes from (ns.Wishlist:BestSource): the boss likeliest to
+-- drop it, else a quest of the player's side (a D2 piece's turn-in) or
+-- anything else NeedRoll lists it under, but not the set list itself. Nil
+-- when NeedRoll knows of none.
 local function PieceSource(itemID)
     local best = WL:BestSource(itemID)
     if best and best.kind ~= "Collection" then return best end
-    for _, source in ipairs(WL:Sources(itemID)) do
-        if source.kind ~= "Collection" then return source end
-    end
 end
 
 -- The places the set's pieces come from, each once, worked out on first ask.
@@ -202,7 +200,9 @@ end
 function TierSets.FoldNote(fold)
     local tiers = {}
     for _, encounter in ipairs(fold.members) do
+        -- A D2 set's tier goes on with its spec ("D2 · Feline"); the class's few D2 sets count as one "D2".
         local tier = TierSets.TierOf(encounter)
+        tier = tier and ns.Names.SplitParts(tier)[1]
         if tier and not tContains(tiers, tier) then table.insert(tiers, tier) end
     end
     if #tiers == 0 then return Theme:Plural(#fold.members, L["%d set"], L["%d sets"]) end
@@ -264,6 +264,59 @@ local function SetBonuses(set)
         if bonus then table.insert(bonuses, { count = count, text = bonus, color = line.leftColor }) end
     end
     return bonuses
+end
+
+-- Set lists' upgrade chain ----------------------------------------------------------
+
+-- The quest chain a set list's turn-ins (Data/SetQuests.lua) are steps of,
+-- for the player's side: its index in ns.Data.chains, found by the items the
+-- turn-ins ask for (ns.Data:ChainStepByWantedItems); nil for a list without
+-- such turn-ins. Only the Dungeon Sets have them, so only a list whose sets
+-- carry a class is asked.
+function TierSets.UpgradeChain(instance)
+    if not (instance and TierSets.ClassFolds(instance)) then return nil end
+    local side = ns.PlayerFaction()
+    for _, quest in ipairs(ns.Data:Quests(instance.id)) do
+        local chainIndex = (not quest.side or quest.side == side) and ns.Data:ChainStepByWantedItems(quest, side)
+        if chainIndex then return chainIndex end
+    end
+end
+
+-- Where set list turn-in `quest` (one of `instance`'s quests) is on its
+-- list's upgrade chain (TierSets.UpgradeChain): the chain's index and the
+-- step's; nil for any other quest. The step may be found on the other
+-- side's copy of the chain (the list shows the other side's turn-ins once
+-- its switch picks that side); the two copies run step for step alike, so
+-- its index holds on the player's side too. Nil as well while the chain has
+-- no page to open (Quests or Dungeons turned off): a click on the turn-in
+-- then opens its own quest page, and its hint says so.
+function TierSets.UpgradeStep(instance, quest)
+    local chainIndex = TierSets.UpgradeChain(instance)
+    if not (chainIndex and ns.UI.DungeonQuestlines.CanShowChain(chainIndex)) then return nil end
+    local _, stepIndex = ns.Data:ChainStepByWantedItems(quest)
+    if stepIndex then return chainIndex, stepIndex end
+end
+
+-- What a set's page says of its list's upgrade chain, by the set's tier
+-- (its note's first part): the chain upgrades a D1 set into a D2 set. The
+-- Dungeon Sets' Tier 0.5 chain is the only one, so the words name it.
+local UPGRADE_CHAIN_TEXTS = {
+    D1 = L["Upgraded by doing the Lord Valthalak quest chain"],
+    D2 = L["Acquired by the Lord Valthalak quest chain"],
+}
+
+-- The link set `encounter`'s page shows under its subtitle to the chain of
+-- quests that upgrades or gives it (the loot pane's SetRelatedLinks: text,
+-- hint, open): the chain's questline page opens on the Dungeons tab
+-- (DungeonQuestlines.ShowChain). Nil for any other page, and while there is
+-- no page to open (Quests or Dungeons turned off).
+function TierSets.UpgradeChainLink(instance, encounter)
+    if not (instance.category == "COLLECTION" and encounter.note) then return nil end
+    local text = UPGRADE_CHAIN_TEXTS[ns.Names.SplitParts(encounter.note)[1]]
+    local chainIndex = text and TierSets.UpgradeChain(instance)
+    if not (chainIndex and ns.UI.DungeonQuestlines.CanShowChain(chainIndex)) then return nil end
+    return { text = Theme:ColorCode(Theme.color.quest) .. text .. "|r", hint = L["Click to open this quest chain"],
+        open = function() ns.UI.DungeonQuestlines.ShowChain(chainIndex) end }
 end
 
 -- The page ----------------------------------------------------------------------

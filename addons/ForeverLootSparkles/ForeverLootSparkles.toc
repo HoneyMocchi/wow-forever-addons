@@ -1,15 +1,16 @@
 ## Interface: 16001
 ## Title: Forever Loot Sparkles
 ## Notes: Always shows the sparkle effect on lootable quest items. Switches the loot sparkle back on at login and whenever a graphics change resets it. Options under Options > AddOns.
-## Author: Ashtar Senior
+## Notes-frFR: Affiche toujours le scintillement sur les objets de quête à ramasser. Réactive le scintillement du butin à la connexion et chaque fois qu'un changement de réglages graphiques le réinitialise. Réglages dans Options > AddOns.
 ## Title-koKR: 전리품 반짝임
 ## Notes-koKR: 그래픽 설정을 바꾼 뒤에도 기본 전리품 반짝임을 유지합니다.
-## Version: v2.1.0
+## Author: Ashtar Senior
+## Version: v2.2.0
 ## IconTexture: Interface\AddOns\ForeverLootSparkles\Icon
 ## SavedVariables: ForeverLootSparklesDB
 ## X-License: GPL-3.0-or-later
 ## X-Curse-Project-ID: 1729017
 
-Locale.lua
+Locales.lua
 ForeverLootSparkles.lua
 CreatorTooltip.lua

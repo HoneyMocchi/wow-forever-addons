@@ -34,37 +34,41 @@ ns.Data:RegisterAbilities({
 -- hit / tick / heal = { min, max, samples } } }. Amounts are before the
 -- target's armor, resists and absorbs; crits are left out.
 ns.Data:RegisterObserved({
+    [261306] = { -- Faldrim Anvilmar
+        [13860] = { hit = { 66, 68, 2 } }, -- Mind Blast
+    },
     [261316] = { -- Magmatus
-        [11970] = { hit = { 96, 106, 10 } }, -- Fire Nova
-        [1293228] = { hit = { 86, 86, 1 }, tick = { 16, 16, 6 } }, -- Combust
+        [11970] = { hit = { 95, 106, 25 } }, -- Fire Nova
+        [1293228] = { hit = { 86, 88, 4 }, tick = { 16, 17, 24 } }, -- Combust
     },
     [261311] = { -- Plunder
-        [11130] = { hit = { 125, 129, 8 } }, -- Knock Away
-        [22911] = { hit = { 97, 97, 1 } }, -- Charge
+        [11130] = { hit = { 101, 129, 21 } }, -- Knock Away
+        [22911] = { hit = { 97, 98, 3 } }, -- Charge
     },
     [261319] = { -- Durgen Dirgehammer
-        [11977] = { tick = { 7, 7, 5 } }, -- Rend
-        [25710] = { hit = { 98, 99, 4 } }, -- Heroic Strike
+        [11977] = { tick = { 6, 7, 25 } }, -- Rend
+        [25710] = { hit = { 95, 115, 10 } }, -- Heroic Strike
     },
     [250483] = { -- Witherfang
-        [3358] = { tick = { 14, 14, 5 } }, -- Leech Poison
+        [3358] = { tick = { 14, 15, 17 }, heal = { 14, 14, 4 } }, -- Leech Poison
     },
     [250660] = { -- The Baron
-        [5568] = { hit = { 104, 110, 8 } }, -- Trample
-        [17307] = { hit = { 385, 385, 1 } }, -- Knockout
+        [5568] = { hit = { 104, 136, 24 } }, -- Trample
+        [17307] = { hit = { 385, 408, 3 } }, -- Knockout
     },
     [256035] = { -- Viktor The Vile
-        [3358] = { tick = { 15, 15, 8 }, heal = { 13, 14, 4 } }, -- Leech Poison
+        [3358] = { tick = { 15, 15, 21 }, heal = { 11, 15, 8 } }, -- Leech Poison
     },
     [250631] = { -- The Abandoned
-        [14907] = { hit = { 30, 32, 4 } }, -- Frost Nova
-        [1266011] = { hit = { 49, 49, 1 }, tick = { 34, 34, 4 }, heal = { 44, 44, 1 } }, -- Life Drain
+        [14907] = { hit = { 29, 32, 6 } }, -- Frost Nova
+        [1266011] = { hit = { 49, 49, 2 }, tick = { 34, 34, 8 }, heal = { 44, 49, 2 } }, -- Life Drain
     },
     [256097] = { -- Bjork
-        [14099] = { hit = { 149, 149, 3 } }, -- Mighty Blow
+        [14099] = { hit = { 130, 149, 7 } }, -- Mighty Blow
     },
     [250657] = { -- Rath'Mael
-        [13376] = { hit = { 25, 25, 37 } }, -- Fire Shield
+        [13376] = { hit = { 25, 25, 86 } }, -- Fire Shield
+        [18399] = { hit = { 206, 206, 1 } }, -- Flamestrike
     },
     [260322] = { -- Saltspine
         [1316382] = { hit = { 327, 327, 7 } }, -- Dust Storm

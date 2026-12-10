@@ -936,6 +936,28 @@ do
     end
 
 
+
+
+
+
+
+    function FDJ.TrackerUntracked(name)
+        local db = CharDB()
+        if type(db.trackerUntracked) ~= "table" then db.trackerUntracked = {} end
+        local list = db.trackerUntracked[name]
+        if type(list) ~= "table" then
+            list = {}
+            db.trackerUntracked[name] = list
+        end
+        return list
+    end
+    function FDJ.TrackerUntrackedOpen()
+        local db = CharDB()
+        if type(db.trackerUntrackedOpen) ~= "table" then db.trackerUntrackedOpen = {} end
+        return db.trackerUntrackedOpen
+    end
+
+
     local function WindowSlots()
         local db = CharDB()
         if type(db.trackerSlots) ~= "table" then db.trackerSlots = {} end
@@ -1108,7 +1130,62 @@ do
     local function ChainsOpen()
         local db = CharDB()
         if type(db.trackerChains) ~= "table" then db.trackerChains = {} end
-        return db.trackerChains
+
+
+
+
+
+
+
+
+
+
+        if type(db.trackerChainsAll) ~= "table" then db.trackerChainsAll = {} end
+        return db.trackerChains, db.trackerChainsAll
+    end
+    do
+        local strings = {
+            enUS = { "Next steps (%d)", "Hide the next steps" },
+            deDE = { "Nächste Schritte (%d)", "Nächste Schritte ausblenden" },
+            frFR = { "Étapes suivantes (%d)", "Masquer les étapes suivantes" },
+            esES = { "Siguientes pasos (%d)", "Ocultar los siguientes pasos" },
+            itIT = { "Passi successivi (%d)", "Nascondi i passi successivi" },
+            ptBR = { "Próximas etapas (%d)", "Ocultar as próximas etapas" },
+            ruRU = { "Следующие шаги (%d)", "Скрыть следующие шаги" },
+            koKR = { "다음 단계 (%d)", "다음 단계 숨기기" },
+            zhCN = { "后续步骤（%d）", "隐藏后续步骤" },
+            zhTW = { "後續步驟（%d）", "隱藏後續步驟" },
+        }
+        strings.esMX = strings.esES
+        for locale, list in pairs(strings) do
+            local t = FDJ.Locales and FDJ.Locales[locale]
+            if t then
+                if t.TRACK_STEPS_MORE == nil then t.TRACK_STEPS_MORE = list[1] end
+                if t.TRACK_STEPS_HIDE == nil then t.TRACK_STEPS_HIDE = list[2] end
+            end
+        end
+    end
+    do
+        local strings = {
+            enUS = { "Completed quests", "Remove this quest from the tracker", "Put this quest back in the tracker" },
+            deDE = { "Abgeschlossene Quests", "Diese Quest aus dem Tracker entfernen", "Diese Quest wieder im Tracker anzeigen" },
+            frFR = { "Quêtes terminées", "Retirer cette quête du suivi", "Remettre cette quête dans le suivi" },
+            esES = { "Misiones completadas", "Quitar esta misión del seguimiento", "Volver a mostrar esta misión en el seguimiento" },
+            itIT = { "Missioni completate", "Togli questa missione dal tracker", "Rimetti questa missione nel tracker" },
+            ptBR = { "Missões concluídas", "Remover esta missão do rastreador", "Colocar esta missão de volta no rastreador" },
+            ruRU = { "Выполненные задания", "Убрать это задание из списка отслеживания", "Вернуть это задание в список отслеживания" },
+            koKR = { "완료한 퀘스트", "이 퀘스트를 추적 목록에서 제거", "이 퀘스트를 다시 추적 목록에 표시" },
+            zhCN = { "已完成的任务", "将此任务从追踪中移除", "将此任务放回追踪中" },
+            zhTW = { "已完成的任務", "將此任務從追蹤中移除", "將此任務放回追蹤中" },
+        }
+        strings.esMX = strings.esES
+        local keys = { "TRACK_COMPLETED", "TRACK_X_HIDE", "TRACK_X_BACK" }
+        for locale, list in pairs(strings) do
+            local t = FDJ.Locales and FDJ.Locales[locale]
+            if t then
+                for i, key in ipairs(keys) do if t[key] == nil then t[key] = list[i] end end
+            end
+        end
     end
 
 
@@ -1367,6 +1444,11 @@ do
         if not name then return nil end
         local own = FDJ.QUEST_START_MAPS and FDJ.QUEST_START_MAPS[quest.id]
         if own and NpcOf(own) == name then return own end
+
+
+
+        local start = quest.startMap
+        if type(start) == "table" and start.mapID and NpcOf(start) == name then return start end
         local spot = NpcSpot(name)
         if spot then return spot end
         if DungeonTurnIn(quest) then return nil end
@@ -1524,7 +1606,20 @@ do
             if type(step) == "table" then
                 local id = step.id
                 local details = (id and FDJ.QUEST_PREREQ_DETAILS and FDJ.QUEST_PREREQ_DETAILS[id]) or {}
-                local entry = { step = step, index = index, details = details, name = combined and T("CHAIN_PICK_ONE") or Field(id, "name", step.name or ""), combined = combined ~= nil }
+
+
+
+
+                if type(step.details) == "table" then
+                    if not step.fdjDetails or step.fdjDetailsOf ~= details then
+                        local merged = {}
+                        for k, v in pairs(details) do merged[k] = v end
+                        for k, v in pairs(step.details) do merged[k] = v end
+                        step.fdjDetails, step.fdjDetailsOf = merged, details
+                    end
+                    details = step.fdjDetails
+                end
+                local entry = { step = step, index = index, details = details, name = combined and T((FDJ.CHAIN_CHOICE_GIVEN and type(chain[index]) == "table" and FDJ.CHAIN_CHOICE_GIVEN[chain[index].choice]) and "CHAIN_GIVEN_ONE" or "CHAIN_PICK_ONE") or Field(id, "name", step.name or ""), combined = combined ~= nil }
                 if combined then entry.arrowName = combined[1] end
                 entry.label = ((FDJ.ChainStepNumber and FDJ.ChainStepNumber(chain, index)) or index) .. ". "
                 if step.itemStep or type(id) ~= "number" then
@@ -1992,7 +2087,7 @@ do
 
     local function MakeChainLine(row)
         local line = CreateFrame("Button", nil, row)
-        line:RegisterForClicks("LeftButtonUp")
+        line:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         line:RegisterForDrag("LeftButton")
         line.text = line:CreateFontString(nil, "OVERLAY", "ForeverDJ_GameFontHighlightSmall")
         line.text:SetPoint("TOPLEFT", line, "TOPLEFT", STEP_TEXT_X, 0)
@@ -2048,10 +2143,17 @@ do
         mark:SetScript("OnLeave", function() GameTooltip:Hide() end)
         mark:SetScript("OnDragStart", MoveStart)
         mark:SetScript("OnDragStop", MoveStop)
-        line:SetScript("OnClick", function(self)
+        line:SetScript("OnClick", function(self, button)
             local entry = self.entry
             local info = self:GetParent().info
             if JustDragged() or not entry or not info then return end
+
+
+
+            if button == "RightButton" then
+                if type(entry.step.id) == "number" and FDJ.ShowQuestRowMenu then FDJ.ShowQuestRowMenu(self, entry.step.id, entry.name) end
+                return
+            end
             if entry.step.id and FDJ.TryLinkQuest and FDJ.TryLinkQuest(entry.step.id, entry.name, nil) then return end
             local f = WindowOf(self)
             OpenChainStep(f and f.dungeon, info.quest.id, entry.step.id)
@@ -2141,7 +2243,7 @@ do
 
     local function MakeRow(parent)
         local row = CreateFrame("Button", nil, parent)
-        row:RegisterForClicks("LeftButtonUp")
+        row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         row:RegisterForDrag("LeftButton")
 
 
@@ -2370,6 +2472,13 @@ do
                 if not (info and info.quest and info.quest.id and name) then return end
 
 
+                if not RouteOn(name) then
+                    FDJ.TrackerUntracked(name)[info.quest.id] = (not self:GetChecked()) or nil
+                    if FDJ.RefreshQuestTracker then FDJ.RefreshQuestTracker() end
+                    return
+                end
+
+
                 local value = nil
                 if not self:GetChecked() then value = true elseif info.quest.routeOptIn then value = false end
                 RouteSkips(name)[info.quest.id] = value
@@ -2380,12 +2489,58 @@ do
                 if FDJ.RefreshQuestTracker then FDJ.RefreshQuestTracker() end
             end)
             box:SetScript("OnEnter", function(self)
+                local window = self:GetParent() and self:GetParent():GetParent()
+                local routedHere = window and window.dungeon and RouteOn(window.dungeon)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(T(self:GetChecked() and "ROUTE_BOX_ON" or "ROUTE_BOX_OFF"), 1, 1, 1, 1, true)
+                if routedHere then
+                    GameTooltip:SetText(T(self:GetChecked() and "ROUTE_BOX_ON" or "ROUTE_BOX_OFF"), 1, 1, 1, 1, true)
+                else
+                    GameTooltip:SetText(T(self:GetChecked() and "TRACK_BOX_ON" or "TRACK_BOX_OFF"), 1, 1, 1, 1, true)
+                end
                 GameTooltip:Show()
             end)
             box:SetScript("OnLeave", function() GameTooltip:Hide() end)
             box:Hide()
+        end
+
+
+
+
+
+
+        do
+            local hb = CreateFrame("Button", nil, row)
+            row.hideBtn = hb
+            hb:SetSize(14, 14)
+            hb:SetPoint("TOPRIGHT", row, "TOPRIGHT", 1, 0)
+            hb:RegisterForClicks("LeftButtonUp")
+            hb:RegisterForDrag("LeftButton")
+            hb.tex = hb:CreateTexture(nil, "ARTWORK")
+            hb.tex:SetAllPoints()
+            hb.lit = hb:CreateTexture(nil, "HIGHLIGHT")
+            hb.lit:SetAllPoints()
+            hb.lit:SetBlendMode("ADD")
+            hb:SetScript("OnClick", function(self)
+                if JustDragged() then return end
+                local owner = self:GetParent()
+                local info, window = owner.info, owner:GetParent()
+                local name = window and window.dungeon
+                if not (info and info.quest and info.quest.id and name) then return end
+                local list = FDJ.TrackerUntracked(name)
+                list[info.quest.id] = (not list[info.quest.id]) or nil
+                GameTooltip:Hide()
+                if FDJ.RefreshQuestTracker then FDJ.RefreshQuestTracker() end
+            end)
+            hb:SetScript("OnDragStart", MoveStart)
+            hb:SetScript("OnDragStop", MoveStop)
+            hb:SetScript("OnEnter", function(self)
+                local info = self:GetParent().info
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetText(T((info and info.untracked) and "TRACK_X_BACK" or "TRACK_X_HIDE"), 1, 1, 1, 1, true)
+                GameTooltip:Show()
+            end)
+            hb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            hb:Hide()
         end
 
 
@@ -2449,7 +2604,7 @@ do
 
         local step = CreateFrame("Button", nil, row)
         row.step = step
-        step:RegisterForClicks("LeftButtonUp")
+        step:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         step:RegisterForDrag("LeftButton")
         step.text = step:CreateFontString(nil, "OVERLAY", "ForeverDJ_GameFontHighlightSmall")
         step.text:SetPoint("TOPLEFT", step, "TOPLEFT", 0, 0)
@@ -2457,9 +2612,13 @@ do
         step.text:SetWordWrap(true)
         if step.text.SetSpacing then step.text:SetSpacing(2) end
         Highlight(step, -3, 2, 3, -2):SetColorTexture(1, 0.82, 0.25, 0.14)
-        step:SetScript("OnClick", function(self)
+        step:SetScript("OnClick", function(self, button)
             local info = self:GetParent().info
             if JustDragged() or not info or not info.step then return end
+            if button == "RightButton" then
+                if FDJ.ShowQuestRowMenu then FDJ.ShowQuestRowMenu(self, info.step.id, info.stepName) end
+                return
+            end
             if FDJ.TryLinkQuest and FDJ.TryLinkQuest(info.step.id, info.stepName, nil) then return end
             local f = WindowOf(self)
             OpenChainStep(f and f.dungeon, info.quest.id, info.step.id)
@@ -2470,9 +2629,19 @@ do
         step:SetScript("OnLeave", function() GameTooltip:Hide() end)
         step:Hide()
 
-        row:SetScript("OnClick", function(self)
+        row:SetScript("OnClick", function(self, button)
             if JustDragged() or not self.info then return end
             local quest = self.info.quest
+
+
+
+
+
+
+            if button == "RightButton" then
+                if FDJ.ShowQuestRowMenu then FDJ.ShowQuestRowMenu(self, quest.id, self.info.name) end
+                return
+            end
             if FDJ.TryLinkQuest and FDJ.TryLinkQuest(quest.id, self.info.name, quest.level) then return end
             local f = WindowOf(self)
             OpenInJournal(f and f.dungeon, quest.id)
@@ -2715,11 +2884,67 @@ do
         local textX = (extra == 0 and TEXT_X) or DOOR_TEXT_X + (extra - 1) * ICON_STEP
         local routed = RouteOn(name)
         local routeSkip = routed and RouteSkips(name) or nil
-        local textW = rowWidth - textX - (routed and 18 or 0)
+
+
+
+
+
+
+        local doneAll = 0
+        for i = 1, #quests do
+            local state = infos[i].state
+            if state == "done" or state == "ready" then doneAll = doneAll + 1 end
+        end
+        local hiddenSet = (not routed) and FDJ.TrackerUntracked(name) or {}
+
+
+
+
+
+
+
+        local shownOrder, hiddenOrder, doneOrder = {}, {}, {}
+        for _, i in ipairs(order) do
+            local info = infos[i]
+            if info.state ~= "done" or not routed then
+                if info.quest and info.quest.id ~= nil and hiddenSet[info.quest.id] then
+                    info.untracked = true
+                    if info.state == "done" then doneOrder[#doneOrder + 1] = i else hiddenOrder[#hiddenOrder + 1] = i end
+                else
+                    info.untracked = nil
+                    shownOrder[#shownOrder + 1] = i
+                end
+            end
+        end
+        local untrackedOpen = FDJ.TrackerUntrackedOpen()[name] == true
+        local doneOpen = FDJ.TrackerUntrackedOpen()[name .. "|done"] == true
+        local hiddenFrom = #shownOrder + 1
+        local doneFrom = hiddenFrom + (untrackedOpen and #hiddenOrder or 0)
+        order = shownOrder
+        if untrackedOpen then
+            for _, i in ipairs(hiddenOrder) do order[#order + 1] = i end
+        end
+        if doneOpen then
+            for _, i in ipairs(doneOrder) do order[#order + 1] = i end
+        end
+        local barPlaced, doneBarPlaced = false, false
+        local textW = rowWidth - textX - 18
         local y = ROWS_TOP
         local done = 0
         for n, i in ipairs(order) do
             local info = infos[i]
+            if n == hiddenFrom and #hiddenOrder > 0 and not barPlaced then
+                y = FDJ.TrackerUntrackedBar(f, y, #hiddenOrder, untrackedOpen, collapsed)
+                barPlaced = true
+            end
+            if n == doneFrom and #doneOrder > 0 and doneOpen and not doneBarPlaced then
+                if not barPlaced then
+                    y = FDJ.TrackerUntrackedBar(f, y, #hiddenOrder, untrackedOpen, collapsed)
+                    barPlaced = true
+                end
+                y = FDJ.TrackerUntrackedBar(f, y, #doneOrder, doneOpen, collapsed, true)
+                doneBarPlaced = true
+            end
 
             if info.state == "done" or info.state == "ready" then done = done + 1 end
             local row = f.rows[n]
@@ -2786,8 +3011,30 @@ do
             if row.routeBox then
                 local boxed = routed and info.state ~= "done" and info.quest and info.quest.id ~= nil
                 row.routeBox:SetShown(boxed and true or false)
-                if boxed then row.routeBox:SetChecked(not routeSkip[info.quest.id] and not OptedOut(info.quest, routeSkip)) end
+                if boxed then
+                    row.routeBox:SetChecked(not routeSkip[info.quest.id] and not OptedOut(info.quest, routeSkip))
+                end
             end
+            if row.hideBtn then
+                local hb = row.hideBtn
+                local shown = (not routed) and info.quest ~= nil and info.quest.id ~= nil
+                hb:SetShown(shown and true or false)
+                if shown and info.untracked then
+                    hb.tex:SetTexture("Interface\\Buttons\\UI-PlusButton-Up")
+                    hb.tex:SetDesaturated(false)
+                    hb.tex:SetVertexColor(1, 1, 1)
+                    hb.lit:SetTexture("Interface\\Buttons\\UI-PlusButton-Hilight")
+                    hb.lit:SetVertexColor(1, 1, 1)
+                elseif shown then
+                    hb.tex:SetTexture("Interface\\RaidFrame\\ReadyCheck-NotReady")
+                    hb.tex:SetDesaturated(true)
+                    hb.tex:SetVertexColor(1, 0.82, 0)
+                    hb.lit:SetTexture("Interface\\RaidFrame\\ReadyCheck-NotReady")
+                    hb.lit:SetDesaturated(true)
+                    hb.lit:SetVertexColor(1, 0.82, 0)
+                end
+            end
+            row:SetAlpha(info.untracked and 0.6 or 1)
             row.title:ClearAllPoints()
             row.title:SetPoint("TOPLEFT", row, "TOPLEFT", textX, 0)
             row.title:SetWidth(textW)
@@ -2809,18 +3056,87 @@ do
 
 
                 row.step:Hide()
-                for _, entry in ipairs(ChainSteps(info)) do
-                    lines = lines + 1
-                    local line = row.chainLines[lines]
-                    if not line then
-                        line = MakeChainLine(row)
-                        row.chainLines[lines] = line
+
+
+
+
+
+
+
+
+                local entries = ChainSteps(info)
+                local _, allOpen = ChainsOpen()
+                local foldable = f.dungeon ~= nil and (f.dungeon == FDJ.TIER05_PAGE or f.dungeon == "Onyxia Attunement")
+                local whole = (not foldable) or allOpen[info.quest.id] == true
+                local first, last
+                for k, entry in ipairs(entries) do
+                    if entry.state == "log" or entry.state == "ready" or entry.state == "next" then
+                        first = first or k
+                        last = k
                     end
-                    line:ClearAllPoints()
-                    line:SetPoint("TOPLEFT", row, "TOPLEFT", textX, -(height + 3))
-                    height = height + 3 + SetChainLine(line, entry, textW)
+                end
+                local after = last and (#entries - last) or 0
+                local more = row.chainMore
+                local withMore = foldable and after > 0
+                if withMore and not more then
+
+
+
+
+
+                    more = CreateFrame("Button", nil, row)
+                    row.chainMore = more
+                    more:RegisterForClicks("LeftButtonUp")
+                    more:RegisterForDrag("LeftButton")
+                    more:SetHeight(16)
+                    more.icon = more:CreateTexture(nil, "OVERLAY")
+                    more.icon:SetSize(12, 12)
+                    more.icon:SetPoint("LEFT", more, "LEFT", 1, 0)
+                    more.text = more:CreateFontString(nil, "OVERLAY", "ForeverDJ_GameFontNormalSmall")
+                    more.text:SetPoint("LEFT", more.icon, "RIGHT", 5, 0)
+                    more.text:SetJustifyH("LEFT")
+                    more:SetHighlightTexture("Interface\\Buttons\\WHITE8X8", "ADD")
+                    local hl = more:GetHighlightTexture()
+                    if hl then hl:SetVertexColor(1, 1, 1, 0.06) end
+                    more:SetScript("OnClick", function(self)
+                        if JustDragged() then return end
+                        local id = self.fdjQuestID
+                        if not id then return end
+                        local _, open = ChainsOpen()
+                        open[id] = (not open[id]) or nil
+                        if Refresh then Refresh() end
+                    end)
+                    more:SetScript("OnDragStart", MoveStart)
+                    more:SetScript("OnDragStop", MoveStop)
+                end
+                if more and not withMore then more:Hide() end
+                for k, entry in ipairs(entries) do
+                    if whole or (first and k >= first and k <= last
+                        and (entry.state == "log" or entry.state == "ready" or entry.state == "next")) then
+                        lines = lines + 1
+                        local line = row.chainLines[lines]
+                        if not line then
+                            line = MakeChainLine(row)
+                            row.chainLines[lines] = line
+                        end
+                        line:ClearAllPoints()
+                        line:SetPoint("TOPLEFT", row, "TOPLEFT", textX, -(height + 3))
+                        height = height + 3 + SetChainLine(line, entry, textW)
+                    end
+                    if withMore and k == last then
+                        more.fdjQuestID = info.quest.id
+                        more.icon:SetTexture(whole and "Interface\\Buttons\\UI-MinusButton-Up" or "Interface\\Buttons\\UI-PlusButton-Up")
+                        more.text:SetText(whole and T("TRACK_STEPS_HIDE") or T("TRACK_STEPS_MORE", after))
+                        more.text:SetTextColor(0.55, 0.55, 0.55)
+                        more:ClearAllPoints()
+                        more:SetPoint("TOPLEFT", row, "TOPLEFT", textX - 2, -(height + 3))
+                        more:SetWidth(textW + 2)
+                        more:Show()
+                        height = height + 3 + 16
+                    end
                 end
             elseif info.stepText then
+                if row.chainMore then row.chainMore:Hide() end
                 local step = row.step
                 step.text:SetWidth(textW)
                 step.text:SetText(info.stepText)
@@ -2851,6 +3167,7 @@ do
                 end
             else
                 row.step:Hide()
+                if row.chainMore then row.chainMore:Hide() end
             end
             for k = lines + 1, #row.chainLines do
                 row.chainLines[k].entry = nil
@@ -2862,7 +3179,14 @@ do
             row:SetShown(not collapsed)
             y = y + height + ROW_GAP
         end
-        for i = #quests + 1, #f.rows do
+        if not barPlaced then
+            y = FDJ.TrackerUntrackedBar(f, y, #hiddenOrder, untrackedOpen, collapsed)
+        end
+        if not doneBarPlaced then
+            y = FDJ.TrackerUntrackedBar(f, y, #doneOrder, doneOpen, collapsed, true)
+        end
+        done = doneAll
+        for i = #order + 1, #f.rows do
             f.rows[i].info = nil
             f.rows[i]:Hide()
         end
@@ -2886,8 +3210,93 @@ do
 
 
 
+    function FDJ.TrackerUntrackedBar(f, y, count, open, collapsed, done)
 
 
+
+
+
+        local bar
+        if done then bar = f.completedBar else bar = f.untrackedBar end
+        if count == 0 or collapsed then
+            if bar then bar:Hide() end
+            return y
+        end
+        if not bar then
+            bar = CreateFrame("Button", nil, f)
+            bar.fdjDone = done and true or nil
+            if done then f.completedBar = bar else f.untrackedBar = bar end
+            bar:SetHeight(16)
+            bar:RegisterForClicks("LeftButtonUp")
+            bar:RegisterForDrag("LeftButton")
+            bar:SetScript("OnDragStart", MoveStart)
+            bar:SetScript("OnDragStop", MoveStop)
+            bar.sign = bar:CreateTexture(nil, "ARTWORK")
+            bar.sign:SetSize(14, 14)
+            bar.sign:SetPoint("LEFT", bar, "LEFT", 1, 0)
+            bar.text = bar:CreateFontString(nil, "OVERLAY", "ForeverDJ_GameFontDisableSmall")
+            bar.text:SetPoint("LEFT", bar.sign, "RIGHT", 4, 0)
+            bar.text:SetJustifyH("LEFT")
+            local lit = bar:CreateTexture(nil, "HIGHLIGHT")
+            lit:SetTexture("Interface\\Buttons\\UI-PlusButton-Hilight")
+            lit:SetBlendMode("ADD")
+            lit:SetAllPoints(bar.sign)
+            bar:SetScript("OnClick", function(self)
+                if JustDragged() then return end
+                local name = self:GetParent() and self:GetParent().dungeon
+                if not name then return end
+                local list = FDJ.TrackerUntrackedOpen()
+                if self.fdjDone then name = name .. "|done" end
+                list[name] = (not list[name]) or nil
+                if FDJ.RefreshQuestTracker then FDJ.RefreshQuestTracker() end
+            end)
+        end
+        bar.sign:SetTexture(open and "Interface\\Buttons\\UI-MinusButton-Up" or "Interface\\Buttons\\UI-PlusButton-Up")
+        bar.text:SetText(T(done and "TRACK_COMPLETED" or "TRACK_UNTRACKED"))
+        bar:ClearAllPoints()
+        bar:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE, -y)
+        bar:SetWidth(WIDTH - SIDE * 2)
+        bar:Show()
+        return y + 16 + ROW_GAP
+    end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    FDJ.ChainHoldTurnIn = function(steps, i)
+        local ready = steps[i]
+        local who = ready and ready.details and ready.details.turnin
+        if type(who) ~= "string" or who == "" then return nil end
+        local function YardsTo(spot)
+            if not (FDJ.YardsToSpot and type(spot) == "table") then return nil end
+            local ok, yards = pcall(FDJ.YardsToSpot, spot)
+            return ok and tonumber(yards) or nil
+        end
+        local near = YardsTo(ready.turnin)
+        if near and near <= 400 then return nil end
+        local best, bestYards
+        for k = i + 1, #steps do
+            local e = steps[k]
+            if e.state == "log" and e.goTo and e.details and e.details.turnin == who then
+                local yards = YardsTo(e.turnin)
+                if not best or (yards and (not bestYards or yards < bestYards)) then best, bestYards = e, yards end
+            end
+        end
+        return best
+    end
     local followed = {}
     local function ArrowChains()
         local db = CharDB()
@@ -2919,11 +3328,13 @@ do
                         spot, title, turnIn, goTo = info.turnin, info.name, not info.goTo, info.goTo
                     elseif info.state == "todo" then
                         local pending = false
-                        for _, entry in ipairs(ChainSteps(info)) do
+                        local steps = ChainSteps(info)
+                        for i, entry in ipairs(steps) do
                             if entry.state == "next" then
                                 pending, spot, title, goTo = true, entry.start, (entry.arrowName or entry.name), entry.goTo
                                 break
                             elseif entry.state == "log" or entry.state == "ready" then
+                                if entry.state == "ready" then entry = FDJ.ChainHoldTurnIn(steps, i) or entry end
                                 pending, spot, title, turnIn, goTo = true, entry.turnin, (entry.arrowName or entry.name), not entry.goTo, entry.goTo
                                 break
                             end
@@ -3100,6 +3511,9 @@ do
         local on = not IsTracked(name)
         if on then
             list[#list + 1] = name
+
+
+            if FDJ.ResetWaypointDone then FDJ.ResetWaypointDone(name) end
 
 
             if FDJ.DB[name].questChainPage then

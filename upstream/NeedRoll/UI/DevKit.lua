@@ -3,9 +3,10 @@
 -- ns.DevKit: a movable window (and a plain one in the game's own style for
 -- /nr devedit and /nr linedump), a scroll area over a modern or native pane
 -- background with a switch between them, text recolored with the switch,
--- clickable cells in a grid, and (local checkouts only) a list window and a card that fades
--- in at the upper middle of the screen in the style of NeedRoll's window. The rest
--- keep the modern skin's look (C, F) whichever style the player picked.
+-- clickable cells in a grid, (local checkouts only) a list window, and a card that fades in
+-- under the zone's name in the style of NeedRoll's window, which the run tracker's cards ship
+-- with (UI/RunTracker.lua). The rest keep the modern skin's look (C, F) whichever style the
+-- player picked.
 local _, ns = ...
 local Theme = ns.Theme
 
@@ -100,14 +101,16 @@ local function Hint(f, text)
     return hint
 end
 
--- A scroll area filling `f` below `top` px; returns its content frame and
--- the scroll frame, with the mouse wheel scrolling `step` px a notch.
-local function ScrollArea(f, top, step)
+-- A scroll area filling `f` below `top` px, `inset` px in from its sides and
+-- bottom (PAD unless given); returns its content frame and the scroll frame,
+-- with the mouse wheel scrolling `step` px a notch.
+local function ScrollArea(f, top, step, inset)
+    inset = inset or PAD
     local scroll = CreateFrame("ScrollFrame", nil, f)
-    scroll:SetPoint("TOPLEFT", PAD, -top)
-    scroll:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+    scroll:SetPoint("TOPLEFT", inset, -top)
+    scroll:SetPoint("BOTTOMRIGHT", -inset, inset)
     local content = CreateFrame("Frame", nil, scroll)
-    content:SetWidth(f:GetWidth() - PAD * 2)
+    content:SetWidth(f:GetWidth() - inset * 2)
     scroll:SetScrollChild(content)
     -- Glides like NeedRoll's own lists; here the offset is in pixels.
     scroll.offset = 0
@@ -364,57 +367,61 @@ end
 
 ns.DevKit.ListWindow = ListWindow
 ns.DevKit.LIST_ROW_H = LIST_ROW_H
+--@end-debug@]==]
 
--- A card at the upper middle of the screen in the style picked for NeedRoll's window (local
--- checkouts only): the level-up window (UI/LevelUp.lua) and the run tracker's cards
--- (UI/RunTracker.lua). The game's own window frame in Native, a rounded (square in ElvUI's)
--- panel as NeedRoll's dialogs draw in the flat styles (StyledCard); or nothing behind what it
--- shows, straight on the game world (PlainCard, the kill card). It fades in; with `showSeconds`
--- it fades out that long after it has fully faded in, the mouse over it holding it. A right-click
--- on it closes it. A frame keeps the colors and fonts it was made with, so each style gets a card
--- of its own (CardsBySkin).
+-- A card centred under the zone's name in the style picked for NeedRoll's window: the run
+-- tracker's cards (UI/RunTracker.lua) and, in local checkouts, the level-up window
+-- (UI/LevelUp.lua). The game's own window frame in Native, a rounded (square in ElvUI's)
+-- panel as NeedRoll's dialogs draw in the flat styles (StyledCard); or no frame at all (PlainCard:
+-- the level-up window, straight on the game world, and the kill card, on a dark cloud). It fades
+-- in; with `showSeconds` it fades out that long after it has fully faded in, the mouse over it
+-- holding it. A right-click on it closes it. A frame keeps the colors and fonts it was made with,
+-- so each style gets a card of its own (CardsBySkin).
 local CARD = {
-    SCREEN_TOP = 140,          -- the card's top, down from the screen's: upper middle, clear of the action bars
+    -- The card's top, as a share of the screen's height down from its top: just under where the
+    -- game writes the zone's name as you enter a place (ZoneTextFrame, SubZoneTextFrame) and its
+    -- own level-up message, so a card at a kill or a level up never covers them (Mike drew the
+    -- spot, 2026-11-24). A share, not pixels, so it falls in the same place on every screen size
+    -- and UI scale.
+    SCREEN_TOP_SHARE = 0.27,
+    PLAIN_TITLE_GAP = 4,       -- a plain card: between its title and the divider under it
     SUBTITLE_GAP = 3,          -- the flat styles: between the title and the line under it
     NATIVE_SUBTITLE_TOP = 36,  -- Native: the line under the title bar, where the flat styles' falls
-    NATIVE_TITLE_MIDDLE = 12,  -- Native: the title bar's middle, down from the card's top
-    CLOSE_SIZE = 20,           -- the flat styles' close cross, square
-    CLOSE_INSET = 8,           -- the flat styles' close cross, in from the card's top right corner
     FADE_IN_SECONDS = 0.4,
     FADE_OUT_SECONDS = 0.8,
 }
 
--- Native: the game's window frame (ButtonFrameTemplate without its portrait or inset, as
--- NeedRoll's own window), the title in its title bar, its own close button (hidden without
--- `hasClose`), and the line under the title below the bar.
-local function CreateNativeCard(hasClose)
-    local card = CreateFrame("Frame", nil, UIParent, "ButtonFrameTemplate")
-    ButtonFrameTemplate_HidePortrait(card)
-    card.Inset:Hide()
+-- The game's window frame on UIParent (ButtonFrameTemplate without its portrait or inset, as
+-- NeedRoll's own window in Native): Native's cards, and in local checkouts the run tracker's map
+-- (UI/RunMap.lua). frame.title is the text in its title bar, frame.CloseButton its close button.
+local function NativeFrame()
+    local frame = CreateFrame("Frame", nil, UIParent, "ButtonFrameTemplate")
+    ButtonFrameTemplate_HidePortrait(frame)
+    frame.Inset:Hide()
     -- TitleContainer comes from PortraitFrameBaseTemplate; older clients had TitleText.
-    card.title = card.TitleContainer and card.TitleContainer.TitleText or card.TitleText
-    card.titleMiddle = CARD.NATIVE_TITLE_MIDDLE
+    frame.title = frame.TitleContainer and frame.TitleContainer.TitleText or frame.TitleText
+    return frame
+end
+
+-- Native: the game's window frame, the title in its title bar, its close button hidden, and the
+-- line under the title below the bar.
+local function CreateNativeCard()
+    local card = NativeFrame()
     card.subtitle = Theme:Text(card, Theme.font.small)
     card.subtitle:SetPoint("TOPLEFT", PAD, -CARD.NATIVE_SUBTITLE_TOP)
-    card.CloseButton:SetShown(hasClose == true)
-    card.close = hasClose and card.CloseButton or nil
+    card.CloseButton:Hide()
     return card
 end
 
 -- The flat styles: a panel as NeedRoll's dialogs draw it (`popup` inside the thick `accent`
--- outline, in the style's corners), the title and the line under it at the top left and, with
--- `hasClose`, the close cross at the top right.
-local function CreateFlatCard(hasClose)
+-- outline, in the style's corners), the title and the line under it at the top left.
+local function CreateFlatCard()
     local card = CreateFrame("Frame", nil, UIParent)
     Theme:Rounded(card, Theme.color.popup, Theme.color.accent, true)
     card.title = Theme:Text(card, Theme.font.heading)
     card.title:SetPoint("TOPLEFT", PAD, -PAD)
-    card.titleMiddle = PAD + Theme:LineHeight(card.title) / 2
     card.subtitle = Theme:Text(card, Theme.font.small)
     card.subtitle:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -CARD.SUBTITLE_GAP)
-    if not hasClose then return card end
-    card.close = Theme:CloseButton(card, CARD.CLOSE_SIZE)
-    card.close:SetPoint("TOPRIGHT", -CARD.CLOSE_INSET, -CARD.CLOSE_INSET)
     return card
 end
 
@@ -478,34 +485,135 @@ local function SetUpCard(card, width, showSeconds)
     end)
 end
 
--- A card in the style in use (SetUpCard), drawn as that style's window: `hasClose` puts a close
--- button at its top right. card.titleMiddle is how far down from its top the title's middle is,
--- for a word at the title's right.
-local function StyledCard(width, showSeconds, hasClose)
-    local card = Theme.native and CreateNativeCard(hasClose) or CreateFlatCard(hasClose)
+-- A card in the style in use (SetUpCard), drawn as that style's window, with no close button:
+-- its own buttons or a right-click close it.
+local function StyledCard(width, showSeconds)
+    local card = Theme.native and CreateNativeCard() or CreateFlatCard()
     SetUpCard(card, width, showSeconds)
     Theme:SetTextColor(card.subtitle, card.colors.muted)
     card.subtitle:SetWidth(width - PAD * 2)
     card.subtitle:SetJustifyH("LEFT")
-    if card.close then card.close:SetScript("OnClick", function() card:Hide() end) end
     return card
 end
 
--- A card in the style in use (SetUpCard) with nothing drawn behind it: no frame, no title. What
--- it shows sits on the game world, so it is the caller's to give a shadow.
+-- Text drawn straight on the game world, which can be as bright as snow, casts a small black
+-- shadow 1 px down and right so it reads on any ground (Mike: every text of the plain cards, and
+-- the run tracker's line and dock).
+local TEXT_SHADOW_OFFSET = 1
+local TEXT_SHADOW_COLOR = { 0, 0, 0, 1 }
+
+local function AddTextShadow(fontString)
+    fontString:SetShadowOffset(TEXT_SHADOW_OFFSET, -TEXT_SHADOW_OFFSET)
+    fontString:SetShadowColor(unpack(TEXT_SHADOW_COLOR))
+end
+
+-- The smallest font height NeedRoll draws text in: its own smallest font (Theme's suffix) is 8,
+-- the game's small fonts 10.
+local MIN_READABLE_FONT_HEIGHT = 8
+
+-- Whether `fontObject` has a font file and is at least MIN_READABLE_FONT_HEIGHT high. The run
+-- tracker borrows the game's tracker fonts (ObjectiveTrackerHeaderFont, ObjectiveTrackerLineFont),
+-- which are shared by every addon: one that hides or replaces the Objectives pane can shrink them
+-- to a few pixels or empty them, and text drawn in them would be too small to read.
+local function IsReadableFont(fontObject)
+    if not fontObject then return false end
+    local fontFile, height = fontObject:GetFont()
+    return fontFile ~= nil and height ~= nil and height >= MIN_READABLE_FONT_HEIGHT
+end
+
+-- Writes `text` on `fontString` in the first of `fonts` (font objects, or their names) it fits
+-- `width` in on one line, so nothing is cut off with "...". A font this client lacks, or one too
+-- small to read (IsReadableFont), is passed over. Each font carries its own shadow, so the text's
+-- is set again after each. Returns whether one fit; if none did, the last readable one is left
+-- set, and with none readable the text is written in the font string's own font.
+local function FitOneLine(fontString, text, width, fonts)
+    local isWritten = false
+    for _, font in ipairs(fonts) do
+        local fontObject = type(font) == "string" and _G[font] or font
+        if IsReadableFont(fontObject) then
+            fontString:SetFontObject(fontObject)
+            AddTextShadow(fontString)
+            fontString:SetText(text)
+            isWritten = true
+            if fontString:GetUnboundedStringWidth() <= width then return true end
+        end
+    end
+    if not isWritten then fontString:SetText(text) end
+    return false
+end
+
+-- Writes `text` on `fontString` in the first of `fonts` it fits `width` in (FitOneLine), then
+-- sets `color` again, as each font brings its own. Returns whether one fit.
+local function FitCardText(fontString, text, width, fonts, color)
+    local fits = FitOneLine(fontString, text, width, fonts)
+    Theme:SetTextColor(fontString, color)
+    return fits
+end
+
+-- A left-aligned line of text on `parent` (a plain card, or a frame on one) in `font` and
+-- `color`, its shadow on.
+local function CardText(parent, font, color)
+    local text = Theme:Text(parent, font)
+    text:SetJustifyH("LEFT")
+    AddTextShadow(text)
+    Theme:SetTextColor(text, color)
+    return text
+end
+
+-- A card in the style in use (SetUpCard) with no frame or panel, straight on the game world (the
+-- kill card adds a dark cloud, UI/RunTracker.lua): its title at its top left in the Classes tab's
+-- section heading font and gold (card.title), a divider across it under the title (card.divider;
+-- ShowPlainTitle places both), and under them what the caller adds, every text with its shadow
+-- (CardText).
 local function PlainCard(width, showSeconds)
     local card = CreateFrame("Frame", nil, UIParent)
     SetUpCard(card, width, showSeconds)
+    card.title = CardText(card, card.fonts.section, card.colors.heading)
+    card.title:SetPoint("TOPLEFT")
+    -- A title too long for `section` steps down to `label`, gold too, so it's never cut off.
+    card.titleFonts = { card.fonts.section, card.fonts.label }
+    card.divider = Theme:Divider(card)
     return card
 end
 
--- Places the card at the upper middle of the screen, as big as the text size asks (Large
--- draws it 4/3 as big, as it does NeedRoll's window), and fades it in from clear.
-local function FadeInCard(card)
-    local scale = Theme.textScale[ns.db.textSize] or 1
-    card:SetScale(scale)
+-- Writes `text` as the plain card's title, in the first of its fonts it fits `width` in (left
+-- out: the card's width; FitCardText), and lays the divider across the card `gap` under it (left
+-- out: CARD.PLAIN_TITLE_GAP). Returns how far down the card the divider's bottom is: where what's
+-- under it starts.
+local function ShowPlainTitle(card, text, width, gap)
+    FitCardText(card.title, text, width or card:GetWidth(), card.titleFonts, card.colors.heading)
+    local dividerTop = Theme:LineHeight(card.title) + (gap or CARD.PLAIN_TITLE_GAP)
+    card.divider:ClearAllPoints()
+    card.divider:SetPoint("TOPLEFT", 0, -dividerTop)
+    card.divider:SetPoint("TOPRIGHT", 0, -dividerTop)
+    return dividerTop + card.divider:GetHeight()
+end
+
+-- Hangs the card by its top centre at `spot`: { x = how far right of the screen's centre, top =
+-- how far down from the screen's top }, each a share of the screen's width or height, so a spot
+-- falls in the same place on every screen size and UI scale. No spot: centred under the zone's
+-- name (CARD.SCREEN_TOP_SHARE). The screen's size is read each time, so a new resolution or UI
+-- scale is taken up.
+local function PlaceCard(card, spot)
+    local scale = card:GetScale()
+    local x, top = spot and spot.x or 0, spot and spot.top or CARD.SCREEN_TOP_SHARE
     card:ClearAllPoints()
-    card:SetPoint("TOP", UIParent, "TOP", 0, -CARD.SCREEN_TOP / scale)
+    card:SetPoint("TOP", UIParent, "TOP", UIParent:GetWidth() * x / scale, -UIParent:GetHeight() * top / scale)
+end
+
+-- Where the card stands now, as PlaceCard takes it: after the player dragged it somewhere.
+local function CardSpot(card)
+    local scale, screenWidth, screenHeight = card:GetScale(), UIParent:GetWidth(), UIParent:GetHeight()
+    local centreX = (card:GetLeft() + card:GetWidth() / 2) * scale
+    local top = (screenHeight - card:GetTop() * scale) / screenHeight
+    return { x = (centreX - screenWidth / 2) / screenWidth, top = top }
+end
+
+-- Shows the card as big as the text size asks (Large draws it bigger, as it does NeedRoll's
+-- window), at `spot` (PlaceCard; nil: under the zone's name), and fades it in from clear.
+local function FadeInCard(card, spot)
+    card:SetScale(Theme.textScale[ns.db.textSize] or 1)
+    PlaceCard(card, spot)
     card.fadeIn:Stop()
     card.fadeOut:Stop()
     card.secondsLeft = nil
@@ -514,7 +622,7 @@ local function FadeInCard(card)
     card.fadeIn:Play()
 end
 
--- A function giving `create()`'s card in the style NeedRoll's window uses: built the first time
+-- A function giving `create()`'s card (or window) in the style NeedRoll's window uses: built the first time
 -- it shows in that style, with the style saved in Settings in place even if NeedRoll's window
 -- hasn't opened yet, and kept. Another style's card still on show (the style changed since) is
 -- hidden.
@@ -530,8 +638,17 @@ local function CardsBySkin(create)
     end
 end
 
+ns.DevKit.NativeFrame = NativeFrame
 ns.DevKit.StyledCard = StyledCard
 ns.DevKit.PlainCard = PlainCard
+ns.DevKit.ShowPlainTitle = ShowPlainTitle
+ns.DevKit.CardText = CardText
+ns.DevKit.AddTextShadow = AddTextShadow
+ns.DevKit.TEXT_SHADOW_OFFSET = TEXT_SHADOW_OFFSET
+ns.DevKit.IsReadableFont = IsReadableFont
+ns.DevKit.FitOneLine = FitOneLine
+ns.DevKit.FitCardText = FitCardText
 ns.DevKit.FadeInCard = FadeInCard
+ns.DevKit.PlaceCard = PlaceCard
+ns.DevKit.CardSpot = CardSpot
 ns.DevKit.CardsBySkin = CardsBySkin
---@end-debug@]==]

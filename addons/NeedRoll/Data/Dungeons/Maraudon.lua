@@ -111,6 +111,7 @@ ns.Data:Register({
             { itemID = 17728, dropRate = 0.3506 },  -- Albino Crocscale Boots
             { itemID = 17730, dropRate = 0.2411 },  -- Gatorbite Axe
             { itemID = 254096 },                    -- Pattern: Gilded Gloves
+            { itemID = 249428 },                    -- Pristine Hide
             { itemID = 251403 },                    -- Plans: Officer's Gloves
             { itemID = 251404 },                    -- Plans: Sentinel's Gloves
             { itemID = 251405 },                    -- Plans: Warder's Gloves

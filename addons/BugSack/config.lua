@@ -37,7 +37,7 @@ end
 
 local function CreateDropdown(parent, anchor, label)
 	local row = CreateFrame("Frame", nil, parent)
-	row:SetSize(340, 26)
+	row:SetSize(282, 26)
 	row:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -8)
 
 	local text = row:CreateFontString(nil, "ARTWORK", "GameFontNormal")
@@ -46,7 +46,7 @@ local function CreateDropdown(parent, anchor, label)
 
 	local dropdown = CreateFrame("DropdownButton", nil, row, "WowStyle1DropdownTemplate")
 	dropdown:SetPoint("RIGHT")
-	dropdown:SetWidth(200)
+	dropdown:SetWidth(154)
 	return row, dropdown
 end
 

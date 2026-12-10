@@ -29,7 +29,7 @@ local defaults = {
     -- (shown as dark while ElvUI isn't loaded, keeping this). Saved for every
     -- player, so anyone who started on Modern keeps it.
     skin = "native",
-    textSize = "normal", -- "normal" or "large" (the window drawn 4/3 as big, see UI:WindowScale)
+    textSize = "normal", -- "normal" or "large" (the window drawn about 1.26 times as big, see UI:WindowScale)
     -- welcomed: true once the first-run pointer at the Settings button has
     -- been shown (no default, so nil means "not yet").
     -- An older Overview page's open quests and faction sections; nothing reads them.
@@ -73,20 +73,38 @@ local defaults = {
     --[==[@debug@
     -- Every trainer a dev build opened, checked against NeedRoll's data (see Core/TrainerCheck.lua).
     trainerChecks = {},
+    -- What each Cooking product's Use spell says, read by an English dev build (see Core/FoodRead.lua).
+    foodReads = {},
     -- Recipes the data says a vendor sells that a dev build didn't see in its window (see Core/Vendors.lua).
     vendorMissing = {},
+    -- Where the run tracker's small map window was dragged is runMapPoint, unset (at the screen's
+    -- left) until it is (see UI/RunMap.lua).
+    --@end-debug@]==]
     -- Each character's dungeon and raid runs: bosses, drops and everyone's rolls (see Core/Runs.lua).
     runs = {},
-    -- The run tracker on the game's screen (see UI/RunTracker.lua): its line under the minimap and
+    -- The boss NeedRoll lists for each game encounter ID a run's kill paired it with (see Core/Runs.lua).
+    runEncounterBosses = {},
+    -- Whether runs are recorded at all (Settings' Run tracking, see Core/Runs.lua): off, nothing
+    -- is recorded and nothing of the tracker shows on the game's screen.
+    runTracking = true,
+    -- The run tracker on the game's screen (see UI/RunTracker.lua): its line beside the minimap and
     -- its kill cards, each switched in Settings, and whether its first-run card has shown. Where
-    -- the line was dragged is runLinePoint, unset (under the minimap) until it is. Whether the dock
-    -- on the Objectives pane is folded to its header (its minus/plus button) is runDockCollapsed,
-    -- whether the player popped it out to the line (its pop-out button) runDockOff, and whether
-    -- they put it at the pane's left (its move button) runDockSide ("left"; unset: above it).
+    -- the line was dragged is runLinePoint, unset (beside the minimap) until it is. Whether the dock
+    -- on the Objectives pane and the line are folded to their header (their minus/plus button, one
+    -- choice for both) is runDockCollapsed, whether the player popped the dock out to the line (its
+    -- pop-out button) runDockOff, and whether they put it at the pane's left (its move button)
+    -- runDockSide ("left"; unset: above it).
+    -- Where Settings' Kill card position put the kill card is runKillCardSpot ({ x, top }, shares
+    -- of the screen), unset (under the zone's name) until it is.
     runProgressLine = true,
     runKillCards = true,
     runIntroShown = false,
-    --@end-debug@]==]
+    -- What each run was worth (Settings' Run value, see Core/RunValue.lua), and what it counts
+    -- (Value counts): "all", or "vendorOnly" for coin, junk and items that bind on pickup.
+    runValue = true,
+    runValueScope = "all",
+    -- The reputation each run gained or lost (Settings' Run reputation, see Core/RunReputation.lua).
+    runReputation = true,
     -- /nr loot fish: the ID range it sweeps, the next ID to look at, whether
     -- it is running (it carries on after logging in), what it found and
     -- which of those were moved to the fished window's Hidden tab.
@@ -102,6 +120,9 @@ local defaults = {
     -- data says, or that it doesn't list, read in game or heard from other
     -- copies (see Core/Trainers.lua).
     trainerSpells = {},
+    -- The class spells NeedRoll lists that class trainers didn't show, read in
+    -- game or heard from other copies (see Core/Trainers.lua).
+    trainerMissing = {},
     -- What profession trainers, hunter pet trainers and the rogue's poison
     -- trainers teach that NeedRoll's data says otherwise or doesn't list,
     -- read in game or heard from other copies (see Core/TrainerShare.lua).
@@ -111,6 +132,10 @@ local defaults = {
     vendorRecipes = {},
     -- And the other items only a few vendors sell, laid out the same.
     vendorItems = {},
+    -- What the game's profession windows say recipes take, make and turn gray at that NeedRoll's
+    -- data doesn't, and the recipes they list that it doesn't or don't list that it does
+    -- (see Core/GameRecipes.lua).
+    gameRecipes = { recipes = {}, missing = {} },
     -- dropChannel: the player's answer to drop sharing in this round of
     -- asking (see shownDroptalkConsent): true once they said yes (Share
     -- drops on the notice or in Settings), false once they said no (Don't
@@ -503,10 +528,8 @@ function ns.GameTextPatterns(format)
     return patterns
 end
 
---[==[@debug@
--- ns.ReadGameText's patterns and argument order for each format it has read. Only the run
--- tracker (Core/Runs.lua, local checkouts only) reads the game's lines this way yet, so a release
--- leaves both out.
+-- ns.ReadGameText's patterns and argument order for each format it has read. The run tracker
+-- (Core/Runs.lua) reads the game's loot and reset lines this way.
 local gameTextReaders = {}
 
 -- The values a line the game wrote from `format` carries, keyed by their argument number in the
@@ -532,7 +555,6 @@ function ns.ReadGameText(text, format)
         end
     end
 end
---@end-debug@]==]
 
 -- The game's IDs, counts and builds fit a 32-bit signed integer.
 local HEARD_NUMBER_MAX = 2147483647
@@ -756,7 +778,7 @@ local PER_CHARACTER_TABLES = {
     { path = { "lootFilter" }, Merge = FillIn },                 -- UI/LootGrid.lua
     { path = { "hideKnownPoisons" }, Merge = FillIn },           -- UI/Poisons.lua
     { path = { "questOffers" }, Merge = JoinChainClues },        -- Core/Drops.lua
-    { path = { "runs" }, Merge = JoinRuns },                     -- Core/Runs.lua (local checkouts only)
+    { path = { "runs" }, Merge = JoinRuns },                     -- Core/Runs.lua
 }
 
 -- Whether `key` is a character key from before GUID keys for the first name `name`.
@@ -1024,6 +1046,14 @@ function AddonMessages:Send(text, chatType, channelOrTarget)
     return result, refusal
 end
 
+-- The chat type that reaches the player's whole group ("INSTANCE_CHAT", "RAID" or "PARTY"), or
+-- nil outside a group.
+function AddonMessages.GroupChat()
+    if IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
+    if IsInRaid() then return "RAID" end
+    if IsInGroup() then return "PARTY" end
+end
+
 -- Version check -----------------------------------------------------------
 -- Addons can't go online, so NeedRoll learns about new releases from other
 -- players' copies: each copy tells the guild and group which version it runs
@@ -1097,13 +1127,8 @@ end
 
 function Version:Broadcast()
     if IsInGuild() then self:Send("GUILD") end
-    if IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
-        self:Send("INSTANCE_CHAT")
-    elseif IsInRaid() then
-        self:Send("RAID")
-    elseif IsInGroup() then
-        self:Send("PARTY")
-    end
+    local groupChat = AddonMessages.GroupChat()
+    if groupChat then self:Send(groupChat) end
 end
 
 -- Once a session: the chat line, and the window's footer note.
@@ -1244,8 +1269,9 @@ commands.size = commands.text
 commands.font = commands.text
 
 -- Saves the language pick (nil: Game language) and says when it shows:
--- after a reload, or already, when the text is in that language now.
-local function SaveLanguagePick(code)
+-- after a reload, or already, when the text is in that language now. For
+-- /nr language and the game's Options > AddOns (UI/GameSettings.lua).
+function ns.SaveLanguagePick(code)
     ns.db.language = code
     if not ns.LanguageNeedsReload(code) then
         ns:Print(L["NeedRoll's text is already in %s."]:format(ns.LanguageName(ns.loadedLanguage)))
@@ -1260,16 +1286,16 @@ end
 -- as Settings' Language picks it; it switches after a reload. No name, or
 -- one NeedRoll hasn't, lists them.
 function commands.language(arg)
-    if arg == "game" then return SaveLanguagePick(nil) end
+    if arg == "game" then return ns.SaveLanguagePick(nil) end
     local codes = {}
     for _, language in ipairs(ns.LANGUAGES) do
-        if language.code:lower() == arg then return SaveLanguagePick(language.code) end
+        if language.code:lower() == arg then return ns.SaveLanguagePick(language.code) end
         table.insert(codes, language.code)
     end
     ns:Print(L["Languages: %s, or game."]:format(table.concat(codes, ", ")))
 end
 
--- /nr hotfixes: the Game hotfixes page (UI/Hotfixes.lua), also linked at the bottom of Settings.
+-- /nr hotfixes: the Forever Patch Notes page (UI/Hotfixes.lua), also a button at the bottom of Settings.
 function commands.hotfixes()
     ns.UI:Show()
     ns.UI:OpenHotfixes()
@@ -1332,13 +1358,13 @@ end
 -- /nr runs [new|list|dock|line reset|demo [off|kill|firsttime|raid]]: this dungeon or raid run's
 -- bosses, drops and rolls, and why NeedRoll took it for a new run or the same one; new starts a
 -- new run by hand; list shows the last few runs (Core/Runs.lua); dock says which Objectives pane
--- the run tracker docked on, or why not; line reset puts its line back under the minimap
--- (UI/RunTracker.lua); demo shows made-up runs on the run pages and the run tracker, kill shows
--- its kill card, firsttime its first-run card and raid puts the player in Molten Core
--- (UI/RunDemo.lua).
+-- the run tracker docked on, or why not; line reset puts its line back beside the minimap, as
+-- Settings' Run progress position does (UI/RunTracker.lua); demo shows made-up runs on the run
+-- pages and the run tracker, kill shows its kill card, firsttime its first-run card and raid puts
+-- the player in Molten Core (UI/RunDemo.lua).
 devCommandHelp.runs = { usage = "[new|list|dock|line reset|demo [off|kill|firsttime|raid]]",
     purpose = "this run's bosses, drops and rolls; new run by hand; past runs; where the progress docked; "
-        .. "the line back under the minimap; made-up runs, cards and line" }
+        .. "the line back beside the minimap; made-up runs, cards and line" }
 function commands.runs(arg, rest)
     if arg == "demo" and ns.RunDemo then
         ns.RunDemo.Command(rest)
@@ -1347,6 +1373,7 @@ function commands.runs(arg, rest)
         ns:Print(ns.RunTracker.DockStatusText())
     elseif arg == "line" and rest == "reset" and ns.RunTracker then
         ns.RunTracker.ResetLine()
+        ns:Print("Run line back beside the minimap.")
     elseif arg == "new" then
         ns.Runs:StartNew()
     elseif arg == "list" then
@@ -1354,6 +1381,35 @@ function commands.runs(arg, rest)
     else
         ns.Runs:PrintCurrent()
     end
+end
+
+-- /nr devmap [off]: the run tracker's small map window, tried anywhere: the player taken to be in
+-- Scholomance, a made-up run there on the run tracker with its map button, and the window open on
+-- it; off puts it all back (UI/RunMap.lua).
+devCommandHelp.devmap = { usage = "[off]",
+    purpose = "the run tracker's small dungeon map, anywhere, as if you were in Scholomance" }
+function commands.devmap(arg)
+    if not ns.RunMap then return ns:Toggle() end
+    ns.RunMap.DevCommand(arg)
+end
+
+-- /nr devtoast [off]: the run tracker's card at a boss kill, tried anywhere on a made-up Blackrock
+-- Depths run, its roll settling a moment later; off puts the tracker back (UI/RunDemo.lua).
+devCommandHelp.devtoast = { usage = "[off]",
+    purpose = "the card a boss kill shows, anywhere, for a made-up kill in Blackrock Depths" }
+function commands.devtoast(arg)
+    if not ns.RunDemo then return ns:Toggle() end
+    ns.RunDemo.ToastCommand(arg)
+end
+
+-- /nr devminimap [off]: the game's minimap moved to the screen's bottom right, as Edit Mode or a
+-- UI addon can put it, to try the run tracker's line standing on it; off puts it back
+-- (UI/RunDemo.lua).
+devCommandHelp.devminimap = { usage = "[off]",
+    purpose = "the minimap at the screen's bottom right, to try the run line above it" }
+function commands.devminimap(arg)
+    if not ns.RunDemo then return ns:Toggle() end
+    ns.RunDemo.MinimapCommand(arg)
 end
 
 -- /nr droptalk [list|key <name>|outbox|pull [on|off|name <name>]|clear]:
@@ -1396,6 +1452,14 @@ devCommandHelp.trainercheck = { usage = "[clear]",
 function commands.trainercheck(arg)
     if not ns.TrainerCheck then return ns:Toggle() end
     if arg == "clear" then ns.TrainerCheck:Clear() else ns.TrainerCheck:Print() end
+end
+-- /nr foodread [clear]: how many Cooking products' Use spells are read for the
+-- scraper's food buffs, and how many are left (Core/FoodRead.lua).
+devCommandHelp.foodread = { usage = "[clear]",
+    purpose = "how many Cooking products' Use spells are read for food buffs; clear reads them again" }
+function commands.foodread(arg)
+    if not ns.FoodRead then return ns:Toggle() end
+    if arg == "clear" then ns.FoodRead.Clear() else ns.FoodRead.Print() end
 end
 
 -- The UI sound tester, the text size editor (fontdebug [reset]) and mock

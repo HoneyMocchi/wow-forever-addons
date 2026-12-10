@@ -36,6 +36,9 @@ local Questlines = {}
 ns.UI.Questlines = Questlines
 
 local TICK = "|A:common-icon-checkmark:11:11|a"  -- before a done questline's or part's figure
+-- Before a done quest's name on its card: 40% bigger (Mike, 2026-12-05), 2 down to centre it on the
+-- name (12, the goal's 13).
+local CARD_TICK = "|A:common-icon-checkmark:15:15:0:-2|a"
 local DIM_ALPHA = 0.4      -- a branch not taken, once another is done
 Questlines.DIM_ALPHA = DIM_ALPHA -- also its row in the Classes list's fold (UI/Lists.lua)
 
@@ -887,6 +890,7 @@ local HEADING_GAP = 16     -- above each heading
 local HEADING_TEXT_GAP = 6 -- between a heading and what follows it
 local PILL_GAP = 6         -- between the branches' pills, across and down
 local SCROLL_STEP = 40     -- one notch of the mouse wheel
+local FOCUS_ABOVE = 60     -- a page opened at a step scrolls its circle this far below the top
 local CARD_HEIGHT = 50     -- a quest's card
 local CARD_MAX = 160       -- its widest in a column
 local CARD_MIN = 112       -- a column narrower than this goes to the next band (three fit
@@ -913,7 +917,7 @@ local GOAL = {
     HEIGHT = 62,        -- its card, taller than CARD_HEIGHT
     RIBBON_GAP = 4,     -- between the ribbon over it and the card
     GLOW = 3,           -- how far its glow reaches past the card
-    GLOW_ALPHA = 0.3,
+    GLOW_ALPHA = 0.1,   -- its strength: it fills under the whole card, so it greys the card too (Mike)
     TITLE_SCALE = 1.1,  -- its name, a size up from `body`
 }
 -- A group's box (a step of several quests), a card's tag, a breadcrumb's chip.
@@ -1005,16 +1009,18 @@ end
 
 local STATUS_EDGE = { Completed = "complete", Ready = "complete", Accepted = "accepted" }
 
--- A card's outline and fill. The goal: a purple outline, tint and soft
--- glow. An optional quest: a dashed outline, gold until done (green once
+-- A card's outline and fill. The goal: a `goal` outline and soft glow
+-- and a `goalFill` tint. An optional quest: a dashed outline, gold until done (green once
 -- done or ready to turn in, yellow while in the quest log), at full
 -- strength, so fading is left to steps not taken. Any other: the solid
--- outline in those colours.
-local function PaintCard(card, status, isOptional, isGoal)
+-- outline in those colours. The step the page was opened at (`isFocus`,
+-- page:FocusOn) keeps the hover tint, as the quest page's row of its own
+-- quest does.
+local function PaintCard(card, status, isOptional, isGoal, isFocus)
     local colors = Theme.color
     local statusEdge = STATUS_EDGE[status] and colors[STATUS_EDGE[status]]
     local isDashed = isOptional and not isGoal
-    card.fill = isGoal and colors.goalFill or colors.shutFill
+    card.fill = isGoal and colors.goalFill or isFocus and colors.hover or colors.shutFill
     card.bg:SetVertexColor(unpack(card.fill))
     card.border:SetShown(not isDashed)
     card.border:SetVertexColor(unpack(isGoal and colors.goal or statusEdge or colors.shutEdge))
@@ -1038,7 +1044,7 @@ local function FillTag(card, tag, line, text, color, edge)
     line:SetPoint("RIGHT", tag, "LEFT", -TAG.PAD, 0)
 end
 
--- The tag on card `card`: "Step 3 of 4" in the goal's purple on the goal
+-- The tag on card `card`: "Step 3 of 4" in the goal's colours on the goal
 -- (`number`: its step), "Optional" in gold on an optional quest, else none.
 -- The card's name stops short of it.
 local function SetCardTag(page, card, number, isOptional, isGoal)
@@ -1055,7 +1061,7 @@ end
 -- The status tag on card `card`, its words and outline in the status's
 -- colour (`color`, from QuestStatus): "Accepted" (yellow) or "Ready to turn
 -- in" (green) while its quest is in the quest log, and "Completed" (green)
--- on the goal once done, as its outline stays purple. Else none. The zone
+-- on the goal once done, as its outline stays `goal`. Else none. The zone
 -- line stops short of it.
 local function SetStatusTag(card, status, color, isGoal)
     local isShown = ns.UI.IsInLogStatus(status) or (isGoal and status == "Completed")
@@ -1091,15 +1097,16 @@ local function DrawCard(page, quest, x, y, width, isDimmed, isNotNeeded)
     local isOptional = page.isOptional[quest.id] == true
     local number = page.numbering.ofQuest[quest]
     local isGoal = page.isHere[quest.id] == true and number ~= nil
+    local isFocus = number ~= nil and number == page.focusNumber
     local height = isGoal and GOAL.HEIGHT or CARD_HEIGHT
     card.quest = quest
     card:ClearAllPoints()
     card:SetPoint("TOPLEFT", page.canvas, "TOPLEFT", x, -y)
     card:SetSize(width, height)
     card:SetAlpha(isDimmed and DIM_ALPHA or 1)
-    PaintCard(card, status, isOptional, isGoal)
+    PaintCard(card, status, isOptional, isGoal, isFocus)
     card.title:SetFontObject(isGoal and Theme:ScaledFont(Theme.font.body, GOAL.TITLE_SCALE) or Theme.font.body)
-    card.title:SetText(status == "Completed" and TICK .. " " .. quest.name or quest.name)
+    card.title:SetText(status == "Completed" and CARD_TICK .. " " .. quest.name or quest.name)
     Theme:SetTextColor(card.title, isGoal and Theme.color.quest or Theme.color.text)
     card.giver:SetText(quest.giver or "")
     Theme:SetTextColor(card.giver, Theme.color.link)
@@ -1222,8 +1229,8 @@ local function DrawCardStack(page, quests, x, top, width, isDimmed, isNotNeeded)
 end
 
 -- A step's circle on the spine: its number on a round disc in a ring (as
--- a section's disc in the middle column), or for the goal the purple
--- portal in place of the number.
+-- a section's disc in the middle column), or for the goal its icon
+-- (Theme.goalAtlas) in place of the number.
 local function NewCircle(page)
     local circle = CreateFrame("Frame", nil, page.canvas)
     circle:SetSize(ROUTE.CIRCLE, ROUTE.CIRCLE)
@@ -1231,9 +1238,10 @@ local function NewCircle(page)
     circle.face:SetPoint("CENTER")
     circle.face:SetSize(ROUTE.CIRCLE - 2, ROUTE.CIRCLE - 2)
     Theme:MaskRound(circle, circle.face)
-    circle.portal = circle:CreateTexture(nil, "ARTWORK", nil, 1)
-    circle.portal:SetPoint("CENTER")
-    Theme:FitAtlas(circle.portal, Theme.portalAtlas, ROUTE.CIRCLE - 8)
+    circle.goalIcon = circle:CreateTexture(nil, "ARTWORK", nil, 1)
+    circle.goalIcon:SetPoint("CENTER")
+    -- The whole Bountiful Delve icon, not cropped, 6 short of the circle so it sits inside the ring.
+    Theme:FitAtlas(circle.goalIcon, Theme.goalAtlas, ROUTE.CIRCLE - 6)
     circle.ring = circle:CreateTexture(nil, "ARTWORK", nil, 3)
     circle.ring:SetPoint("CENTER")
     Theme:FitAtlas(circle.ring, ROUTE.RING, ROUTE.CIRCLE)
@@ -1244,7 +1252,7 @@ local function NewCircle(page)
 end
 
 -- A step circle's ring colour: green once done, yellow for the step to do
--- now, purple for the goal, else gold.
+-- now, `goal` for the goal, else gold.
 local CIRCLE_RING = { done = "complete", current = "accepted", goal = "goal", ahead = "discRing" }
 
 -- Step `number`'s circle, its middle at `centreY` on the spine, as `state` (CIRCLE_RING).
@@ -1255,7 +1263,7 @@ local function DrawCircle(page, centreY, number, state)
     local color = Theme.color[CIRCLE_RING[state]]
     circle.ring:SetVertexColor(color[1], color[2], color[3], 1)
     circle.face:SetColorTexture(unpack(Theme.color.disc))
-    circle.portal:SetShown(state == "goal")
+    circle.goalIcon:SetShown(state == "goal")
     circle.number:SetText(state ~= "goal" and number or "")
     Theme:SetTextColor(circle.number, state == "ahead" and Theme.color.heading or color)
     circle.state = state
@@ -1278,13 +1286,16 @@ local function IsItemDone(line, item)
 end
 
 -- Draws numbered step `item`'s circle, its middle at `centreY` (the goal's
--- portal when `isGoal`), and notes it for the spine (DrawSpine). The first
+-- icon when `isGoal`), and notes it for the spine (DrawSpine), and where
+-- it is when it is the step the page was opened at (page.focusY). The first
 -- step not done is the one to do now.
 local function MarkStep(page, line, item, centreY, isGoal)
     local isDone = IsItemDone(line, item)
     local state = isGoal and "goal" or isDone and "done" or not page.hasCurrent and "current" or "ahead"
     if not isDone then page.hasCurrent = true end
-    DrawCircle(page, centreY, page.numbering.ofQuest[ItemQuests(line, item)[1]], state)
+    local number = page.numbering.ofQuest[ItemQuests(line, item)[1]]
+    if number ~= nil and number == page.focusNumber then page.focusY = centreY end
+    DrawCircle(page, centreY, number, state)
     table.insert(page.stepMarks, { y = centreY, isDone = isDone })
 end
 
@@ -1298,12 +1309,12 @@ local function DrawSpine(page)
     end
 end
 
--- The ribbon over the goal's card at `x`, `y`: the portal, then "The goal
+-- The ribbon over the goal's card at `x`, `y`: the goal's icon, then "The goal
 -- ·  Inside City of Dalaran" in the goal's words colour, in capitals as a
 -- label is (Theme:Label). Returns the y under it.
 local function DrawRibbon(page, x, y, width)
     local text = Theme:Label(Theme:JoinDots(L["The goal"], L["Inside %s"]:format(page.fold.instance.name)))
-    local label = DrawLabel(page, Theme.portalMark .. " " .. text, x, y, width, Theme.color.goalText)
+    local label = DrawLabel(page, Theme.goalMarkSmall .. " " .. text, x, y, width, Theme.color.goalText)
     return y + Theme:LineHeight(label) + GOAL.RIBBON_GAP
 end
 
@@ -1648,7 +1659,7 @@ end
 
 -- The guide at the top of a dungeon's questline page (host.Guide), under
 -- the subtitle: the line naming the dungeon's quest the questline leads to
--- (the goal) and how far off it is, in the goal's purple; then the Next
+-- (the goal) and how far off it is, in the goal's colours; then the Next
 -- step box, edged in `complete` green: what to do now, the quest's
 -- objectives and where, and Show on map, which pins who to see the way the
 -- page's other NPC links do (out of combat the game's map pin, in combat
@@ -1747,7 +1758,7 @@ local function PlaceGuide(page, guide, y, width)
     box:SetShown(guide ~= nil and guide.nextStep ~= nil)
     if not guide then return y end
     if guide.leadsTo then
-        leadsTo.text:SetText(Theme.portalMark .. " " .. guide.leadsTo)
+        leadsTo.text:SetText(Theme.goalMarkSmall .. " " .. guide.leadsTo)
         Theme:SetTextColor(leadsTo.text, Theme.color.goalText)
         local textWidth = math.min(math.ceil(leadsTo.text:GetUnboundedStringWidth()), width - GUIDE.LEADS_PAD * 2)
         leadsTo.text:SetWidth(textWidth)
@@ -1793,6 +1804,15 @@ local function PlaceItemSteps(page, y)
     return PlaceText(page, page.itemSteps, y, HEADING_GAP)
 end
 
+-- The number of the step holding one of `questIDs` (a chain step's
+-- quests), as `numbering` (Questlines.StepNumbers) numbers it; nil when none
+-- of them is on the page.
+local function StepNumberOf(numbering, questIDs)
+    for _, id in ipairs(questIDs or {}) do
+        if numbering.ofID[id] then return numbering.ofID[id] end
+    end
+end
+
 -- The scroll frame the page's content sits in, and its bar.
 local function ScrollTo(page, offset)
     local most = math.max(0, page.canvas:GetHeight() - page.scroll:GetHeight())
@@ -1832,7 +1852,8 @@ end
 -- a card or a pill does; for a page whose strip has crumbs of its own
 -- (page.crumbs, made by the host), Crumbs(page), the words before the
 -- questline's name; and for a page with a guide (a dungeon's: PlaceGuide),
--- Guide(page, line, numbering). page:ShowFold(fold) shows fold `fold`'s questline.
+-- Guide(page, line, numbering). page:ShowFold(fold) shows fold `fold`'s questline;
+-- page:FocusOn(questIDs) then opens it at one step.
 function Questlines.CreatePage(parent, host)
     local page = CreateFrame("Frame", nil, parent)
     AddScrolling(page)
@@ -1851,8 +1872,19 @@ function Questlines.CreatePage(parent, host)
     function page:ShowFold(fold)
         local isNew = self.fold ~= fold
         self.fold = fold
-        if isNew then ScrollTo(self, 0) end
+        if isNew then
+            self.focusIDs, self.isFocusPending = nil, false
+            ScrollTo(self, 0)
+        end
         self:Refresh()
+    end
+
+    -- Opens the questline on show at the step holding one of `questIDs` (a
+    -- chain step's quests, from a link elsewhere): the next draw scrolls to
+    -- it, and its card keeps the hover tint until another questline shows.
+    -- Nil: no step.
+    function page:FocusOn(questIDs)
+        self.focusIDs, self.isFocusPending = questIDs, questIDs ~= nil
     end
 
     local function Begin()
@@ -1870,6 +1902,7 @@ function Questlines.CreatePage(parent, host)
         local line = host.Questline(self)
         self.isOptional, self.isHere = line.isOptional, line.isHere
         self.numbering = Questlines.StepNumbers(line)
+        self.focusNumber, self.focusY = StepNumberOf(self.numbering, self.focusIDs), nil
         if self.crumbs then self.crumbs:SetText(CrumbsText(host.Crumbs(self), self.fold.name)) end
         Begin()
         -- The canvas is as wide as the scroll frame, read here as well as
@@ -1895,6 +1928,10 @@ function Questlines.CreatePage(parent, host)
         y = DrawQuestline(self, line, y, width)
         DrawLines(self)
         self.canvas:SetHeight(y + PAD)
+        if self.isFocusPending and self.focusY then
+            self.isFocusPending = false
+            self.offset = self.focusY - FOCUS_ABOVE
+        end
         ScrollTo(self, self.offset)
     end
 

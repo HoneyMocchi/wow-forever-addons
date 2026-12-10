@@ -12,57 +12,57 @@ ns.Data:Register({
     levelRange = { 58, 60 },
     encounters = {
         { id = "TITANOSAUR", name = "Titanosaur", display = 142989, npc = 253201, loot = {
-            { itemID = 280011 },                    -- Deeproar Cord
-            { itemID = 280010 },                    -- Gargantuan Wristguards
-            { itemID = 280009 },                    -- Titanosaur Scale Pendant
+            { itemID = 280011, dropRate = 0.5311 }, -- Deeproar Cord
+            { itemID = 280009, dropRate = 0.5311 }, -- Titanosaur Scale Pendant
+            { itemID = 280010, dropRate = 0.4564 }, -- Gargantuan Wristguards
         } },
-        { id = "IZHAREL_AND_TORREL", name = "Izha'Rel and Tor'Rel", display = 143040, npc = 253218, loot = {
+        { id = "IZHAREL_AND_TORREL", name = "Izha'Rel and Tor'Rel", display = 143040, npc = 253218, killAll = { 253218, 261811 }, loot = {
             { itemID = 280014, dropRate = 0.3368 }, -- Raptorscale Bulwark
             { itemID = 280012, dropRate = 0.3158 }, -- Talon of Tor'Rel
             { itemID = 280013, dropRate = 0.2737 }, -- Frostfang Mail Vest
         } },
         { id = "DIREHORN_MATRIARCH", name = "Direhorn Matriarch", display = 144515, npc = 262127, loot = {
-            { itemID = 280022, dropRate = 0.4158 }, -- Scaleguard Scimitar
-            { itemID = 280021, dropRate = 0.3267 }, -- Tooth of the Matriarch
-            { itemID = 280045, dropRate = 0.2574 }, -- Regal Direhorn Drape
+            { itemID = 280022, dropRate = 0.3425 }, -- Scaleguard Scimitar
+            { itemID = 280021, dropRate = 0.334 },  -- Tooth of the Matriarch
+            { itemID = 280045, dropRate = 0.2939 }, -- Regal Direhorn Drape
         } },
         { id = "THUNDERHOOF", name = "Thunderhoof", display = 144514, npc = 261812, loot = {
-            { itemID = 280020, dropRate = 0.3793 }, -- Deep Jungle Rifle
-            { itemID = 280019, dropRate = 0.3103 }, -- Dinofrill Casque
-            { itemID = 280018, dropRate = 0.2644 }, -- Hammer of Thundering Hooves
+            { itemID = 280018, dropRate = 0.3155 }, -- Hammer of Thundering Hooves
+            { itemID = 280019, dropRate = 0.3131 }, -- Dinofrill Casque
+            { itemID = 280020, dropRate = 0.3107 }, -- Deep Jungle Rifle
         } },
         { id = "VENOMRIDGE", name = "Venomridge", display = 144511, npc = 261813, loot = {
-            { itemID = 280016, dropRate = 0.36 },   -- Spiderchitin Wrap
-            { itemID = 280017, dropRate = 0.33 },   -- Octoclaw Chain Boots
-            { itemID = 280015, dropRate = 0.27 },   -- Venomvessel Ring
+            { itemID = 280015, dropRate = 0.3312 }, -- Venomvessel Ring
+            { itemID = 280017, dropRate = 0.3208 }, -- Octoclaw Chain Boots
+            { itemID = 280016, dropRate = 0.2833 }, -- Spiderchitin Wrap
         } },
         { id = "BOLT", name = "Bolt", display = 143063, npc = 262081, loot = {
-            { itemID = 280032, dropRate = 0.5319 }, -- Bolt's Charged Eyeball
-            { itemID = 280031, dropRate = 0.4574 }, -- Sparklance Wand
+            { itemID = 280032, dropRate = 0.5276 }, -- Bolt's Charged Eyeball
+            { itemID = 280031, dropRate = 0.4683 }, -- Sparklance Wand
         } },
         { id = "CINDER", name = "Cinder", display = 143035, npc = 261974, loot = {
-            { itemID = 280028, dropRate = 0.5481 }, -- Heartflame Gauntlets
-            { itemID = 280029, dropRate = 0.4327 }, -- Cinderedge Crescent
+            { itemID = 280028, dropRate = 0.4943 }, -- Heartflame Gauntlets
+            { itemID = 280029, dropRate = 0.4905 }, -- Cinderedge Crescent
         } },
         { id = "SNOWTALON", name = "Snowtalon", display = 143122, npc = 262297, loot = {
-            { itemID = 280027, dropRate = 0.5119 }, -- Crownroar Chestplate
-            { itemID = 280026, dropRate = 0.4881 }, -- Albinofur Grips
+            { itemID = 280027, dropRate = 0.5118 }, -- Crownroar Chestplate
+            { itemID = 280026, dropRate = 0.4774 }, -- Albinofur Grips
         } },
         { id = "VITRIX", name = "Vitrix", display = 147098, npc = 272561, loot = {
-            { itemID = 280026, dropRate = 0.2208 }, -- Albinofur Grips
-            { itemID = 280032, dropRate = 0.2208 }, -- Bolt's Charged Eyeball
-            { itemID = 280028, dropRate = 0.1688 }, -- Heartflame Gauntlets
-            { itemID = 280031, dropRate = 0.1688 }, -- Sparklance Wand
-            { itemID = 280027, dropRate = 0.1169 }, -- Crownroar Chestplate
-            { itemID = 280029, dropRate = 0.1039 }, -- Cinderedge Crescent
+            { itemID = 280029, dropRate = 0.204 },  -- Cinderedge Crescent
+            { itemID = 280031, dropRate = 0.1774 }, -- Sparklance Wand
+            { itemID = 280032, dropRate = 0.1752 }, -- Bolt's Charged Eyeball
+            { itemID = 280027, dropRate = 0.153 },  -- Crownroar Chestplate
+            { itemID = 280026, dropRate = 0.1463 }, -- Albinofur Grips
+            { itemID = 280028, dropRate = 0.1353 }, -- Heartflame Gauntlets
         } },
         { id = "NANAYA", name = "Nanaya", display = 143832, npc = 261809, loot = {
             { itemID = 272028, dropRate = 1 },      -- Freya's Sigil
-            { itemID = 273128, dropRate = 0.949 },  -- Maker's Spark
-            { itemID = 280023, dropRate = 0.4184 }, -- Nanaya's Control Spire
-            { itemID = 280025, dropRate = 0.2857 }, -- Leggings of Curation
-            { itemID = 280024, dropRate = 0.2449 }, -- Legplates of Reinforced Crystal
-            { itemID = 273116, dropRate = 0.0408 }, -- Blueprint: Arcane Forge
+            { itemID = 273128, dropRate = 0.9377 }, -- Maker's Spark
+            { itemID = 280023, dropRate = 0.3883 }, -- Nanaya's Control Spire
+            { itemID = 280025, dropRate = 0.2949 }, -- Leggings of Curation
+            { itemID = 280024, dropRate = 0.2546 }, -- Legplates of Reinforced Crystal
+            { itemID = 273116, dropRate = 0.0549 }, -- Blueprint: Arcane Forge
         } },
         { id = "TRASH", name = "Trash Drops", note = "Zone-wide", loot = {
             { itemID = 287045 },                    -- Ancient Mattock

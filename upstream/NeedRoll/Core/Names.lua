@@ -56,6 +56,7 @@ local ZONE_MAPS = {
     ["Stormwind City"] = 1453, ["Stranglethorn Vale"] = 1434, ["Swamp of Sorrows"] = 1435,
     ["Tanaris"] = 1446, ["The Barrens"] = 1413, ["Tirisfal Glades"] = 1420,
     ["Western Plaguelands"] = 1422, ["Westfall"] = 1436, ["Wetlands"] = 1437, ["Winterspring"] = 1452,
+    ["Zephras Isle"] = 2521,
 }
 
 -- PvP vendors stand under a reputation's name.
@@ -67,14 +68,14 @@ local FACTION_ZONES = {
 -- Places the game has names for but NeedRoll can't ask it about. These
 -- phrases stand in for the game's names, so like the game's they change only
 -- on a client in another language: on an English client the data's English
--- names stay whatever language NeedRoll's text is in. That also keeps the
--- dungeons without a map ID recognisable from inside, by the name the game
+-- names stay whatever language NeedRoll's text is in. That also keeps a
+-- dungeon without a map ID recognisable from inside, by the name the game
 -- gives (ns.Data:IsPlayerInside).
 local PLACES = {
     ["Blackrock Mountain"] = L["Blackrock Mountain"], ["Mount Hyjal"] = L["Mount Hyjal"],
     ["Dalaran"] = L["Dalaran"], ["Yojamba Isle"] = L["Yojamba Isle"],
     ["Blackrock Depths"] = L["Blackrock Depths"],
-    -- WoW: Forever instances still without a map ID in Data/Maps.lua (a map ID wins)
+    -- WoW: Forever instances (found by map ID, Data/Maps.lua, where it has one)
     ["Hall of Thanes"] = L["Hall of Thanes"], ["Ruins of Lordaeron"] = L["Ruins of Lordaeron"],
     ["Excavation Site: Wetlands"] = L["Excavation Site: Wetlands"], ["City of Dalaran"] = L["City of Dalaran"],
     ["The Drowned City"] = L["The Drowned City"], ["Krol'dok Stronghold"] = L["Krol'dok Stronghold"],
@@ -141,6 +142,7 @@ local LABELS = {
     ["Trash Drops"] = L["Trash Drops"], ["Gordok Tribute"] = L["Gordok Tribute"], ["Ring of Law"] = L["Ring of Law"],
     ["The Seven"] = L["The Seven"], ["The Four Horsemen"] = L["The Four Horsemen"], ["Twin Emperors"] = L["Twin Emperors"],
     ["The Lost Dwarves"] = L["The Lost Dwarves"], ["Jarien and Sothos"] = L["Jarien and Sothos"],
+    ["Secret Safe"] = L["Secret Safe"],
 }
 
 -- Quest givers that are objects: the game has no lookup for their names.
@@ -526,11 +528,15 @@ local function Index()
         TrackName("npc", step.turnInNpc, step, "turnIn")
         TrackName("item", step.startItemId, step, "startItem")
     end
-    -- Recipe pages: the mobs that drop a recipe, the vendors that sell it and
-    -- the trainers who teach it.
+    -- Recipe pages: the mobs that drop a recipe, the vendors that sell it,
+    -- the quests that give it and the trainers who teach it.
     for _, sources in pairs(ns.Data.recipeSources) do
         for _, list in ipairs({ sources.drops or {}, sources.vendors or {} }) do
             for _, npc in ipairs(list) do TrackName("npc", npc.npc, npc, "name") end
+        end
+        for _, quest in ipairs(sources.quests or {}) do
+            TrackName("quest", quest.id, quest, "name")
+            TrackName("npc", quest.giverNpc, quest, "giver")
         end
     end
     for npc, trainer in pairs(ns.Data.recipeTrainers.trainers) do TrackName("npc", npc, trainer, "name") end
@@ -648,6 +654,7 @@ local function Redraw()
     namesChanged = false
     if ns.Search and ns.Search.Forget then ns.Search:Forget() end
     ns.Tooltip:Forget()
+    ns.Runs.ForgetBossIndex()
     local ui = ns.UI
     if ui and ui.frame and ui.frame:IsShown() and ui.Refresh then ui:Refresh() end
 end

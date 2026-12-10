@@ -15,6 +15,12 @@
 --         -- optional: note = "Rare" (shown under the encounter name)
 --         -- optional: display = <creature display ID> (its map pin portrait)
 --         -- optional: level = <boss level, -1 for ??> (its loot header portrait)
+--         -- optional: npc = <the boss's NPC ID> (bosses new in WoW: Forever; the
+--         -- others' are in Bosses.lua)
+--         -- optional: killAll = { <NPC ID>, ... }: a boss of several NPCs fought as
+--         -- one (Izha'Rel and Tor'Rel, Jarien and Sothos), every one of which
+--         -- must die for the kill; npc stays the one whose name and portrait
+--         -- the boss shows
 --         -- Encounters whose NPCs each drop their own loot (the Ring of Law)
 --         -- give every item boss = N, the Nth of its bosses in Bosses.lua; the
 --         -- loot pane shows a folding section per boss.
@@ -83,7 +89,15 @@
 --     })
 -- A quest the game offers again each week has weekly = true. A currency
 -- list whose vendor gives quests (the Tarnished Undermine Real's "In Demand"
--- quests) registers them the same way under its own ID, in its own file.
+-- quests) registers them the same way under its own ID, in its own file,
+-- and so does a set list whose pieces quests reward (Data/SetQuests.lua: the
+-- Dungeon Sets' D2 turn-ins, one per class and side, each taking back the D1
+-- pieces of its slots as its loot). A collection's quests are its items'
+-- sources too: ns.Data:QuestRewards, the Wishlist's and Search's. A D2
+-- turn-in may give a container holding a spec's pieces (a "Feline Gloves and
+-- Belt Set"); Data/SetQuests.lua says what each holds:
+--     ns.Data:RegisterSetContainers({ [227337] = { 226789, 226793 } })
+-- and the quest is then those pieces' source too (ns.Data:ItemsFromQuest).
 -- and the givers' map spots: ns.Data:RegisterNpcs({ [234] = { 1436, 56.2, 47.4, 0, -10510, 1046 } })
 -- (uiMapID, x and y in percent on that zone's map, then the continent and
 -- world x and y when known, which the game turns into a spot on its own map:
@@ -110,7 +124,8 @@
 -- Every dungeon and raid gets an "Overview" entry ahead of its encounters,
 -- which the UI shows as its facts, in its own row above the "Quests" (dungeons
 -- only) and "Encounters" groups in the middle column. A collection with
--- quests lists them in a "Quests" group above its sections, there under "Vendor".
+-- quests lists them in a "Quests" group above its sections, there under
+-- "Vendor" (a currency's list) or "Item sets" (a set list).
 local _, ns = ...
 local L = ns.L
 
@@ -123,9 +138,23 @@ ns.Data = { instances = {}, byCategory = {}, quests = {}, npcs = {}, questSpots 
             classQuestFolds = {}, classRecipes = {}, reagentVendors = { vendors = {}, items = {} },
             knownVendorRecipes = {}, knownVendorSets = {}, vendorPairs = {},
             vendorItems = { vendors = {}, items = {}, commonStock = {} }, foodBuffs = {}, portals = {},
-            wingParts = {} }
+            wingParts = {}, setContainers = {} }
 
 ns.Data.CATEGORIES = { "DUNGEON", "RAID", "PVP", "FACTION", "COLLECTION", "PROFESSION" }
+
+-- Each profession list's skill line ID, which is the same in every language.
+-- They match catalog.py's PROFESSIONS skill_line (a scraper test checks);
+-- SKINNING is the list this file builds by hand, so it is only here.
+local SKILL_LINE_IDS = {
+    ALCHEMY = 171, BLACKSMITHING = 164, COOKING = 185, ENCHANTING = 333, ENGINEERING = 202, FIRST_AID = 129,
+    FISHING = 356, HERBALISM = 182, LEATHERWORKING = 165, MINING = 186, SKINNING = 393, TAILORING = 197,
+}
+
+-- A profession list's skill line ID (or a class's own recipes', which name
+-- theirs: the rogue's Poisons), or nil for a list with none (Camping).
+function ns.Data:SkillLineID(instance)
+    return SKILL_LINE_IDS[instance.id] or instance.skillLine
+end
 
 -- Encounters that aren't a boss: the Overview page and the loot pools.
 local NOT_BOSSES = { OVERVIEW = true, TRASH = true, SHARED = true }
@@ -157,6 +186,38 @@ end
 function ns.Data:RegisterQuests(instanceID, quests)
     self.quests[instanceID] = quests
     if not TakeSide(quests) then sideChains[#sideChains + 1] = quests end
+end
+
+-- What each set container a quest gives holds: container item ID = { piece item IDs }.
+function ns.Data:RegisterSetContainers(containers)
+    for itemID, pieces in pairs(containers) do self.setContainers[itemID] = pieces end
+end
+
+-- The Dungeon Sets page listing the pieces set container `itemID` holds
+-- (its D2 set), as (instance, encounter); nil for any other item.
+function ns.Data:SetContainerPage(itemID)
+    local pieces = self.setContainers[itemID]
+    local sets = pieces and self:Get("DUNGEON_SETS")
+    if not sets then return nil end
+    for _, encounter in ipairs(sets.encounters) do
+        for _, entry in ipairs(encounter.loot) do
+            if entry.itemID == pieces[1] then return sets, encounter end
+        end
+    end
+end
+
+-- Every item `quest` gives the player: its choice, its rewards, and the
+-- pieces in a set container among them, so a piece that comes in one
+-- names the quest as its source.
+function ns.Data:ItemsFromQuest(quest)
+    local items = {}
+    for _, field in ipairs({ "choice", "rewards" }) do
+        for _, itemID in ipairs(quest[field] or {}) do
+            table.insert(items, itemID)
+            for _, piece in ipairs(self.setContainers[itemID] or {}) do table.insert(items, piece) end
+        end
+    end
+    return items
 end
 
 -- In Classic a quest pays its full XP to a player at most this many levels
@@ -220,12 +281,41 @@ end
 -- clears it with the quest statuses.
 ns.Data.shareableCache = {}
 
+-- Whether quest `questID`, at step `at` of chain `steps` (ns.Data:Chain),
+-- comes after another quest of its step: a later quest of a step whose
+-- quests are all needed, done in order (Key to the City after Dalaran Patrols).
+local function IsLaterInItsStep(steps, at, questID)
+    for _, questsInOrder in ipairs(steps[at].all or {}) do
+        for position, id in ipairs(questsInOrder) do
+            if id == questID then return position > 1 end
+        end
+    end
+    return false
+end
+
+-- Whether quest `quest` needs another quest done first: a step of its chain
+-- before it (Data/Chains.lua) that isn't a lead-in a player may skip, or an
+-- earlier quest of its own step; without chain data, its `chain`.
+function ns.Data:NeedsEarlierQuest(quest)
+    local steps, at = self:Chain(quest.id)
+    if not (steps and at) then return quest.chain ~= nil and #quest.chain > 0 end
+    for index = 1, at - 1 do
+        if not self:IsOptionalLeadIn(steps[index][1]) then return true end
+    end
+    return IsLaterInItsStep(steps, at, quest.id)
+end
+
 -- Whether the player can share a quest with their party (the quest log's
--- Share button): true, false, or nil when unknown.
+-- Share button): true, false, or nil when unknown. A quest that needs
+-- another done first is never shown shareable, whatever the game or the
+-- data say: a party member who hasn't done that can't take it (Mike,
+-- 2026-12-05: Old Ironforge Incursion after Underground Map).
 function ns.Data:QuestShareable(quest)
     local cached = self.shareableCache[quest]
     if not cached then
-        cached = { FreshShareable(quest) }
+        local shareable = FreshShareable(quest)
+        if shareable and self:NeedsEarlierQuest(quest) then shareable = false end
+        cached = { shareable }
         self.shareableCache[quest] = cached
     end
     return cached[1]
@@ -890,6 +980,51 @@ function ns.Data:Chain(questID, side, class)
     return steps, at
 end
 
+-- Chain steps by the items their quests ask for (their loot), built the
+-- first time it is asked (the chains never change once loaded): item ID ->
+-- { { chain = index in self.chains, step = index on that chain }, ... }, in
+-- Data/Chains.lua's order.
+local chainStepsByWantedItem
+
+-- Step `stepIndex` of chain `chainIndex` (`step`, as Data/Chains.lua writes
+-- it) onto `index` under each item its quests ask for.
+local function AddStepByWantedItems(data, index, chainIndex, stepIndex, step)
+    for _, run in ipairs(StepRuns(step)) do
+        for _, id in ipairs(run) do
+            local quest = data.chainSteps[id]
+            for _, wanted in ipairs(quest and quest.loot or {}) do
+                index[wanted.item] = index[wanted.item] or {}
+                table.insert(index[wanted.item], { chain = chainIndex, step = stepIndex })
+            end
+        end
+    end
+end
+
+local function BuildChainStepsByWantedItem(data)
+    local index = {}
+    for chainIndex, chain in ipairs(data.chains) do
+        for stepIndex, step in ipairs(chain) do AddStepByWantedItems(data, index, chainIndex, stepIndex, step) end
+    end
+    return index
+end
+
+-- The chain step that quest `quest` stands in for, found by an item both ask
+-- for: a Tier 0.5 turn-in (Data/SetQuests.lua) finds its step by the D1
+-- pieces it takes back on either side's copy of the chain, though its own ID
+-- is only on its side's, and quest names are put in the player's language
+-- after login. Returns the chain's index in self.chains and the step's index
+-- on it, the chain one `side` can take when `side` is given; nil when no
+-- chain step asks for any of the quest's items.
+function ns.Data:ChainStepByWantedItems(quest, side)
+    chainStepsByWantedItem = chainStepsByWantedItem or BuildChainStepsByWantedItem(self)
+    for _, wanted in ipairs(quest.loot or {}) do
+        for _, place in ipairs(chainStepsByWantedItem[wanted.item] or {}) do
+            local chainSide = self.chains[place.chain].side
+            if not (side and chainSide and chainSide ~= side) then return place.chain, place.step end
+        end
+    end
+end
+
 -- A raid's attunement (Data/Attunements.lua): its quests in order, shaped
 -- like dungeon quests, under `both` when either side does the same steps,
 -- else under `Alliance` and `Horde`; `none = true` when anyone can walk in;
@@ -1025,7 +1160,8 @@ function ns.Data:RegisterQuestItems(items)
 end
 
 -- Where recipe items come from (Data/RecipeSources.lua): item ID =
--- { drops = { { name, npc, inside, rate }, ... }, vendors = { { name, npc, inside, side }, ... } }.
+-- { drops = { { name, npc, inside, zone, rate }, ... }, vendors = { { name, npc, inside, side }, ... },
+-- quests = { { id, name, side, giver, giverNpc }, ... } }.
 function ns.Data:RegisterRecipeSources(sources)
     for id, s in pairs(sources) do self.recipeSources[id] = s end
 end
@@ -1326,10 +1462,18 @@ function ns.Data:Map(instanceID)
 end
 
 -- The game's map ID for each instance (Data/Maps.lua), what
--- GetInstanceInfo() returns eighth inside it.
+-- GetInstanceInfo() returns eighth inside it. newInForever: the instances
+-- new in WoW: Forever among them, whose bosses Core/Drops.lua still guesses
+-- until NeedRoll knows each one's NPC ID.
 ns.Data.instanceMapIDs = {}
+ns.Data.newInForever = {}
 function ns.Data:RegisterInstanceMapIDs(ids)
     for id, mapID in pairs(ids) do self.instanceMapIDs[id] = mapID end
+end
+
+function ns.Data:RegisterForeverInstanceMapIDs(ids)
+    self:RegisterInstanceMapIDs(ids)
+    for id in pairs(ids) do self.newInForever[id] = true end
 end
 
 -- Where the player is, read once for IsPlayerInside: the instance's name in
@@ -1341,8 +1485,8 @@ function ns.Data:PlayerWhereabouts()
 end
 
 -- Whether the player (`where`, from PlayerWhereabouts) is inside `instance`:
--- by its map ID, else (the instances new in Forever, whose IDs aren't known
--- yet) by its name.
+-- by its map ID, else (an instance whose ID isn't known yet, Data/Maps.lua)
+-- by its name, the game's against NeedRoll's in the client's language.
 function ns.Data:IsPlayerInside(instance, where)
     local mapID = self.instanceMapIDs[instance.id]
     if mapID then return mapID == where.mapID end
@@ -1364,6 +1508,11 @@ end
 -- { inside = instance ID } (pins its entrance on the world map, named as
 -- the instance is).
 ns.Data.bossSpoilers = {
+    BRD = {
+        -- The safe stands in the Black Vault, behind Warder Stilgiss (Mike, 2026-11-30).
+        SECRET_SAFE = { L["By opening all the coffers in the Black Vault behind %s."],
+            links = { { boss = "WARDER_STILGISS", name = "Warder Stilgiss" } } },
+    },
     CITY_OF_DALARAN = {
         -- The tome lies in Shadowfang Keep, right next to Archmage Arugal (Mike, 2026-11-07).
         LYN_THE_IGNORED = { L["Use the %s at the summoning circle in the Dalaran Sewers. It's looted from %s, right next to %s."],
@@ -1383,6 +1532,146 @@ ns.Data.bossSpoilers = {
 }
 function ns.Data:BossSpoiler(instanceID, encounterID)
     return self.bossSpoilers[instanceID] and self.bossSpoilers[instanceID][encounterID]
+end
+
+-- Short warnings drawn right after a boss's name on its Loot and Abilities
+-- pages: per instance ID, per encounter ID (the `id`s in the instance's
+-- file under Data/Dungeons/), a list of notes shown side by side, each
+-- { atlas = one of the game's atlases, drawn before the words; text = the
+-- words, through L[...] so they can be translated }. Atlases are the same
+-- on every client. To add one, add the boss under its instance (or the
+-- instance first) and run tools/locales.py for the new words.
+ns.Data.bossNotes = {
+    UBRS = {
+        -- A boss that parries swings sooner after it, so melee hitting him
+        -- from the front speed up the hits the tank takes (Mike, 2026-11-29).
+        LORD_VALTHALAK = { { atlas = "perks-warning-large", text = L["Can be parry hasted"] } },
+    },
+}
+function ns.Data:BossNotes(instanceID, encounterID)
+    return self.bossNotes[instanceID] and self.bossNotes[instanceID][encounterID]
+end
+
+-- How many Tarnished Undermine Reals each boss gives: per instance ID, per
+-- encounter ID. Its page says so after its name ("Rewards: [Tarnished
+-- Undermine Real] x3", pane:SetBossNotes in UI/LootGrid.lua) instead of in
+-- its loot (UI/MainFrame.lua's DrawnLoot). Source: Wowhead's Tarnished
+-- Undermine Real currency page, its "Dropped by" list, as saved by Mike
+-- (2026-12-08); Ezra Grimm, a Stratholme rare with no page of his own, is
+-- left out. Raids drop them too, but the page names no raid boss, so a
+-- raid boss's page keeps the Real in its loot.
+ns.Data.UNDERMINE_REAL = { itemID = 226404, currencyID = 3469 }
+ns.Data.undermineReals = {
+    BLACKMAW_HOLD = {
+        WITHERMAW = 1,
+        BONESNOUT_THE_UNBROKEN = 1,
+        IMPAAN_THE_IMPRISONER = 1,
+        BLACKMAW_BEHEMOTH = 1,
+        ELDER_SHAMAN_BLOODMANE = 1,
+        UNBOUND_SPIRIT = 1,
+        VARROX_BLEAKHOOF = 1,
+    },
+    BRD = {
+        GOLEM_LORD_ARGELMACH = 1,
+        BAELGAR = 1,
+        LORD_INCENDIUS = 1,
+        EMPEROR_DAGRAN_THAURISSAN = 2,
+        GENERAL_ANGERFORGE = 1,
+        FINEOUS_DARKVIRE = 1,
+        AMBASSADOR_FLAMELASH = 1,
+        PHALANX = 1,
+        HURLEY_BLACKBREATH = 1,
+        MAGMUS = 1,
+    },
+    DM_EAST = {
+        ZEVRIM_THORNHOOF = 1,
+        ALZZIN_THE_WILDSHAPER = 1,
+        HYDROSPAWN = 1,
+        LETHTENDRIS = 1,
+        PUSILLIN = 1,
+    },
+    DM_NORTH = {
+        KING_GORDOK = 3,
+    },
+    DM_WEST = {
+        PRINCE_TORTHELDRIN = 1,
+        MAGISTER_KALENDRIS = 1,
+        ILLYANNA_RAVENOAK = 1,
+        TENDRIS_WARPWOOD = 1,
+        IMMOLTHAR = 1,
+    },
+    LBRS = {
+        HIGHLORD_OMOKK = 1,
+        SHADOW_HUNTER_VOSHGAJIN = 1,
+        WAR_MASTER_VOONE = 1,
+        OVERLORD_WYRMTHALAK = 3,
+        HALYCON = 1,
+        GIZRUL_THE_SLAVENER = 1,
+        UROK_DOOMHOWL = 1,
+        MOTHER_SMOLDERWEB = 1,
+    },
+    SCHOLOMANCE = {
+        DARKMASTER_GANDLING = 1,
+        VECTUS = 1,
+        MARDUK_BLACKPOOL = 1,
+        LADY_ILLUCIA_BAROV = 1,
+        JANDICE_BAROV = 1,
+        LORD_ALEXEI_BAROV = 1,
+        INSTRUCTOR_MALICIA = 1,
+        KIRTONOS_THE_HERALD = 1,
+        THE_RAVENIAN = 1,
+        RAS_FROSTWHISPER = 1,
+        LOREKEEPER_POLKELT = 1,
+        DOCTOR_THEOLEN_KRASTINOV = 1,
+        RATTLEGORE = 1,
+    },
+    SHAPERS_TERRACE = {
+        TITANOSAUR = 1,
+        NANAYA = 1,
+        IZHAREL_AND_TORREL = 1,
+        THUNDERHOOF = 1,
+        VENOMRIDGE = 1,
+        DIREHORN_MATRIARCH = 1,
+    },
+    STRAT_LIVE = {
+        THE_UNFORGIVEN = 1,
+        TIMMY_THE_CRUEL = 1,
+        ARCHIVIST_GALFORD = 1,
+        BALNAZZAR = 1,
+        CANNON_MASTER_WILLEY = 1,
+        MALOR_THE_ZEALOUS = 1,
+        POSTMASTER_MALOWN = 1,
+    },
+    STRAT_UNDEAD = {
+        MAGISTRATE_BARTHILAS = 1,
+        BARONESS_ANASTARI = 1,
+        NERUBENKAN = 1,
+        MALEKI_THE_PALLID = 1,
+        RAMSTEIN_THE_GORGER = 1,
+        BARON_RIVENDARE = 2,
+    },
+    SUNKEN_TEMPLE = {
+        SHADE_OF_ERANIKUS = 1,
+        JAMMALAN_THE_PROPHET = 1,
+        MORPHAZ = 1,
+        DREAMSCYTHE = 1,
+        AVATAR_OF_HAKKAR = 1,
+        ATALALARION = 1,
+    },
+    UBRS = {
+        PYROGUARD_EMBERSEER = 1,
+        GENERAL_DRAKKISATH = 3,
+        WARCHIEF_REND_BLACKHAND = 1,
+        THE_BEAST = 1,
+    },
+}
+
+-- What killing a boss rewards besides its loot, shown after its name:
+-- { itemID, currencyID, count } for its Tarnished Undermine Reals, or nil.
+function ns.Data:BossReward(instanceID, encounterID)
+    local count = self.undermineReals[instanceID] and self.undermineReals[instanceID][encounterID]
+    if not count then return nil end
+    return { itemID = self.UNDERMINE_REAL.itemID, currencyID = self.UNDERMINE_REAL.currencyID, count = count }
 end
 
 -- Walkable-area outlines of each map level: per instance { [level] = {
@@ -1678,12 +1967,14 @@ function ns.Data:DungeonsOfQuest(questID, side)
     return dungeonsOfQuest[side][questID] or {}
 end
 
--- Two indexes over the dungeon and raid quests, built the first time either
--- is asked (the lists never change once loaded): `rewarding`, item ID ->
--- the quests rewarding it (rewards, or one of choice), and `byLootRow`,
--- each dungeon and raid loot row -> the quests asking for its item (their
--- loot). Every side's quests, each once per item: two wings listing one
--- quest (Blackrock Spire's) give it once.
+-- Two indexes over the quests, built the first time either is asked (the
+-- lists never change once loaded): `rewarding`, item ID -> the quests
+-- rewarding it (rewards, one of choice, or in a set container one gives),
+-- those of the dungeons, the raids and the collections with quests (the
+-- Dungeon Sets' D2 turn-ins); and
+-- `byLootRow`, each dungeon and raid loot row -> the dungeon and raid quests
+-- asking for its item (their loot). Every side's quests, each once per item:
+-- two wings listing one quest (Blackrock Spire's) give it once.
 local questsByItem
 
 -- `quest` onto `itemID`'s quests in `byItem`, unless a quest with its ID is there.
@@ -1696,16 +1987,23 @@ local function AddItemQuest(byItem, itemID, quest)
     quests[#quests + 1] = quest
 end
 
+-- Each of `instance`'s quests onto the items it rewards in `rewarding`.
+local function AddRewardingQuests(data, rewarding, instance)
+    for _, quest in ipairs(data:Quests(instance.id)) do
+        for _, itemID in ipairs(data:ItemsFromQuest(quest)) do AddItemQuest(rewarding, itemID, quest) end
+    end
+end
+
 local function BuildQuestsByItem(data)
     local asking, rewarding, byLootRow = {}, {}, {}
     local places = QuestPlaces(data)
     for _, instance in ipairs(places) do
         for _, quest in ipairs(data:Quests(instance.id)) do
             for _, wanted in ipairs(quest.loot or {}) do AddItemQuest(asking, wanted.item, quest) end
-            for _, itemID in ipairs(quest.rewards or {}) do AddItemQuest(rewarding, itemID, quest) end
-            for _, itemID in ipairs(quest.choice or {}) do AddItemQuest(rewarding, itemID, quest) end
         end
+        AddRewardingQuests(data, rewarding, instance)
     end
+    for _, collection in ipairs(data:List("COLLECTION")) do AddRewardingQuests(data, rewarding, collection) end
     -- A row whose item no quest asks for stays out (nil).
     for _, instance in ipairs(places) do
         for _, encounter in ipairs(instance.encounters) do
@@ -1723,7 +2021,8 @@ function ns.Data:QuestsAskingFor(entry)
     return questsByItem.byLootRow[entry]
 end
 
--- Item ID -> the dungeon and raid quests rewarding it, every side's.
+-- Item ID -> the quests rewarding it, every side's: the dungeons', the
+-- raids' and the collections' (a D2 piece: its class's turn-in on each side).
 function ns.Data:QuestRewards()
     questsByItem = questsByItem or BuildQuestsByItem(self)
     return questsByItem.rewarding
@@ -1735,9 +2034,7 @@ function ns.Data:IsBoss(encounter)
     return not NOT_BOSSES[encounter.id]
 end
 
---[==[@debug@
--- Rare spawns matter only to the run pages (local checkouts only) yet, so a release leaves this
--- out.
+-- The boss ranks of a rare spawn, which the run pages and the run tracker leave out of a clear.
 local RARE_RANKS = { rare = true, rareelite = true }
 
 -- Whether an encounter's note ("Rare", in the player's language once Core/Names.lua has put it
@@ -1759,7 +2056,23 @@ function ns.Data:IsRareSpawn(instance, encounter)
     local boss = (self:Bosses(instance, encounter) or {})[1]
     return boss ~= nil and RARE_RANKS[boss[4]] == true
 end
---@end-debug@]==]
+
+-- Bosses a group meets only by doing something extra first, so a clear never waits for them,
+-- though they aren't rare spawns: by the wing's own instance ID (as ns.Data:Wing gives it) and
+-- encounter ID. Postmaster Malown comes only once the group has opened Stratholme's postboxes
+-- with the Key to the City, a number of steps (Mike, 2026-12-08).
+local OPTIONAL_BOSSES = {
+    STRAT_LIVE = { POSTMASTER_MALOWN = true },
+}
+
+-- Whether `encounter` of `instance` must die for the place to count as cleared: a boss that is
+-- neither a rare spawn nor optional (OPTIONAL_BOSSES). The run tracker and the run pages count
+-- these, and show any other boss only once it has died in the run.
+function ns.Data:CountsForClear(instance, encounter)
+    if not self:IsBoss(encounter) or self:IsRareSpawn(instance, encounter) then return false end
+    local optional = OPTIONAL_BOSSES[instance.id]
+    return not (optional and optional[encounter.id])
+end
 
 -- How many bosses an instance has.
 function ns.Data:BossCount(instance)

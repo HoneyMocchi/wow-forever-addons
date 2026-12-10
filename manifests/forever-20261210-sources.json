@@ -1,0 +1,401 @@
+[
+  {
+    "project": "!BugGrabber",
+    "version": "v12.1.4",
+    "source": {
+      "id": 10148942,
+      "url": "https://mediafilez.forgecdn.net/files/10148/942/!BugGrabber-v12.1.4.zip",
+      "sha256": "fc1ecfa9a7a132d5d9df283fc021ebefe793dc3e15bf40910e6b0577e8dbc3c7",
+      "filename": "!BugGrabber-v12.1.4.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "!BugGrabber"
+    ]
+  },
+  {
+    "project": "Auctionator",
+    "version": "359",
+    "source": {
+      "id": 10115300,
+      "url": "https://mediafilez.forgecdn.net/files/10115/300/Auctionator-359.zip",
+      "sha256": "a423e99ef0620ecaafa543b3edd26d885220f3a7217992c5bf2256121c76a2b8",
+      "filename": "Auctionator-359.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "Auctionator"
+    ]
+  },
+  {
+    "project": "Baganator",
+    "version": "872",
+    "source": {
+      "id": 10115130,
+      "url": "https://mediafilez.forgecdn.net/files/10115/130/Baganator-872.zip",
+      "sha256": "2d0fd58fa3eb8d158b1e9a0a93283f217bce70c784a7a9d867a2d3059b70b018",
+      "filename": "Baganator-872.zip"
+    },
+    "distribution": "optional overlay",
+    "modules": [
+      "Baganator"
+    ]
+  },
+  {
+    "project": "BetterVendorPrice",
+    "version": "v2.1.4",
+    "source": {
+      "id": 9675484,
+      "url": "https://mediafilez.forgecdn.net/files/9675/484/BetterVendorPrice-v2.1.4.zip",
+      "sha256": "3e68945e4a72c85642ae45243c372021b697f918db5a147688c4a126a9724d32",
+      "filename": "BetterVendorPrice-v2.1.4.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "BetterVendorPrice"
+    ]
+  },
+  {
+    "project": "BlizzMove",
+    "version": "v3.8.9",
+    "source": {
+      "id": 9966387,
+      "url": "https://mediafilez.forgecdn.net/files/9966/387/BlizzMove-v3.8.9.zip",
+      "sha256": "9f9bccb005df1b8a377178e72f2bb2d69d67368c892bb46ff289d99b6a954970",
+      "filename": "BlizzMove-v3.8.9.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "BlizzMove",
+      "BlizzMove_Debug"
+    ]
+  },
+  {
+    "project": "BugSack",
+    "version": "v12.1.11",
+    "source": {
+      "id": 10185998,
+      "url": "https://mediafilez.forgecdn.net/files/10185/998/BugSack-v12.1.11.zip",
+      "sha256": "492ab211e3d776654cbd04bdeab78360f4195d865545d79dfd9ac80be509a6e6",
+      "filename": "BugSack-v12.1.11.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "BugSack"
+    ]
+  },
+  {
+    "project": "Clique",
+    "version": "v5.1.8-release",
+    "source": {
+      "id": 9964079,
+      "url": "https://mediafilez.forgecdn.net/files/9964/79/Clique-v5.1.8-release.zip",
+      "sha256": "bd69bed334c0a07ec37402ae6121af2ec8a9ea95b80ca8de515f784c4a2606da",
+      "filename": "Clique-v5.1.8-release.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "Clique"
+    ]
+  },
+  {
+    "project": "DropTables_Data",
+    "version": "2026.12.09.12",
+    "source": {
+      "id": 10170354,
+      "url": "https://mediafilez.forgecdn.net/files/10170/354/DropTables_Data-2026.12.09.12.zip",
+      "sha256": "11644a4a3f91f19d9d339a5576f6a16290f991e75db8d4570c22d92c1675f260",
+      "filename": "DropTables_Data-2026.12.09.12.zip"
+    },
+    "distribution": "optional overlay",
+    "modules": [
+      "DropTables_Data"
+    ]
+  },
+  {
+    "project": "ForeverAuras",
+    "version": "1.4.49",
+    "source": {
+      "id": 10183485,
+      "url": "https://mediafilez.forgecdn.net/files/10183/485/ForeverAuras-1.4.49.zip",
+      "sha256": "246ea66eb094983d600535a89400ca9794b8e38b827f6cedbcc13bd35bf16af9",
+      "filename": "ForeverAuras-1.4.49.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "ForeverAuras",
+      "ForeverAurasArchive",
+      "ForeverAurasModelPaths",
+      "ForeverAurasOptions",
+      "ForeverAurasTemplates"
+    ]
+  },
+  {
+    "project": "ForeverDungeonJournal",
+    "version": "3.0.5",
+    "source": {
+      "id": 10181967,
+      "url": "https://mediafilez.forgecdn.net/files/10181/967/DungeonJournal3.0.5.zip",
+      "sha256": "5b1d8c232aafdedbcf31038f0a25e815c13bc5bc8a44afbfaff17664a065c412",
+      "filename": "DungeonJournal3.0.5.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "ForeverDungeonJournal"
+    ]
+  },
+  {
+    "project": "ForeverLootSparkles",
+    "version": "v2.2.0",
+    "source": {
+      "id": 10031239,
+      "url": "https://mediafilez.forgecdn.net/files/10031/239/ForeverLootSparkles-v2.2.0-forever.zip",
+      "sha256": "b546e46b0bc1c70c6bfd506678f1ac7e82fe1be8814e0aeba9d06d7fac437aec",
+      "filename": "ForeverLootSparkles-v2.2.0-forever.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "ForeverLootSparkles"
+    ]
+  },
+  {
+    "project": "ForeverLootSparkles_Coloring",
+    "version": "2.4.1",
+    "source": {
+      "id": 10151017,
+      "url": "https://mediafilez.forgecdn.net/files/10151/17/ForeverLootSparkles_HerbsOres-2.4.1.zip",
+      "sha256": "adbf19cfbd5d080e97d67c2b5be35086d6794c63532ca33ae0b3809be6976f45",
+      "filename": "ForeverLootSparkles_HerbsOres-2.4.1.zip"
+    },
+    "distribution": "optional overlay",
+    "modules": [
+      "ForeverLootSparkles_Coloring"
+    ]
+  },
+  {
+    "project": "ForeverNameplateThreatPercentage",
+    "version": "1.4.0",
+    "source": {
+      "id": 10159560,
+      "url": "https://mediafilez.forgecdn.net/files/10159/560/ForeverNameplateThreatPercentage.zip",
+      "sha256": "58db6ee14d996c3affa0a4e3dfec66f06fdf49c06847349b3557b0c6f8d23dd2",
+      "filename": "ForeverNameplateThreatPercentage.zip"
+    },
+    "distribution": "optional overlay",
+    "modules": [
+      "ForeverNameplateThreatPercentage"
+    ]
+  },
+  {
+    "project": "HidingBar",
+    "version": "v12.1.11",
+    "source": {
+      "id": 10136691,
+      "url": "https://mediafilez.forgecdn.net/files/10136/691/HidingBar-v12.1.11.zip",
+      "sha256": "5c79e8ebf0afe2b82769bdb7e9197b643ce9c80cbb39376d46ebcf6ecf1b7e50",
+      "filename": "HidingBar-v12.1.11.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "HidingBar",
+      "HidingBar_Options"
+    ]
+  },
+  {
+    "project": "idTip",
+    "version": "12.1.11",
+    "source": {
+      "id": 10029835,
+      "url": "https://mediafilez.forgecdn.net/files/10029/835/idTip-12.1.11.zip",
+      "sha256": "e2ff520eecb0226853930f1f1d5118a3933aadab25263f7435e51ea2ff5c22b4",
+      "filename": "idTip-12.1.11.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "idTip"
+    ]
+  },
+  {
+    "project": "Leatrix_Plus",
+    "version": "1.60.41",
+    "source": {
+      "id": 10152978,
+      "url": "https://mediafilez.forgecdn.net/files/10152/978/Leatrix_Plus-1.60.41-forever.zip",
+      "sha256": "0f71c3a42695d04a3d79f54120eec63ff5a01c651f52d253bd263e45637be415",
+      "filename": "Leatrix_Plus-1.60.41-forever.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "Leatrix_Plus"
+    ]
+  },
+  {
+    "project": "Leatrix_Sounds",
+    "version": "1.60.41",
+    "source": {
+      "id": 10152982,
+      "url": "https://mediafilez.forgecdn.net/files/10152/982/Leatrix_Sounds-1.60.41-forever.zip",
+      "sha256": "3ce8f8c2d21e454031252b50bfb3e02601877d894519b083bc65ebe6ed0320dc",
+      "filename": "Leatrix_Sounds-1.60.41-forever.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "Leatrix_Sounds"
+    ]
+  },
+  {
+    "project": "MacroToolkit",
+    "version": "v2.3.54",
+    "source": {
+      "id": 9966366,
+      "url": "https://mediafilez.forgecdn.net/files/9966/366/MacroToolkit-v2.3.54.zip",
+      "sha256": "d2a5814afe3ffbb455e29f6c8efdcc8d8f79ccf20bad16ace509d85882075218",
+      "filename": "MacroToolkit-v2.3.54.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "MacroToolkit",
+      "MacroToolkitIcons"
+    ]
+  },
+  {
+    "project": "MobSpot",
+    "version": "1.5.2",
+    "source": {
+      "id": 9972921,
+      "url": "https://mediafilez.forgecdn.net/files/9972/921/MobSpot-1.5.2.zip",
+      "sha256": "9d15c74a94b4da64427da3d413b72206e64971156f5aa3375f7c60a510331279",
+      "filename": "MobSpot-1.5.2.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "MobSpot"
+    ]
+  },
+  {
+    "project": "Myslot",
+    "version": "v6.3.3",
+    "source": {
+      "id": 10082612,
+      "url": "https://mediafilez.forgecdn.net/files/10082/612/Myslot-v6.3.3.zip",
+      "sha256": "a4facb859c5ffb09d83ec049811d4f625e89e0f73a74ee258303984e2d42e6b2",
+      "filename": "Myslot-v6.3.3.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "Myslot"
+    ]
+  },
+  {
+    "project": "NeedRoll",
+    "version": "v2.5.0",
+    "source": {
+      "id": 10150578,
+      "url": "https://mediafilez.forgecdn.net/files/10150/578/NeedRoll-v2.5.0-forever.zip",
+      "sha256": "cf8437366795b713967e5dcd37ead055f011df4264d028aaa02e922ee92c1dee",
+      "filename": "NeedRoll-v2.5.0-forever.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "NeedRoll"
+    ]
+  },
+  {
+    "project": "OpenMap",
+    "version": "v0.8.17",
+    "source": {
+      "id": 10052842,
+      "url": "https://mediafilez.forgecdn.net/files/10052/842/OpenMap-v0.8.17-forever.zip",
+      "sha256": "475a4fd1e8409d91e769068452ed0053d74726df003b23534c064250e5afafee",
+      "filename": "OpenMap-v0.8.17-forever.zip"
+    },
+    "distribution": "OpenMap patch",
+    "modules": [
+      "OpenMap"
+    ]
+  },
+  {
+    "project": "Prat-3.0",
+    "version": "3.9.119",
+    "source": {
+      "id": 9887476,
+      "url": "https://mediafilez.forgecdn.net/files/9887/476/Prat-3.0-3.9.119.zip",
+      "sha256": "df75b973940fc2309f6a046ae6a326711d233b9b1f624552a262581e068fabd2",
+      "filename": "Prat-3.0-3.9.119.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "Prat-3.0"
+    ]
+  },
+  {
+    "project": "Questie",
+    "version": "12.19.0",
+    "source": {
+      "id": 10163553,
+      "url": "https://mediafilez.forgecdn.net/files/10163/553/Questie-v12.19.0.zip",
+      "sha256": "b379b9e391f3069a2df9631be677580189c42e91643a99442a45d1f72d0b5112",
+      "filename": "Questie-v12.19.0.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "Questie"
+    ]
+  },
+  {
+    "project": "QuestieDB",
+    "version": "1.1.12",
+    "source": {
+      "id": 10162816,
+      "url": "https://mediafilez.forgecdn.net/files/10162/816/QuestieDB-1.1.12-Forever.zip",
+      "sha256": "1655d0cd8eb0354f3b0cbcc4b709cc51b14dfde514208b3c4f851b503f45e070",
+      "filename": "QuestieDB-1.1.12-Forever.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "QuestieDB"
+    ]
+  },
+  {
+    "project": "Syndicator",
+    "version": "295",
+    "source": {
+      "id": 10138508,
+      "url": "https://mediafilez.forgecdn.net/files/10138/508/Syndicator-295.zip",
+      "sha256": "edb34dbb50386ad5d07672a92c0e3aa962c27f44872e38acd222a17481ad975d",
+      "filename": "Syndicator-295.zip"
+    },
+    "distribution": "optional overlay",
+    "modules": [
+      "Syndicator"
+    ]
+  },
+  {
+    "project": "TomTom",
+    "version": "v4.5.0-release",
+    "source": {
+      "id": 9964066,
+      "url": "https://mediafilez.forgecdn.net/files/9964/66/TomTom-v4.5.0-release.zip",
+      "sha256": "40ba58f6dd524d7449257aaeba67d7acb6c158c15bbc2fe84c0754c29164ee73",
+      "filename": "TomTom-v4.5.0-release.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "TomTom"
+    ]
+  },
+  {
+    "project": "WIM",
+    "version": "3.20.2",
+    "source": {
+      "id": 10146902,
+      "url": "https://mediafilez.forgecdn.net/files/10146/902/WIM-3.20.2.zip",
+      "sha256": "e3e519855942f644831b1b7294852293fc762123a94a9976e623b882a841f5cc",
+      "filename": "WIM-3.20.2.zip"
+    },
+    "distribution": "managed pack",
+    "modules": [
+      "WIM"
+    ]
+  }
+]

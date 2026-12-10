@@ -58,8 +58,21 @@ end
 
 
 
+
+
+
+
+
+
+
+
 local function JournalOwnsMain()
     return GameTooltip and GameTooltip:IsShown() and OwnedByJournal(GameTooltip)
+end
+
+local function CompareWanted()
+    if ForeverDungeonJournalDB and ForeverDungeonJournalDB.autoCompare == true then return true end
+    return IsShiftKeyDown and IsShiftKeyDown() or false
 end
 
 local function HideGameCompare()
@@ -75,14 +88,14 @@ local function HookCompare()
         if tip and tip.HookScript and not tip.fdjCompareHooked then
             tip.fdjCompareHooked = true
             pcall(tip.HookScript, tip, "OnShow", function(self)
-                if JournalOwnsMain() then self:Hide() end
+                if JournalOwnsMain() and not CompareWanted() then self:Hide() end
             end)
         end
     end
     if GameTooltip and GameTooltip.HookScript and not GameTooltip.fdjCompareHooked then
         GameTooltip.fdjCompareHooked = true
         pcall(GameTooltip.HookScript, GameTooltip, "OnUpdate", function(self)
-            if self.fdjJournalBacking and self.fdjJournalBacking:IsShown() then HideGameCompare() end
+            if self.fdjJournalBacking and self.fdjJournalBacking:IsShown() and not CompareWanted() then HideGameCompare() end
         end)
     end
 end

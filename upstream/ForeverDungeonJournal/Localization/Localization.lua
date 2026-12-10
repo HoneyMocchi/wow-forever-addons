@@ -9,8 +9,10 @@ FDJ.Locales.enUS = {
     RANDOM_ENCHANT = "<Random enchantment>",
     ALSO_RECEIVE = "You will also receive:",
     MAP_JUMP_LEVEL = "Jump down to Level %d",
-    MAP_RFK_VINE = "Jump on this vine to reach Roogug",
+    MAP_RFK_VINE = "Jump on this vine to reach the closed area",
     MAP_OBJ_BFD_CHEST = "Loot the Lorgalis Manuscript from the Pitted Iron Chest, underwater in this alcove of the pool.",
+    MAP_OBJ_BRD_EVERAFTER = "Jump down here.",
+    QUEST_TIP_BRD_EVERAFTER = "Tip: If you have a paladin in your group, you can all jump straight down and die, and the paladin can bubble and res everyone.",
     MAP_OBJ_BFD_FATHOM = "Click the Fathom Stone underwater, below the walkway, to get the Fathom Core. Baron Aquanis spawns when you do.",
     MAP_OBJ_LOOT = "Loot here: %s",
     MAP_OBJ_USE = "Use it here",
@@ -21,7 +23,17 @@ FDJ.Locales.enUS = {
     MAP_SAFE_EXIT = "Safe exit",
     MAP_SWIM_HERE = "Swim underwater here for level %d",
     MAP_ALT_SPAWN = "Can also spawn here",
+    MAP_PIN_RARE = "Rare",
     MAP_SWIM_LEVEL = "Swim underwater for level %d",
+    MAP_ELEVATOR_LEVEL = "Take the elevator to Level %d",
+    MAP_RAS_FROSTWHISPER = "Ras Frostwhisper",
+    MAP_LIVE_POS_TBD = "Live position for this dungeon TBD",
+    MAP_LIVE_POS_UPDATING = "Live position updating",
+    MAP_LIVE_POS_INTRO = "Live position is back.\nWhen the dot fades, it means it's updating.",
+    MAP_JANDICE = "Jandice",
+    CAN_ALSO_SPAWN_AT = "Can also spawn at %s",
+    MAP_GATE = "Gate",
+    MAP_GATE_KROLDOK_KEY = "Open with Krol'dok Key",
     MAP_ENTRANCE = "Entrance",
     LOOT_COMPACT = "Compact view",
     LOOT_DETAILED = "Detailed view",
@@ -358,6 +370,9 @@ FDJ.Locales.enUS = {
     TRACKING = "Tracking",
     TRACK_TIP = "Shows this dungeon's quests on your screen with your progress. Drag it anywhere.",
     TRACK_STOP = "Stop tracking",
+    TRACK_UNTRACKED = "Untracked quests",
+    TRACK_BOX_ON = "Untick to stop tracking this quest",
+    TRACK_BOX_OFF = "Tick to track this quest again",
     TRACK_READY = "Ready to turn in",
     TRACK_DONE = "Completed",
     TRACK_IN_LOG = "In your quest log",
@@ -370,8 +385,10 @@ FDJ.Locales.deDE = {
     RANDOM_ENCHANT = "<Zufällige Verzauberung>",
     ALSO_RECEIVE = "Ihr bekommt außerdem:",
     MAP_JUMP_LEVEL = "Auf Ebene %d hinunterspringen",
-    MAP_RFK_VINE = "Spring auf diese Ranke, um Roogug zu erreichen",
+    MAP_RFK_VINE = "Spring auf diese Ranke, um den abgeschlossenen Bereich zu erreichen",
     MAP_OBJ_BFD_CHEST = "Plündere das Lorgalis-Manuskript aus der Narbigen Eisentruhe, unter Wasser in dieser Nische des Beckens.",
+    MAP_OBJ_BRD_EVERAFTER = "Spring hier hinunter.",
+    QUEST_TIP_BRD_EVERAFTER = "Tipp: Wenn du einen Paladin in der Gruppe hast, könnt ihr alle direkt hinunterspringen und sterben, und der Paladin kann Gottesschild nutzen und alle wiederbeleben.",
     MAP_OBJ_BFD_FATHOM = "Klicke unter Wasser unter dem Steg auf den Tiefenstein, um den Tiefenkern zu erhalten. Dabei erscheint Baron Aquanis.",
     MAP_OBJ_LOOT = "Hier plündern: %s",
     MAP_OBJ_USE = "Hier benutzen",
@@ -382,7 +399,17 @@ FDJ.Locales.deDE = {
     MAP_SAFE_EXIT = "Sicherer Ausgang",
     MAP_SWIM_HERE = "Hier unter Wasser tauchen für Ebene %d",
     MAP_ALT_SPAWN = "Kann auch hier erscheinen",
+    MAP_PIN_RARE = "Selten",
     MAP_SWIM_LEVEL = "Unter Wasser tauchen für Ebene %d",
+    MAP_ELEVATOR_LEVEL = "Mit dem Aufzug zu Ebene %d fahren",
+    MAP_RAS_FROSTWHISPER = "Ras Frostraunen",
+    MAP_LIVE_POS_TBD = "Live-Position für diesen Dungeon folgt",
+    MAP_LIVE_POS_UPDATING = "Live-Position wird aktualisiert",
+    MAP_LIVE_POS_INTRO = "Die Live-Position ist zurück.\nWenn der Punkt verblasst, wird er gerade aktualisiert.",
+    MAP_JANDICE = "Jandice",
+    CAN_ALSO_SPAWN_AT = "Kann auch bei %s erscheinen",
+    MAP_GATE = "Tor",
+    MAP_GATE_KROLDOK_KEY = "Mit dem Krol'dok-Schlüssel öffnen",
     MAP_ENTRANCE = "Eingang",
     LOOT_COMPACT = "Kompaktansicht",
     LOOT_DETAILED = "Detailansicht",
@@ -716,6 +743,9 @@ FDJ.Locales.deDE = {
     TRACKING = "Verfolgt",
     TRACK_TIP = "Zeigt die Quests dieses Dungeons mit deinem Fortschritt auf dem Bildschirm. Lässt sich überallhin ziehen.",
     TRACK_STOP = "Nicht mehr verfolgen",
+    TRACK_UNTRACKED = "Nicht verfolgte Quests",
+    TRACK_BOX_ON = "Haken entfernen, um diese Quest nicht mehr zu verfolgen",
+    TRACK_BOX_OFF = "Haken setzen, um diese Quest wieder zu verfolgen",
     TRACK_READY = "Bereit zur Abgabe",
     TRACK_DONE = "Abgeschlossen",
     TRACK_IN_LOG = "In deinem Questlog",
@@ -1083,6 +1113,17 @@ function FDJ.LocalizeSourceTip(text)
     if type(text) ~= "string" or text == "" then return text end
     local own = SOURCE_TIPS[FDJ.GetLanguage()]
     return (own and own[text]) or FDJ.LocalizeFreeText(text)
+end
+
+
+
+function FDJ.BossListName(boss)
+    if type(boss) ~= "table" then return nil end
+    local name = FDJ.LocalizeBossName(boss.name)
+    if type(boss.partnerName) == "string" and boss.partnerName ~= "" then
+        name = name .. " & " .. (FDJ.LocalizeSourceTip(boss.partnerName) or boss.partnerName)
+    end
+    return name
 end
 
 function FDJ.LocalizeItemSlot(slotText)

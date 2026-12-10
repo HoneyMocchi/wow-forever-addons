@@ -51,6 +51,7 @@ ns.Data:Register({
             { itemID = 14538, dropRate = 0.14 },    -- Deadwalker Mantle
             { itemID = 14531, dropRate = 0.14 },    -- Frightskull Shaft
             { itemID = 14528, dropRate = 0.14 },    -- Rattlecage Buckler
+            { itemID = 13873, dropRate = 0.0833 },  -- Viewing Room Key
             { itemID = 12753 },                     -- Skin of Shadow
         } },
         { id = "MARDUK_BLACKPOOL", name = "Marduk Blackpool", loot = {

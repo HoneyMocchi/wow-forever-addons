@@ -956,7 +956,7 @@ local function PutAway(obj)
 end
 
 local function Icons(f)
-    return { f.foreverFilterButton, f.foreverRaidButton, f.sleepingBagButton, f.onyxiaButton, f.tierButton, f.pvpButton }
+    return { f.foreverFilterButton, f.foreverRaidButton, f.sleepingBagButton, f.onyxiaButton, f.tierButton, f.pvpButton, f.realsButton }
 end
 
 

@@ -1,6 +1,8 @@
 # WIM
 
-## [3.19.10](https://github.com/Legacy-of-Sylvanaar/wow-instant-messenger/tree/3.19.10) (2026-11-24)
-[Full Changelog](https://github.com/Legacy-of-Sylvanaar/wow-instant-messenger/compare/3.19.9...3.19.10) [Previous Releases](https://github.com/Legacy-of-Sylvanaar/wow-instant-messenger/releases)
+## [3.20.2](https://github.com/Legacy-of-Sylvanaar/wow-instant-messenger/tree/3.20.2) (2026-12-08)
+[Full Changelog](https://github.com/Legacy-of-Sylvanaar/wow-instant-messenger/compare/3.20.1...3.20.2) [Previous Releases](https://github.com/Legacy-of-Sylvanaar/wow-instant-messenger/releases)
 
-- Fix error which occurs while when using Prat and pressing the shift key in WIM's edit box.  
+- Merge branch 'alpha'  
+- Questie links can now be shift-clicked within WIM windows and handled properly.  
+- ShortcutBar: Extend Say/Yell/Emote toggle to classic skins.  

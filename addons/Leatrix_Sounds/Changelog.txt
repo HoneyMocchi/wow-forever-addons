@@ -1,4 +1,17 @@
-﻿1.60.31 - 18th November 2026
+﻿1.60.41 - 9th December 2026
+- You can now import and export your muted sounds.  This has many uses such as adding multiple sounds to be muted in one go, backing up your muted sounds list or transferring your muted sounds list to Leatrix Plus.
+- The 'Show target sounds' option no longer appears in the player menu (since you can target yourself) and the option is disabled by default for new or wiped installs.
+- Sounds updated to 1.60.1.71309 (Dec 4 2026) (16001).
+
+1.60.39 - 1st December 2026
+- Sounds updated to 1.60.1.71139 (Nov 24 2026) (16001).
+
+1.60.38 - 26th November 2026
+- The previous and next buttons can now be used whenever a sound is selected, even if nothing is playing.
+- The back button now always goes back to the previous page.  For example, if you show the sound kits for a sound in target sounds, clicking back takes you back to the target sounds.
+- Added support for Leatrix Plus custom sound descriptions.
+
+1.60.31 - 18th November 2026
 - Sounds updated to 1.60.1.70938 (Nov 12 2026) (16001).
 
 1.60.30 - 11th November 2026

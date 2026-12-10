@@ -1,7 +1,7 @@
 -- Shopping List tab: one pane with the current list as a tree on the left
--- (each added item, its materials, and any material opened into its own
--- materials) and everything left to buy on the right, with how many of each
--- the character already has. Under both, the gold on all the player's
+-- (each added item or enchant, its materials, and any material opened into
+-- its own materials) and everything left to buy on the right, with how many
+-- of each the character already has. Under both, the gold on all the player's
 -- characters. The header holds the list menu and the strip Save preset,
 -- Import, Export and Clear list, as on the Wishlist (UI/SavedLists.lua);
 -- Import and Export read and write Auctionator's shopping lists. The lists
@@ -105,7 +105,11 @@ local function ShowTreeTooltip(row)
     local data = row.data
     if not data then return end
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT", 4, 0)
-    GameTooltip:SetItemByID(data.itemID)
+    if data.spellID then
+        GameTooltip:SetSpellByID(data.spellID)
+    else
+        GameTooltip:SetItemByID(data.itemID)
+    end
     if data.open and data.fromBags then AddCraftCounts(data) end
     if data.craft then
         local instance, encounter = data.craft[1], data.craft[2]
@@ -153,6 +157,27 @@ end
 
 -- Tree rows ---------------------------------------------------------------
 
+-- A modified click on a tree row: an item's link (Shift) or try-on (Ctrl), or
+-- for an enchant, its spell's link in chat.
+local function LinkRow(data)
+    if not data.spellID then
+        ns.Items:HandleModifiedClick(data.itemID)
+    elseif IsModifiedClick("CHATLINK") then
+        ns.UI.ClassSpells.LinkInChat(data.spellID)
+    end
+end
+
+-- An enchant's own row: the spell's icon and its name as the game gives it,
+-- in a plain border (an enchant has no quality). The recipe's name stands in
+-- while the game has none.
+local function SetRowSpell(row, data)
+    row.icon:SetTexture(C_Spell.GetSpellTexture(data.spellID))
+    local recipeName = data.craft and data.craft[2].name or ""
+    row.name:SetText(C_Spell.GetSpellName(data.spellID) or recipeName)
+    Theme:SetTextColor(row.name, Theme.color.text)
+    row:SetBorderColor(unpack(Theme.color.line))
+end
+
 local function CreateTreeRow(column)
     local row = Theme:Row(column, ROW)
     row.lines = {}
@@ -186,7 +211,7 @@ local function CreateTreeRow(column)
     row:SetScript("OnClick", function(self)
         local data = self.data
         if IsModifierKeyDown() then
-            ns.Items:HandleModifiedClick(data.itemID)
+            LinkRow(data)
         elseif data.depth == 0 and data.craft then
             GameTooltip:Hide()
             ns.UI:ClearHistory()
@@ -279,7 +304,11 @@ local function SetupTreeRow(row, data)
     for _, button in ipairs(row.itemButtons) do button:SetShown(isAddedItem) end
     DrawLines(row, data)
 
-    Theme:SetRowItem(row, data.itemID, SetupTreeRow)
+    if data.spellID then
+        SetRowSpell(row, data)
+    else
+        Theme:SetRowItem(row, data.itemID, SetupTreeRow)
+    end
     SetCount(row, data)
     row.held:SetText(HeldText(data))
 

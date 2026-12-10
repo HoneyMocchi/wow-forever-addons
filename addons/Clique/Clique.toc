@@ -1,8 +1,8 @@
-## Interface: 120105, 11509, 16001, 20506, 38002, 40402, 50504
+## Interface: 120107, 11509, 16001, 20506, 38002, 40402, 50504
 
 ## Title: Clique
 ## Author: Cladhaire
-## Version: v5.1.5-release
+## Version: v5.1.8-release
 ## Notes: Simply powerful click-casting interface
 ## Notes-koKR: 파티원 체력바 위에서 클릭이나 단축키로 치유·보호·해제를 시전합니다. /clique로 설정합니다.
 ## Notes-ruRU: Простой и мощный интерфейс для привязки заклинаний к щелчку мыши.

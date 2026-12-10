@@ -52,6 +52,7 @@ ns.Data:Register({
             { itemID = 18730, dropRate = 0.2 },     -- Shadowy Laced Handwraps
             { itemID = 13538, dropRate = 0.2 },     -- Windshrieker Pauldrons
             { itemID = 16704, dropRate = 0.1761 },  -- Dreadmist Sandals
+            { itemID = 13514, dropRate = 0.0556 },  -- Wail of the Banshee
             { itemID = 276434 },                    -- Black Guard Skullcap
             { itemID = 273124 },                    -- Blueprint: Loom
             { itemID = 273131 },                    -- Bottled Screams
@@ -73,6 +74,7 @@ ns.Data:Register({
             { itemID = 13528, dropRate = 0.2 },     -- Twilight Void Bracers
             { itemID = 16691, dropRate = 0.1814 },  -- Devout Sandals
             { itemID = 12833, dropRate = 0.0808 },  -- Plans: Hammer of the Titans
+            { itemID = 13509, dropRate = 0.0714 },  -- Clutch of Foresight
         } },
         { id = "RAMSTEIN_THE_GORGER", name = "Ramstein the Gorger", loot = {
             { itemID = 12843, dropRate = 1 },       -- Corruptor's Scourgestone
@@ -116,15 +118,6 @@ ns.Data:Register({
             { itemID = 16728, dropRate = 0.0637 },  -- Lightforge Legplates
             { itemID = 16668, dropRate = 0.0459 },  -- Kilt of Elements
             { itemID = 13505, dropRate = 0.01 },    -- Runeblade of Baron Rivendare
-        } },
-        { id = "POSTMASTER_MALOWN", name = "Postmaster Malown", loot = {
-            { itemID = 13174, dropRate = 0.8 },     -- Plagued Flesh Sample
-            { itemID = 13393, dropRate = 0.194 },   -- Malown's Slam
-            { itemID = 13392, dropRate = 0.194 },   -- The Postmaster's Seal
-            { itemID = 13391, dropRate = 0.194 },   -- The Postmaster's Treads
-            { itemID = 13389, dropRate = 0.194 },   -- The Postmaster's Trousers
-            { itemID = 13388, dropRate = 0.194 },   -- The Postmaster's Tunic
-            { itemID = 13390, dropRate = 0.03 },    -- The Postmaster's Band
         } },
         { id = "STONESPINE", name = "Stonespine", note = "Rare", loot = {
             { itemID = 12843, dropRate = 1 },       -- Corruptor's Scourgestone

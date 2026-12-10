@@ -45,7 +45,7 @@ ns.Data:Register({
             { itemID = 16676, dropRate = 0.1823 },  -- Beaststalker's Gloves
             { itemID = 12335, dropRate = 0.17 },    -- Gemstone of Smolderthorn
             { itemID = 16250, dropRate = 0.02 },    -- Formula: Enchant Weapon - Superior Striking
-            { itemID = 262890 },                    -- Sealed Artisan's Writ
+            { itemID = 249519 },                    -- Formula: Frozen Heart of the Mountain
         } },
         { id = "MOTHER_SMOLDERWEB", name = "Mother Smolderweb", loot = {
             { itemID = 226404, dropRate = 1 },      -- Tarnished Undermine Real
@@ -69,6 +69,7 @@ ns.Data:Register({
             { itemID = 13252, dropRate = 0.16 },    -- Cloudrunner Girdle
             { itemID = 13253, dropRate = 0.14 },    -- Hands of Power
             { itemID = 12835, dropRate = 0.126 },   -- Plans: Annihilator
+            { itemID = 273115, dropRate = 0.0364 }, -- Blueprint: Iron Oven
             { itemID = 16250, dropRate = 0.02 },    -- Formula: Enchant Weapon - Superior Striking
         } },
         { id = "HALYCON", name = "Halycon", loot = {
@@ -78,6 +79,7 @@ ns.Data:Register({
             { itemID = 13211, dropRate = 0.2867 },  -- Slashclaw Bracers
             { itemID = 13210, dropRate = 0.14 },    -- Pads of the Dread Wolf
             { itemID = 16250, dropRate = 0.02 },    -- Formula: Enchant Weapon - Superior Striking
+            { itemID = 249428, dropRate = 0 },      -- Pristine Hide
         } },
         { id = "GIZRUL_THE_SLAVENER", name = "Gizrul the Slavener", loot = {
             { itemID = 226404, dropRate = 1 },      -- Tarnished Undermine Real
@@ -85,6 +87,7 @@ ns.Data:Register({
             { itemID = 13205, dropRate = 0.2833 },  -- Rhombeard Protector
             { itemID = 13206, dropRate = 0.2833 },  -- Wolfshear Leggings
             { itemID = 16718, dropRate = 0.1821 },  -- Wildheart Spaulders
+            { itemID = 249428, dropRate = 0.0714 }, -- Pristine Hide
         } },
         { id = "OVERLORD_WYRMTHALAK", name = "Overlord Wyrmthalak", loot = {
             { itemID = 12780, dropRate = 1 },       -- General Drakkisath's Command
@@ -172,6 +175,7 @@ ns.Data:Register({
             { itemID = 16716 },                     -- Wildheart Belt
             { itemID = 16717 },                     -- Wildheart Gloves
             { itemID = 13260 },                     -- Wind Dancer Boots
+            { itemID = 12219 },                     -- Unadorned Seal of Ascension
         } },
     },
 })

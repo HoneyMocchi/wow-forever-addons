@@ -272,27 +272,94 @@ function FDJ.PaintForeverEmblem()
 end
 
 
-local RAID_ICON = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\RaidExpansionIcon"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+local RAID_ICON = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\RaidSkullIcon"
+local RAID_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+local RAID_GLOW = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\TickGlow"
 local function BuildRaid(frame)
     local home = frame.homePanel
     local btn = CreateFrame("Button", nil, home)
     btn:SetSize(40, 40)
     btn:SetFrameLevel(home:GetFrameLevel() + 5)
+    btn.halo = btn:CreateTexture(nil, "BACKGROUND", nil, -1)
+    btn.halo:SetTexture(RAID_GLOW)
+    btn.halo:SetBlendMode("ADD")
+    btn.halo:SetVertexColor(1, 0.82, 0.35)
+    btn.halo:SetAlpha(0.75)
+    btn.halo:SetPoint("CENTER")
     local icon = btn:CreateTexture(nil, "ARTWORK")
     icon:SetTexture(RAID_ICON)
-    icon:SetAllPoints()
-    icon:SetDesaturated(true)
-    icon:SetAlpha(0.45)
+    icon:SetPoint("CENTER")
+    icon:SetSize(36, 36)
+    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    if btn.CreateMaskTexture and icon.AddMaskTexture then
+        local mask = btn:CreateMaskTexture()
+        mask:SetTexture(RAID_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        mask:SetAllPoints(icon)
+        icon:AddMaskTexture(mask)
+    end
     btn.icon = icon
-    btn:SetScript("OnEnter", function(self)
-        icon:SetAlpha(0.6)
+    btn.hl = btn:CreateTexture(nil, "HIGHLIGHT")
+    btn.hl:SetTexture(RAID_MASK)
+    btn.hl:SetBlendMode("ADD")
+    btn.hl:SetAlpha(0.25)
+    btn.hl:SetPoint("CENTER")
+    btn.hl:SetSize(36, 36)
+    btn:SetScript("OnMouseDown", function(self, button)
+        if button ~= "LeftButton" then return end
+        self.icon:ClearAllPoints()
+        self.icon:SetPoint("CENTER", 1, -1)
+    end)
+    btn:SetScript("OnMouseUp", function(self)
+        self.icon:ClearAllPoints()
+        self.icon:SetPoint("CENTER")
+    end)
+    btn:SetScript("OnClick", function()
+        if GameTooltip then GameTooltip:Hide() end
+        if PlaySound then pcall(PlaySound, (SOUNDKIT and SOUNDKIT.IG_ABILITY_PAGE_TURN) or 836) end
+        if FDJ.OpenRaidsPage then FDJ.OpenRaidsPage() end
+    end)
+
+
+
+
+    local function Tip(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(L("RAIDS_TITLE"), 1, 0.82, 0)
-        GameTooltip:AddLine(L("COMING_SOON"), 1, 1, 1)
+        local count = FDJ.RaidOpenCountText and FDJ.RaidOpenCountText()
+        if count then GameTooltip:AddLine(count, 1, 1, 1) end
         GameTooltip:Show()
+    end
+    btn:SetScript("OnEnter", function(self)
+        Tip(self)
+        self.tipT = 0
+        self:SetScript("OnUpdate", function(me, elapsed)
+            me.tipT = (me.tipT or 0) + elapsed
+            if me.tipT < 0.25 then return end
+            me.tipT = 0
+            if GameTooltip:IsOwned(me) then Tip(me) end
+        end)
     end)
-    btn:SetScript("OnLeave", function()
-        icon:SetAlpha(0.45)
+    btn:SetScript("OnLeave", function(self)
+        self:SetScript("OnUpdate", nil)
         GameTooltip:Hide()
     end)
     frame.foreverRaidButton = btn
@@ -302,6 +369,15 @@ end
 local function PlaceRaid(frame, emblem, size)
     local btn = frame.foreverRaidButton or BuildRaid(frame)
     btn:SetSize(size, size)
+    if btn.icon then
+        local inner = math.floor(size * 0.9 + 0.5)
+        btn.icon:SetSize(inner, inner)
+        if btn.hl then btn.hl:SetSize(inner, inner) end
+        if btn.halo then
+            local glow = math.floor(inner * 1.92 + 0.5)
+            btn.halo:SetSize(glow, glow)
+        end
+    end
     btn:ClearAllPoints()
     btn:SetPoint("LEFT", emblem, "RIGHT", size >= 40 and 12 or (size >= 30 and 10 or 8), 0)
     btn:Show()

@@ -63,7 +63,7 @@ local function SnapshotRun(r, now)
         shown[b.name]=true
         local k=killed[b.name]
         out.bosses[#out.bosses+1]={name=b.name,label=Label(FDJ.LocalizeBossName,b.name),npcID=b.npcID,
-            rare=not not b.rare, state=k and 'killed' or (b.rare and not (r.rareSeen and r.rareSeen[b.name]) and 'not found' or 'not killed'),
+            rare=not not b.rare, state=k and 'killed' or (b.rare and not (FDJ.RunLogRareLive and FDJ.RunLogRareLive(r, b.name) or (not FDJ.RunLogRareLive and r.rareSeen and r.rareSeen[b.name])) and 'not found' or 'not killed'),
             at=k and k.t, xp=k and k.x}
     end
     local d=FDJ.DB and FDJ.DB[r.dungeon]

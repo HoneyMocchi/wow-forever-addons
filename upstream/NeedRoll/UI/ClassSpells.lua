@@ -201,16 +201,9 @@ function ClassSpells.TabCount(classID, tab)
     return count
 end
 
--- The highest rank of `spell` the player knows, 0 for none; with
--- `spellBank` Enum.SpellBookSpellBank.Pet, the rank the player's pet knows.
--- A rank is only trained after the one before it, so the ranks under it
--- are known too.
-local function KnownRank(spell, spellBank)
-    for i = #spell.ranks, 1, -1 do
-        if C_SpellBook.IsSpellKnown(spell.ranks[i][RANK_SPELL], spellBank) then return i end
-    end
-    return 0
-end
+-- The highest rank of `spell` the player (or with `spellBank`, their pet)
+-- knows, 0 for none; Core/Trainers.lua's, which a class trainer's read uses too.
+local KnownRank = ns.Trainers.KnownRank
 
 -- Where the player stands with `spell` at `level`: `known`, the highest
 -- rank known; `trainFirst` to `trainLast`, the ranks a trainer teaches them

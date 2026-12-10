@@ -50,6 +50,22 @@ local bindingNames = {
 }
 BINDING_NAME_FOREVERDUNGEONJOURNAL_TOGGLE = bindingNames[bindingLocale] or "Open/Close Dungeon Journal"
 
+do
+    local names = {
+        deDE = "Dungeontracker schließen/öffnen",
+        frFR = "Fermer/Ouvrir le suivi de donjon",
+        esES = "Cerrar/Abrir el seguimiento de mazmorra",
+        esMX = "Cerrar/Abrir el seguimiento de mazmorra",
+        itIT = "Chiudi/Apri il tracker delle spedizioni",
+        ptBR = "Fechar/Abrir o rastreador de masmorra",
+        ruRU = "Закрыть/Открыть трекер подземелья",
+        koKR = "던전 추적기 닫기/열기",
+        zhCN = "关闭/打开地下城追踪器",
+        zhTW = "關閉/開啟地城追蹤器",
+    }
+    BINDING_NAME_FOREVERDUNGEONJOURNAL_TOGGLETRACKER = names[bindingLocale] or "Close/Open Dungeon Tracker"
+end
+
 
 
 

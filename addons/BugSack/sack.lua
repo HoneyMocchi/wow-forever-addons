@@ -18,14 +18,28 @@ local searchThrough = nil
 -- Frame state variables
 local currentErrorIndex = nil -- Index of the error in the currentSackContents currently shown
 local currentSackContents = nil -- List of all the errors currently navigated in the sack
-local currentSackSession = nil -- Current session ID available in the sack
 local currentErrorObject = nil
 
 local tabs = nil
 
 local countLabel, sessionLabel, textArea = nil, nil, nil
 local scrollArea, optionsFrame, wipeButton = nil, nil, nil
-local nextButton, prevButton, sendButton = nil, nil, nil
+local nextButton, prevButton, sendButton, copyButton, layerButton, repairButton
+local errorList, listSlider
+local listRows, visibleRows, listOffset = {}, 1, 0
+local rowHeight, listWidth = 22, 168
+local defaultWidth, defaultHeight = 598, 306
+local minWidth, minHeight, maxWidth, maxHeight = 516, 290, 1040, 640
+local copyError, displayText
+local ko = GetLocale() == "koKR"
+local labels = {
+	copy = ko and "오류 복사" or "Copy error",
+	copyHelp = ko and "전체 오류를 선택합니다. Ctrl+C로 복사하세요. Shift+클릭은 마크다운 형식입니다." or "Select the complete error, then press Ctrl+C. Shift-click uses Markdown.",
+	back = ko and "뒤로" or "Lower",
+	front = ko and "앞으로" or "Raise",
+	backHelp = ko and "다른 일반 UI 창 아래로 보냅니다." or "Place BugSack under other normal UI windows.",
+	frontHelp = ko and "일반 UI 창 높이로 되돌립니다." or "Return BugSack to the normal UI layer.",
+}
 local searchLabel, searchBox = nil, nil
 
 local sessionFormat = "%s - |cffff4411%s|r - |cff44ff44%d|r" -- <date> - <sent by> - <session id>
@@ -33,27 +47,104 @@ local countFormat = "%d/%d" -- 1/10
 local sourceFormat = L["Sent by %s (%s)"]
 local localFormat = L["Local (%s)"]
 
--- Updates the total bug count and so forth.
-local lastState = nil
-local function updateSackDisplay(forceRefresh)
-	if state ~= lastState then
-		forceRefresh = true
-	end
-	lastState = state
+local updateSackDisplay
 
-	for i, t in next, tabs do
-		if state == t:GetName() then
-			PanelTemplates_SelectTab(t)
+local function errorTitle(err)
+	-- 목록에는 첫 줄과 반복 횟수만 표시하고, 상세 보기에는 스택과 locals를 남깁니다.
+	local firstLine = (err.message or ""):match("[^\r\n]+") or ""
+	firstLine = firstLine:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|", "||")
+	return ("%dx  %s"):format(err.counter or -1, firstLine)
+end
+
+local function renderList()
+	local size = #currentSackContents
+	for rowNumber = 1, visibleRows do
+		local row = listRows[rowNumber]
+		if not row then
+			-- 한 화면 분량만 생성합니다. 스크롤하면 같은 버튼에 다른 오류를 표시합니다.
+			row = CreateFrame("Button", nil, errorList)
+			row:SetPoint("TOPLEFT", 2, -2 - (rowNumber - 1) * rowHeight)
+			row:SetPoint("TOPRIGHT", -15, -2 - (rowNumber - 1) * rowHeight)
+			row:SetHeight(rowHeight)
+			row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+			row.selected = row:CreateTexture(nil, "BACKGROUND")
+			row.selected:SetAllPoints()
+			row.selected:SetColorTexture(0.27, 0.46, 0.68, 0.45)
+			row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+			row.label:SetPoint("TOPLEFT", 5, -2)
+			row.label:SetPoint("BOTTOMRIGHT", -4, 2)
+			row.label:SetJustifyH("LEFT")
+			row.label:SetWordWrap(false)
+			row:SetScript("OnClick", function(self)
+				updateSackDisplay(false, self.errorIndex)
+			end)
+			row:SetScript("OnEnter", function(self)
+				GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT")
+				GameTooltip:AddLine(self.label:GetText(), 1, 1, 1, true)
+				GameTooltip:Show()
+			end)
+			row:SetScript("OnLeave", function(self)
+				if GameTooltip:IsOwned(self) then
+					GameTooltip:Hide()
+				end
+			end)
+			listRows[rowNumber] = row
+		end
+		-- BugGrabber는 오래된 순서로 저장하므로 목록에서만 순서를 뒤집습니다.
+		local index = size - listOffset - rowNumber + 1
+		local err = currentSackContents[index]
+		row.errorIndex = err and index or nil
+		if err then
+			row.label:SetText(errorTitle(err))
+			row.selected:SetShown(index == currentErrorIndex)
+		end
+		row:SetShown(err ~= nil)
+	end
+	for rowNumber = visibleRows + 1, #listRows do
+		listRows[rowNumber]:Hide()
+	end
+end
+
+local function refreshList(revealIndex)
+	visibleRows = math.max(1, math.floor((errorList:GetHeight() - 4) / rowHeight))
+	local size = #currentSackContents
+	local maxOffset = math.max(0, size - visibleRows)
+	local offset = listOffset
+	if revealIndex then
+		local rowNumber = size - revealIndex
+		offset = math.max(rowNumber - visibleRows + 1, math.min(offset, rowNumber))
+	end
+	offset = math.min(maxOffset, math.max(0, offset))
+	listSlider:SetMinMaxValues(0, math.max(maxOffset, 1))
+	listSlider:SetValue(offset)
+	listSlider:SetShown(maxOffset > 0)
+	listOffset = offset
+	renderList()
+end
+
+local lastState
+updateSackDisplay = function(forceRefresh, targetIndex)
+	forceRefresh = forceRefresh or state ~= lastState
+	lastState = state
+	for _, tab in ipairs(tabs) do
+		if state == tab:GetName() then
+			PanelTemplates_SelectTab(tab)
 		else
-			PanelTemplates_DeselectTab(t)
+			PanelTemplates_DeselectTab(tab)
 		end
 	end
 
 	local isOptions = state == "BugSackTabOptions"
+	if isOptions and textArea:HasFocus() then
+		textArea:ClearFocus()
+	end
 	optionsFrame:SetShown(isOptions)
+	errorList:SetShown(not isOptions)
 	scrollArea:SetShown(not isOptions)
 	nextButton:SetShown(not isOptions)
 	prevButton:SetShown(not isOptions)
+	copyButton:SetShown(not isOptions)
+	if repairButton then repairButton:SetShown(not isOptions) end
 	if sendButton then
 		sendButton:SetShown(not isOptions)
 	end
@@ -65,106 +156,83 @@ local function updateSackDisplay(forceRefresh)
 		return
 	end
 
-	if forceRefresh then
-		currentErrorObject = nil
-		currentErrorIndex = nil
-	else
-		currentErrorObject = currentSackContents and currentSackContents[currentErrorIndex]
-	end
-
-	if state == "BugSackTabAll" then
-		currentSackContents = addon:GetErrors()
-		currentSackSession = BugGrabber:GetSessionId()
-	elseif state == "BugSackTabSession" then
-		local s = BugGrabber:GetSessionId()
-		currentSackContents = addon:GetErrors(s)
-		currentSackSession = s
+	local session = BugGrabber:GetSessionId()
+	if state == "BugSackTabSession" then
+		currentSackContents = addon:GetErrors(session)
 	elseif state == "BugSackTabLast" then
-		local s = BugGrabber:GetSessionId() - 1
-		currentSackContents = addon:GetErrors(s)
-		currentSackSession = s
+		session = session - 1
+		currentSackContents = addon:GetErrors(session)
 	elseif state == "BugSackSearch" then
-		currentSackSession = -1
 		currentSackContents = searchResults
-	end
-
-	local size = #currentSackContents
-	local eo = nil
-
-	if forceRefresh then
-		-- We need to reset the currently shown error to the highest index
-		eo = currentSackContents[size]
-		currentErrorIndex = size
 	else
-		-- we need to adapt the currentErrorIndex index to the new error list
-		for i, v in next, currentSackContents do
-			if v == currentErrorObject then
-				currentErrorIndex = i
-				eo = v
+		currentSackContents = addon:GetErrors()
+	end
+	local size = #currentSackContents
+	local previous = currentErrorObject
+	local index = targetIndex
+	if not index and not forceRefresh and previous then
+		-- 새 오류가 도착하거나 오래된 오류가 밀려나도 읽던 오류 객체를 유지합니다.
+		for i, err in ipairs(currentSackContents) do
+			if err == previous then
+				index = i
 				break
 			end
 		end
 	end
-	if not eo then
-		eo = currentSackContents[currentErrorIndex]
+	if forceRefresh then
+		listOffset = 0
 	end
-	if not eo then
-		eo = currentSackContents[size]
-	end
-	if currentSackSession == -1 and eo then
-		currentSackSession = eo.session
-	end
-
-	if size > 0 then
-		local source = nil
-		if eo.source then
-			source = sourceFormat:format(eo.source, "error")
-		else
-			source = localFormat:format("error")
+	currentErrorIndex = index or size
+	local eo = currentSackContents[currentErrorIndex]
+	currentErrorObject = eo
+	if eo then
+		local source = eo.source and sourceFormat:format(eo.source, "error") or localFormat:format("error")
+		local timeText = tostring(eo.time)
+		if type(eo.time) == "number" then
+			local today = eo.session == BugGrabber:GetSessionId() and date("%Y%m%d") == date("%Y%m%d", eo.time)
+			timeText = date(today and "%H:%M:%S" or "%Y/%m/%d %H:%M:%S", eo.time)
 		end
-		if eo.session == BugGrabber:GetSessionId() and type(eo.time) == "number" and date("%d") == date("%d", eo.time) then
-			sessionLabel:SetText(sessionFormat:format(type(eo.time) == "number" and date("%H:%M:%S %p", eo.time) or tostring(eo.time), source, eo.session))
-		else
-			sessionLabel:SetText(sessionFormat:format(type(eo.time) == "number" and date("%Y/%m/%d %H:%M:%S", eo.time) or tostring(eo.time), source, eo.session))
-		end
+		sessionLabel:SetText(sessionFormat:format(timeText, source, eo.session))
 		countLabel:SetText(countFormat:format(currentErrorIndex, size))
-		textArea:SetText(addon:FormatError(eo))
-
-		if currentErrorIndex >= size then
-			nextButton:Disable()
-		else
-			nextButton:Enable()
-		end
-		if currentErrorIndex <= 1 then
-			prevButton:Disable()
-		else
-			prevButton:Enable()
-		end
-		if sendButton then
-			sendButton:Enable()
-		end
 	else
 		countLabel:SetText()
-		if currentSackSession == BugGrabber:GetSessionId() then
-			sessionLabel:SetText(("%s (%d)"):format(L["Today"], BugGrabber:GetSessionId()))
-		else
-			sessionLabel:SetText(("%d"):format(currentSackSession))
-		end
-		textArea:SetText(L["You have no bugs, yay!"])
-		nextButton:Disable()
-		prevButton:Disable()
-		if sendButton then
-			sendButton:Disable()
+		sessionLabel:SetText(session == BugGrabber:GetSessionId() and ("%s (%d)"):format(L["Today"], session) or tostring(session))
+	end
+
+	local changed = previous ~= eo
+	if changed and textArea:HasFocus() then
+		textArea:ClearFocus()
+	end
+	local formatted = eo and addon:FormatError(eo) or L["You have no bugs, yay!"]
+	if changed or formatted ~= displayText then
+		displayText = formatted
+		-- 새 오류나 반복 횟수 갱신이 Ctrl+C를 위해 선택한 텍스트를 덮어쓰지 않게 합니다.
+		if not copyError then
+			textArea:SetText(displayText)
 		end
 	end
+	if forceRefresh or changed then
+		textArea:SetCursorPosition(0)
+		scrollArea:SetVerticalScroll(0)
+	end
+
+	nextButton:SetEnabled(eo ~= nil and currentErrorIndex < size)
+	prevButton:SetEnabled(eo ~= nil and currentErrorIndex > 1)
+	copyButton:SetEnabled(eo ~= nil)
+	if repairButton then
+		repairButton:SetEnabled(eo ~= nil and not eo.source and WoWForeverGPT
+			and type(WoWForeverGPT.RequestBugRepair) == "function" or false)
+	end
+	if sendButton then
+		sendButton:SetEnabled(eo ~= nil)
+	end
+	refreshList((forceRefresh or changed or targetIndex) and currentErrorIndex or nil)
 end
+
 hooksecurefunc(addon, "UpdateDisplay", function()
-	if not window or not window:IsShown() then
-		return
+	if window and window:IsShown() then
+		updateSackDisplay()
 	end
-	-- can't just hook it right in because it would pass |self| as forceRefresh
-	local forceRefresh = currentErrorIndex and currentSackContents and currentErrorIndex == #currentSackContents
-	updateSackDisplay(forceRefresh)
 end)
 
 -- Only invoked when actually clicking a tab
@@ -182,11 +250,11 @@ local function setActiveMethod(tab)
 	updateSackDisplay(true)
 end
 
-local function clearSearch()
-	setActiveMethod("BugSackTabAll")
-end
-
-local function filterSack(editbox)
+local function filterSack(editbox, userInput)
+	-- SetText로 검색창을 비울 때는 탭을 전환하거나 목록을 다시 만들지 않습니다.
+	if not userInput then
+		return
+	end
 	for i, t in next, tabs do
 		PanelTemplates_DeselectTab(t)
 	end
@@ -198,11 +266,11 @@ local function filterSack(editbox)
 		state = "BugSackTabAll"
 	else
 		for i, err in next, searchThrough do
-			if err.message and err.message:find(text) then
+			if err.message and err.message:find(text, 1, true) then
 				searchResults[#searchResults + 1] = err
-			elseif err.stack and err.stack:find(text) then
+			elseif err.stack and err.stack:find(text, 1, true) then
 				searchResults[#searchResults + 1] = err
-			elseif err.locals and err.locals:find(text) then
+			elseif err.locals and err.locals:find(text, 1, true) then
 				searchResults[#searchResults + 1] = err
 			end
 		end
@@ -211,38 +279,219 @@ local function filterSack(editbox)
 	updateSackDisplay(true)
 end
 
+local showSendPopup
+do
+	local sendPopup, sendText, sendEditBox, sendConfirmButton, sendSession
+	function showSendPopup(session)
+		if not sendPopup then
+			sendPopup = isModern and CreateFrame("Frame", nil, UIParent, "PortraitFrameTexturedBaseTemplate") or CreateFrame("Frame", nil, UIParent)
+			sendPopup:Hide()
+			sendPopup:SetFrameStrata("DIALOG")
+			sendPopup:SetFixedFrameStrata(true)
+			sendPopup:SetFrameLevel(1005)
+			sendPopup:SetFixedFrameLevel(true)
+			sendPopup:SetSize(400, isModern and 164 or 140)
+			sendPopup:SetPoint("CENTER")
+			sendPopup:EnableMouse(true)
+
+			sendText = sendPopup:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+			sendText:SetSize(360, 0)
+			sendText:SetJustifyH("CENTER")
+			sendText:SetJustifyV("TOP")
+			sendText:SetNonSpaceWrap(true)
+
+			if isModern then
+				sendPopup:SetFrameLevelsFromBaseLevel(1005)
+				sendPopup:SetTitle(addonName)
+				sendPopup:SetTitleOffsets(0, 0)
+				sendPopup:SetBorder("HeldBagLayout")
+				sendPopup:SetPortraitTextureSizeAndOffset(38, -5, 0)
+				sendPopup:SetPortraitTextureRaw(133642)
+
+				sendText:SetPoint("TOP", 0, -40)
+			else
+				local border = CreateFrame("Frame", nil, sendPopup, "DialogBorderOpaqueTemplate")
+				border:SetAllPoints(sendPopup)
+
+				sendText:SetPoint("TOP", 0, -16)
+			end
+
+			sendEditBox = CreateFrame("EditBox", nil, sendPopup, "InputBoxTemplate")
+			sendEditBox:SetAutoFocus(false)
+			sendEditBox:SetSize(220, 20)
+			sendEditBox:SetPoint("TOP", sendText, "BOTTOM", 2, -12)
+			sendEditBox:SetTextInsets(0, 6, 0, 0)
+
+			local buttonTemplate = isModern and "SharedButtonTemplate" or "UIPanelButtonTemplate"
+			sendConfirmButton = CreateFrame("Button", nil, sendPopup, buttonTemplate)
+			sendConfirmButton:SetSize(128, 32)
+			sendConfirmButton:SetPoint("BOTTOMRIGHT", sendPopup, "BOTTOM", -6, 16)
+			sendConfirmButton:SetText(L["Send"])
+			sendConfirmButton:SetScript("OnClick", function()
+				local recipient = sendEditBox:GetText()
+				local sessionId = sendSession
+				sendPopup:Hide()
+				addon:SendBugsToUser(recipient, sessionId)
+			end)
+
+			local closeButton = CreateFrame("Button", nil, sendPopup, buttonTemplate)
+			closeButton:SetSize(128, 32)
+			closeButton:SetPoint("LEFT", sendConfirmButton, "RIGHT", 12, 0)
+			closeButton:SetText(CLOSE)
+			closeButton:SetScript("OnClick", function()
+				sendPopup:Hide()
+			end)
+
+			sendEditBox:SetScript("OnTextChanged", function(self)
+				local t = self:GetText():trim()
+				if strlenutf8(t) >= 2 and (isForever or not t:find("%s")) then
+					sendConfirmButton:Enable()
+				else
+					sendConfirmButton:Disable()
+				end
+			end)
+			sendEditBox:SetScript("OnEnterPressed", function()
+				if sendConfirmButton:IsEnabled() then
+					sendConfirmButton:Click()
+				end
+			end)
+			sendEditBox:SetScript("OnEscapePressed", function()
+				sendPopup:Hide()
+			end)
+
+			sendPopup:SetScript("OnHide", function()
+				sendEditBox:ClearFocus()
+				sendEditBox:SetText("")
+				sendSession = nil
+			end)
+		end
+
+		sendSession = session
+		local msg = L["Send all bugs from the currently viewed session (%d) in the sack to the player specified below."]:format(session)
+		sendText:SetText(msg)
+		sendEditBox:SetText("")
+		sendConfirmButton:Disable()
+		sendPopup:Show()
+		local height = (isModern and 134 or 110) + sendText:GetStringHeight()
+		sendPopup:SetHeight(height)
+		sendEditBox:SetFocus()
+	end
+end
+
+local copyAsMarkdown
+local function copyText(err)
+	local text = addon:FormatError(err, true)
+	-- Use the plain stack for Markdown as well. Color escapes and shortened
+	-- paths remain limited to the detail pane.
+	if copyAsMarkdown then return ("```\n%s\n```"):format(text:gsub("\n+$", "")) end
+	return text
+end
+
+local function setWindowLayer(lowered)
+	window:SetFrameStrata(lowered and "LOW" or "MEDIUM")
+	layerButton:SetText(lowered and labels.front or labels.back)
+end
+
+local function positionWindow(x, y)
+	local screenWidth, screenHeight = UIParent:GetSize()
+	local width, height = window:GetSize()
+	-- 프레임 전체 대신 제목줄의 일부만 화면에 남겨, 화면 가장자리로 밀 수 있고
+	-- 언제든 그 부분을 잡아 다시 가져올 수 있게 합니다.
+	local horizontalLimit = math.max(0, (screenWidth + width) / 2 - 52)
+	local minY = -(screenHeight + height) / 2 + 25
+	local maxY = (screenHeight - height) / 2 + 7
+	x = math.max(-horizontalLimit, math.min(x, horizontalLimit))
+	y = math.max(minY, math.min(y, maxY))
+	window:ClearAllPoints()
+	window:SetPoint("CENTER", UIParent, "CENTER", x, y)
+	window:SetUserPlaced(false)
+	return x, y
+end
+
+local function saveWindowSettings()
+	local x, y = window:GetCenter()
+	local parentX, parentY = UIParent:GetCenter()
+	if not (x and y and parentX and parentY) then
+		return
+	end
+	x, y = positionWindow(x - parentX, y - parentY)
+	local width, height = window:GetSize()
+	addon.db.sackWindow = { x = x, y = y, width = width, height = height, lowered = window:GetFrameStrata() == "LOW" }
+end
+
+local function applyWindowSettings()
+	local saved = type(addon.db.sackWindow) == "table" and addon.db.sackWindow or {}
+	local function boundedSize(value, fallback, minimum, maximum)
+		return math.max(minimum, math.min(tonumber(value) or fallback, maximum))
+	end
+	window:SetSize(boundedSize(saved.width, defaultWidth, minWidth, maxWidth),
+		boundedSize(saved.height, defaultHeight, minHeight, maxHeight))
+	positionWindow(tonumber(saved.x) or 0, tonumber(saved.y) or 0)
+	setWindowLayer(saved.lowered == true)
+end
+
 local function createBugSack()
 	window = CreateFrame("Frame", "BugSackFrame", UIParent, isModern and "PortraitFrameTemplate" or nil)
 	window:Hide()
 
-	local defaultLevel = 1000
-	window:SetFrameStrata("DIALOG")
-	window:SetFrameLevel(defaultLevel)
-	window:SetWidth(800)
-	window:SetHeight(310)
-	window:SetPoint("CENTER")
+	-- UI를 다시 불러오거나 해상도를 바꿔도 마지막 위치와 크기를 복원합니다.
 	window:SetMovable(true)
+	window:SetResizable(true)
 	window:EnableMouse(true)
-	window:RegisterForDrag("LeftButton")
-	window:SetClampedToScreen(true)
+	window:SetClampedToScreen(false)
+	if window.SetResizeBounds then
+		window:SetResizeBounds(minWidth, minHeight, maxWidth, maxHeight)
+	else
+		window:SetMinResize(minWidth, minHeight)
+		window:SetMaxResize(maxWidth, maxHeight)
+	end
+	tinsert(UISpecialFrames, window:GetName())
 	if isModern then
 		window:SetTitleOffsets(0, 0)
 		window:SetBorder("HeldBagLayout")
 		window:SetPortraitTextureSizeAndOffset(38, -5, 0)
 		window:SetPortraitTextureRaw(133642)
-		window.CloseButton:UnregisterAllEvents() -- Remove events registered by the template
+		window.CloseButton:UnregisterAllEvents()
+		window.CloseButton:SetScript("OnClick", addon.CloseSack)
 	end
-	window:SetScript("OnDragStart", window.StartMoving)
-	window:SetScript("OnDragStop", window.StopMovingOrSizing)
+
+	local moving
+	local function startMoving()
+		moving = true
+		window:StartMoving()
+	end
+	local function stopMoving()
+		if moving then
+			moving = nil
+			window:StopMovingOrSizing()
+			saveWindowSettings()
+		end
+	end
+
+	window:RegisterForDrag("LeftButton")
+	window:SetScript("OnDragStart", startMoving)
+	window:SetScript("OnDragStop", stopMoving)
 	window:SetScript("OnShow", function()
+		if currentSackContents and state ~= "BugSackTabOptions" then
+			refreshList(currentErrorIndex)
+		end
 		PlaySound(844) -- SOUNDKIT.IG_QUEST_LOG_OPEN
 	end)
 	window:SetScript("OnHide", function()
+		stopMoving()
+		textArea:ClearFocus()
+		searchBox:Hide()
+		searchLabel:Hide()
+		sessionLabel:Show()
+		searchThrough = nil
+		if state == "BugSackSearch" then
+			state = "BugSackTabAll"
+		end
 		currentErrorObject = nil
-		currentSackSession = nil
 		currentSackContents = nil
 		PlaySound(845) -- SOUNDKIT.IG_QUEST_LOG_CLOSE
 	end)
+
 
 	local titlebg
 	if not isModern then
@@ -314,7 +563,6 @@ local function createBugSack()
 		right:SetTexCoord(0.1171875, 0.2421875, 0, 1)
 
 		local close = CreateFrame("Button", nil, window, "UIPanelCloseButton")
-		close:SetFrameLevel(defaultLevel+1)
 		close:SetPoint("TOPRIGHT", isModern and -3 or 2, isModern and -3 or 1)
 		close:SetScript("OnClick", addon.CloseSack)
 	end
@@ -340,21 +588,15 @@ local function createBugSack()
 	end
 	sessionLabel:SetNormalFontObject("GameFontNormalLeft")
 	sessionLabel:SetHighlightFontObject("GameFontHighlightLeft")
-	sessionLabel:RegisterForClicks("LeftButtonUp", "LeftButtonDown", "RightButtonUp", "RightButtonDown")
-	sessionLabel:SetScript("OnHide", function()
-		window:StopMovingOrSizing()
-	end)
-	sessionLabel:SetScript("OnMouseUp", function()
-		window:StopMovingOrSizing()
-	end)
-	sessionLabel:SetScript("OnMouseDown", function()
-		window:StartMoving()
-	end)
+	sessionLabel:RegisterForClicks("LeftButtonUp", "LeftButtonDown")
+	sessionLabel:RegisterForDrag("LeftButton")
+	sessionLabel:SetScript("OnDragStart", startMoving)
+	sessionLabel:SetScript("OnDragStop", stopMoving)
 	sessionLabel:SetScript("OnDoubleClick", function()
 		sessionLabel:Hide()
 		searchLabel:Show()
 		searchBox:Show()
-		searchThrough = currentSackContents
+		searchThrough = state == "BugSackTabOptions" and addon:GetErrors() or currentSackContents
 	end)
 	sessionLabel:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT", -8, 8)
@@ -410,68 +652,156 @@ local function createBugSack()
 		self:ClearFocus()
 		self:SetText("")
 	end)
-	searchBox:SetScript("OnEscapePressed", clearSearch)
+	searchBox:SetScript("OnEscapePressed", addon.CloseSack)
 	searchBox:SetScript("OnTextChanged", filterSack)
 	searchBox:SetAutoFocus(false)
 	searchBox:Hide()
 
-	if isModern then
-		nextButton = CreateFrame("Button", "BugSackNextButton", window, "SharedButtonTemplate")
-		nextButton:SetPoint("BOTTOMRIGHT", window, isRetail and -5 or -8, isRetail and 5 or 8)
-	else
-		nextButton = CreateFrame("Button", "BugSackNextButton", window, "UIPanelButtonTemplate")
-		nextButton:SetPoint("BOTTOMRIGHT", window, -11, 16)
+	local buttonTemplate = isModern and "SharedButtonTemplate" or "UIPanelButtonTemplate"
+	local function footerButton(name, width, text, onClick)
+		local button = CreateFrame("Button", name, window, buttonTemplate)
+		button:SetSize(width, 25)
+		button:SetText(text)
+		button:SetScript("OnClick", onClick)
+		return button
 	end
-	nextButton:SetHeight(40)
-	nextButton:SetWidth(200)
-	nextButton:SetText(L["Next >"])
-	nextButton:SetScript("OnClick", function()
-		if IsShiftKeyDown() then
-			currentErrorIndex = #currentSackContents
-		else
-			currentErrorIndex = currentErrorIndex + 1
-		end
-		updateSackDisplay()
-	end)
-
-	if isModern then
-		prevButton = CreateFrame("Button", "BugSackPrevButton", window, "SharedButtonTemplate")
-		prevButton:SetPoint("BOTTOMLEFT", window, isRetail and 5 or 8, isRetail and 5 or 8)
-	else
-		prevButton = CreateFrame("Button", "BugSackPrevButton", window, "UIPanelButtonTemplate")
-		prevButton:SetPoint("BOTTOMLEFT", window, 14, 16)
-	end
-	prevButton:SetHeight(40)
-	prevButton:SetWidth(200)
-	prevButton:SetText(L["< Previous"])
-	prevButton:SetScript("OnClick", function()
-		if IsShiftKeyDown() then
-			currentErrorIndex = 1
-		else
-			currentErrorIndex = currentErrorIndex - 1
-		end
-		updateSackDisplay()
-	end)
-
-	if addon.Serialize then
-		sendButton = CreateFrame("Button", "BugSackSendButton", window, isModern and "SharedButtonTemplate" or "UIPanelButtonTemplate")
-		sendButton:SetPoint("LEFT", prevButton, "RIGHT")
-		sendButton:SetPoint("RIGHT", nextButton, "LEFT")
-		sendButton:SetHeight(40)
-		sendButton:SetText(L["Send bugs"])
-		sendButton:SetScript("OnClick", function()
-			local eo = currentSackContents[currentErrorIndex]
-			local popup = StaticPopup_Show("BugSackSendBugs", eo.session)
-			popup.data = eo.session
-			window:Hide()
+	local function addTooltip(button, getText)
+		button:SetScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_TOP")
+			GameTooltip:AddLine(getText(), 1, 1, 1, true)
+			GameTooltip:Show()
+		end)
+		button:SetScript("OnLeave", function(self)
+			if GameTooltip:IsOwned(self) then
+				GameTooltip:Hide()
+			end
 		end)
 	end
 
-	wipeButton = CreateFrame("Button", "BugSackWipeButton", window, isModern and "SharedButtonTemplate" or "UIPanelButtonTemplate")
-	wipeButton:SetPoint("LEFT", prevButton, "RIGHT")
-	wipeButton:SetPoint("RIGHT", nextButton, "LEFT")
-	wipeButton:SetHeight(40)
-	wipeButton:SetText(L["Wipe saved bugs"])
+	prevButton = footerButton("BugSackPrevButton", 94, L["< Previous"], function()
+		updateSackDisplay(false, IsShiftKeyDown() and 1 or currentErrorIndex - 1)
+	end)
+	prevButton:SetPoint("BOTTOMLEFT", 13, 10)
+	nextButton = footerButton("BugSackNextButton", 94, L["Next >"], function()
+		updateSackDisplay(false, IsShiftKeyDown() and #currentSackContents or currentErrorIndex + 1)
+	end)
+	nextButton:SetPoint("LEFT", prevButton, "RIGHT", 5, 0)
+
+	layerButton = footerButton("BugSackLayerButton", 72, labels.back, function()
+		setWindowLayer(window:GetFrameStrata() ~= "LOW")
+		saveWindowSettings()
+	end)
+	layerButton:SetPoint("BOTTOMRIGHT", -27, 10)
+	addTooltip(layerButton, function()
+		return window:GetFrameStrata() == "LOW" and labels.frontHelp or labels.backHelp
+	end)
+
+	copyButton = footerButton("BugSackCopyButton", 96, labels.copy, function()
+		if currentErrorObject then
+			-- 게임의 키보드 복사를 사용합니다. 오류 전체를 올려 두고 한 번에 선택합니다.
+			textArea:SetFocus()
+			copyError = currentErrorObject
+			copyAsMarkdown = IsShiftKeyDown()
+			textArea:SetText(copyText(copyError))
+			textArea:SetCursorPosition(0)
+			textArea:HighlightText()
+			copyButton:SetText("Ctrl+C")
+		end
+	end)
+	copyButton:SetPoint("RIGHT", layerButton, "LEFT", -5, 0)
+	addTooltip(copyButton, function() return labels.copyHelp end)
+
+	if isForever then
+		repairButton = footerButton("BugSackAIRepairButton", 100, ko and "AI 자동 수정" or "AI repair", function()
+			local err = currentErrorObject
+			if not err or err.source or not WoWForeverGPT or not WoWForeverGPT.RequestBugRepair then return end
+			-- Send the selected local error only. Captured locals can contain
+			-- character names or text and are never attached to this request.
+			local accepted, reason = WoWForeverGPT.RequestBugRepair(err.message, err.stack)
+			if not accepted then print("[BugSack AI] " .. reason) end
+		end)
+		repairButton:SetPoint("BOTTOM", 0, 10)
+		addTooltip(repairButton, function()
+			return ko and "선택한 오류를 WoW AI에 보내고 검증된 수정을 적용합니다."
+				or "Send the selected error to WoW AI and apply a validated fix."
+		end)
+	end
+
+	if addon.Serialize then
+		sendButton = footerButton("BugSackSendButton", 102, L["Send bugs"], function()
+			local eo = currentErrorObject
+			if eo then showSendPopup(eo.session) end
+		end)
+		sendButton:SetPoint("RIGHT", copyButton, "LEFT", -5, 0)
+	end
+
+	wipeButton = footerButton("BugSackWipeButton", 202, L["Wipe saved bugs"], function()
+		addon:Reset()
+	end)
+	wipeButton:SetPoint("BOTTOM", 0, 10)
+
+	errorList = CreateFrame("Frame", nil, window)
+	errorList:SetWidth(listWidth)
+	errorList:SetPoint("TOPLEFT", 12, isModern and -38 or -34)
+	errorList:SetPoint("BOTTOMLEFT", 12, 39)
+	errorList:EnableMouse(true)
+	errorList:EnableMouseWheel(true)
+	local listBackground = errorList:CreateTexture(nil, "BACKGROUND")
+	listBackground:SetAllPoints()
+	listBackground:SetColorTexture(0, 0, 0, 0.35)
+
+	listSlider = CreateFrame("Slider", nil, errorList)
+	listSlider:SetPoint("TOPRIGHT", -2, -3)
+	listSlider:SetPoint("BOTTOMRIGHT", -2, 3)
+	listSlider:SetWidth(10)
+	listSlider:SetOrientation("VERTICAL")
+	listSlider:SetValueStep(1)
+	listSlider:SetObeyStepOnDrag(true)
+	listSlider:EnableMouse(true)
+	local track = listSlider:CreateTexture(nil, "BACKGROUND")
+	track:SetAllPoints()
+	track:SetColorTexture(1, 1, 1, 0.11)
+	listSlider:SetThumbTexture("Interface\\Buttons\\UI-ScrollBar-Knob")
+	local thumb = listSlider:GetThumbTexture()
+	thumb:SetSize(10, 19)
+	thumb:SetTexCoord(0.20, 0.80, 0.125, 0.875)
+	listSlider:SetScript("OnValueChanged", function(_, value)
+		if currentSackContents then
+			local maxOffset = math.max(0, #currentSackContents - visibleRows)
+			listOffset = math.min(maxOffset, math.floor(value + 0.5))
+			renderList()
+		end
+	end)
+	errorList:SetScript("OnMouseWheel", function(_, delta)
+		if listSlider:IsShown() then
+			listSlider:SetValue(listSlider:GetValue() - delta * 3)
+		end
+	end)
+
+	local resize = CreateFrame("Button", nil, window)
+	resize:SetSize(17, 17)
+	resize:SetPoint("BOTTOMRIGHT", -6, 7)
+	resize:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+	resize:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+	local sizing
+	resize:SetScript("OnMouseDown", function(_, button)
+		if button == "LeftButton" then
+			sizing = true
+			window:StartSizing("BOTTOMRIGHT")
+		end
+	end)
+	local function stopSizing()
+		if sizing then
+			sizing = nil
+			window:StopMovingOrSizing()
+			saveWindowSettings()
+		end
+	end
+	resize:SetScript("OnMouseUp", stopSizing)
+	resize:SetScript("OnHide", stopSizing)
+	applyWindowSettings()
+
+
 	wipeButton:SetScript("OnClick", function()
 		addon:Reset()
 	end)
@@ -487,16 +817,16 @@ local function createBugSack()
 
 	if isModern then
 		scrollArea = CreateFrame("ScrollFrame", nil, window, "ScrollFrameTemplate")
-		scrollArea:SetPoint("TOPLEFT", window, "TOPLEFT", 8, -42)
-		scrollArea:SetPoint("BOTTOMRIGHT", nextButton, "TOPRIGHT", isRetail and -22 or -20, 2)
+		scrollArea:SetPoint("TOPLEFT", errorList, "TOPRIGHT", 10, 0)
+		scrollArea:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -24, 39)
 
 		textArea = CreateFrame("EditBox", "BugSackScrollText", scrollArea)
 		scrollArea:SetScrollChild(textArea)
 		textArea:SetTextColor(1, 1, 1, 1)
 	else
 		scrollArea = CreateFrame("ScrollFrame", nil, window, "UIPanelScrollFrameTemplate")
-		scrollArea:SetPoint("TOPLEFT", window, "TOPLEFT", 16, -36)
-		scrollArea:SetPoint("BOTTOMRIGHT", nextButton, "TOPRIGHT", -24, 8)
+		scrollArea:SetPoint("TOPLEFT", errorList, "TOPRIGHT", 10, 0)
+		scrollArea:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -30, 39)
 
 		textArea = CreateFrame("EditBox", "BugSackScrollText", scrollArea)
 		scrollArea:SetScrollChild(textArea)
@@ -505,40 +835,61 @@ local function createBugSack()
 	textArea:SetAutoFocus(false)
 	textArea:SetMultiLine(true)
 	textArea:SetFontObject(_G[addon.db.fontSize] or GameFontHighlightSmall)
-	textArea:SetMaxLetters(99999)
+	textArea:SetMaxLetters(0)
 	textArea:EnableMouse(true)
-	textArea:SetScript("OnEscapePressed", textArea.ClearFocus)
-	textArea:SetWidth(750)
+	textArea:SetScript("OnEscapePressed", addon.CloseSack)
+	textArea:SetScript("OnEditFocusLost", function()
+		if copyError then
+			copyError = nil
+			copyButton:SetText(labels.copy)
+			textArea:SetText(displayText or "")
+		end
+	end)
+	textArea:SetScript("OnTextChanged", function(self, userInput)
+		if userInput then
+			-- 복사할 수 있는 EditBox를 쓰되, 키 입력이나 붙여넣기로 로그가 바뀌지 않게 복구합니다.
+			self:SetText(copyError and copyText(copyError) or displayText or "")
+			if copyError then
+				self:HighlightText()
+			end
+		end
+	end)
+	scrollArea:HookScript("OnSizeChanged", function(_, width)
+		textArea:SetWidth(math.max(width, 1))
+	end)
+	textArea:SetWidth(math.max(scrollArea:GetWidth(), 1))
 
 	optionsFrame = CreateFrame("Frame", nil, window)
-	optionsFrame:SetAllPoints(scrollArea)
+	optionsFrame:SetPoint("TOPLEFT", errorList)
+	optionsFrame:SetPoint("BOTTOMRIGHT", scrollArea)
+	errorList:SetScript("OnSizeChanged", function()
+		if currentSackContents then
+			refreshList(state ~= "BugSackTabOptions" and currentErrorIndex or nil)
+		end
+	end)
 	addon:CreateOptionsTab(optionsFrame)
 
 	if isModern then
 		local allBugsTab = CreateFrame("Button", "BugSackTabAll", window, "PanelTabButtonTemplate")
 		allBugsTab:SetPoint("BOTTOMLEFT", 10, -30)
-		allBugsTab:SetClampedToScreen(true)
 		allBugsTab.Text:SetText(L["All bugs"])
 		allBugsTab:SetScript("OnClick", setActiveMethod)
 		allBugsTab.bugs = "all"
 
 		local currentSessionTab = CreateFrame("Button", "BugSackTabSession", window, "PanelTabButtonTemplate")
 		currentSessionTab:SetPoint("LEFT", allBugsTab, "RIGHT", 4, 0)
-		currentSessionTab:SetClampedToScreen(true)
 		currentSessionTab.Text:SetText(L["Current session"])
 		currentSessionTab:SetScript("OnClick", setActiveMethod)
 		currentSessionTab.bugs = "currentSession"
 
 		local previousSessionTab = CreateFrame("Button", "BugSackTabLast", window, "PanelTabButtonTemplate")
 		previousSessionTab:SetPoint("LEFT", currentSessionTab, "RIGHT", 4, 0)
-		previousSessionTab:SetClampedToScreen(true)
 		previousSessionTab.Text:SetText(L["Previous session"])
 		previousSessionTab:SetScript("OnClick", setActiveMethod)
 		previousSessionTab.bugs = "previousSession"
 
 		local optionsTab = CreateFrame("Button", "BugSackTabOptions", window, "PanelTabButtonTemplate")
 		optionsTab:SetPoint("LEFT", previousSessionTab, "RIGHT", 4, 0)
-		optionsTab:SetClampedToScreen(true)
 		optionsTab.Text:SetText(OPTIONS)
 		optionsTab:SetScript("OnClick", setActiveMethod)
 
@@ -584,7 +935,7 @@ local function createBugSack()
 		options:SetScript("OnClick", setActiveMethod)
 
 		tabs = { all, session, last, options }
-		local size = 500 / 3
+		local size = 112
 		for i, t in next, tabs do
 			PanelTemplates_TabResize(t, nil, size, size)
 			if i == 1 then
@@ -606,6 +957,14 @@ local function show()
 	end
 	updateSackDisplay(true)
 	window:Show()
+end
+
+function addon:ResetWindowPosition()
+	addon.db.sackWindow = nil
+	if window then
+		applyWindowSettings()
+	end
+	addon:OpenSack()
 end
 
 function addon:CloseSack()

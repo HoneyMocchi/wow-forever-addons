@@ -19,6 +19,16 @@ local SPAWN_LABEL = {
 local QUEST_ICON = "Interface\\GossipFrame\\ActiveQuestIcon"
 
 
+
+
+
+
+local SUMMON_QUESTS = {
+    ["Vectus"] = { quest = 4771, page = "Scholomance" },
+    ["Marduk Blackpool"] = { quest = 4771, page = "Scholomance" },
+}
+
+
 local CLICK_QUEST = {
     enUS = "Click to show quest", deDE = "Klicken, um die Quest anzuzeigen", frFR = "Cliquez pour afficher la quête",
     esES = "Haz clic para ver la misión", itIT = "Clicca per mostrare la missione", ptBR = "Clique para ver a missão",
@@ -281,6 +291,11 @@ end
 function FDJ.UpdateBossSummon(frame, boss, theme)
     local id = boss and tonumber(boss.summonItem)
     local spawn = boss and type(boss.spawnQuest) == "table" and tonumber(boss.spawnQuest.quest) and boss.spawnQuest or nil
+    local summonQuest = nil
+    if not spawn and boss and not tonumber(boss.summonItem) then
+        local sq = (type(boss.summonQuest) == "table" and boss.summonQuest) or SUMMON_QUESTS[boss.name]
+        if sq and tonumber(sq.quest) then spawn, summonQuest = sq, true end
+    end
     if not id and not spawn then
         if button then button:Hide() end
         return
@@ -299,8 +314,8 @@ function FDJ.UpdateBossSummon(frame, boss, theme)
         end
         button.itemID, button.chain = nil, nil
         button.questID, button.questPage = qid, spawn.page
-        button.label:SetText(Pick(SPAWN_LABEL))
-        button.icon:SetTexture(QUEST_ICON)
+        button.label:SetText(Pick(summonQuest and LABEL or SPAWN_LABEL))
+        button.icon:SetTexture(summonQuest and "Interface\\GossipFrame\\AvailableQuestIcon" or QUEST_ICON)
         button.name:SetText(qname or ("#" .. qid))
         theme = type(theme) == "table" and theme or {}
         QuestListStyle(button.label, theme.muted or { 0.80, 0.72, 0.56 })

@@ -193,6 +193,7 @@ FDJ.BOSS_LEVELS = {
         ["Hearthsinger Forresten"] = "57",
         ["The Unforgiven"] = "57",
         ["Timmy the Cruel"] = "58",
+        ["Crimson Hammersmith"] = "60",
         ["Malor the Zealous"] = "60",
         ["Postmaster Malown"] = "60",
         ["Ezra Grimm"] = "61",
@@ -205,6 +206,7 @@ FDJ.BOSS_LEVELS = {
         ["Magistrate Barthilas"] = "58",
         ["Nerub'enkan"] = "60",
         ["Baroness Anastari"] = "59",
+        ["Black Guard Swordsmith"] = "61-62",
         ["Maleki the Pallid"] = "61",
         ["Ramstein the Gorger"] = "61",
         ["Baron Rivendare"] = "62",
@@ -624,6 +626,8 @@ FDJ.STATIC_DISPLAY_IDS = {
     [14516] = 14591,
     [16118] = 16020,
     [11058] = 10475,
+    [11120] = 10637,
+    [11121] = 775,
 
 
     [13282] = 11172,
@@ -726,6 +730,28 @@ FDJ.STATIC_DISPLAY_IDS = {
     [262297] = 143122,
     [261993] = 143129,
     [247412] = 130499,
+
+    [249790] = 136071,
+    [250081] = 136165,
+    [250070] = 140148,
+    [250077] = 136184,
+    [253861] = 138023,
+    [256409] = 139553,
+    [250076] = 137771,
+    [257638] = 140306,
+    [250075] = 138177,
+    [249787] = 136065,
+    [250074] = 136167,
+    [250078] = 137726,
+    [10184] = 8570,
+    [272679] = 147133,
+    [278397] = 142071,
+    [259867] = 141938,
+    [259902] = 144154,
+    [259904] = 145087,
+    [259905] = 105317,
+    [259907] = 144670,
+    [259911] = 142070,
 }
 
 
@@ -822,6 +848,8 @@ FDJ.TRASH_MOB_DISPLAY_IDS = {
     ["Mana Remnant"] = 14272,
     ["Arcane Aberration"] = 14253,
     ["Residual Monstrosity"] = 14254,
+
+    ["Gordok Brute"] = 12473,
 
 
     ["Arcane Torrent"] = 10315,

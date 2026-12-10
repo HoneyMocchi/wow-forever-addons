@@ -28,12 +28,15 @@ ns.Data:Register({
             { itemID = 18334, dropRate = 0.0042 },  -- Libram of Protection
             { itemID = 18333, dropRate = 0.0023 },  -- Libram of Focus
             { itemID = 18332, dropRate = 0.0019 },  -- Libram of Rapidity
+            { itemID = 18268 },                     -- Gordok Inner Door Key
+            { itemID = 18250 },                     -- Gordok Shackle Key
         } },
         { id = "STOMPER_KREEG", name = "Stomper Kreeg", loot = {
             { itemID = 18425, dropRate = 0.4 },     -- Kreeg's Mug
             { itemID = 18334, dropRate = 0.0078 },  -- Libram of Protection
             { itemID = 18333, dropRate = 0.0068 },  -- Libram of Focus
             { itemID = 18332, dropRate = 0.0039 },  -- Libram of Rapidity
+            { itemID = 251452 },                    -- Plans: Martyr's Legplates
         } },
         { id = "GUARD_FENGUS", name = "Guard Fengus", loot = {
             { itemID = 18459, dropRate = 0.125 },   -- Gallant's Wristguards
@@ -65,6 +68,7 @@ ns.Data:Register({
             { itemID = 18334, dropRate = 0.0041 },  -- Libram of Protection
             { itemID = 18332, dropRate = 0.0026 },  -- Libram of Rapidity
             { itemID = 18333, dropRate = 0.0024 },  -- Libram of Focus
+            { itemID = 18250 },                     -- Gordok Shackle Key
         } },
         { id = "CAPTAIN_KROMCRUSH", name = "Captain Kromcrush", loot = {
             { itemID = 18507, dropRate = 0.25 },    -- Boots of the Full Moon
@@ -76,7 +80,7 @@ ns.Data:Register({
             { itemID = 18332, dropRate = 0.0022 },  -- Libram of Rapidity
         } },
         { id = "CHORUSH_THE_OBSERVER", name = "Cho'Rush the Observer", loot = {
-            { itemID = 272022, dropRate = 1 },      -- Earthstone Diamond Pinky Ring
+            { itemID = 18358, dropRate = 1 },       -- The Arcanist's Cookbook
             { itemID = 18484, dropRate = 0.25 },    -- Cho'Rush's Blade
             { itemID = 18490, dropRate = 0.25 },    -- Insightful Hood
             { itemID = 18483, dropRate = 0.25 },    -- Mana Channeling Wand
@@ -84,15 +88,10 @@ ns.Data:Register({
             { itemID = 18333, dropRate = 0.0396 },  -- Libram of Focus
             { itemID = 18332, dropRate = 0.0396 },  -- Libram of Rapidity
             { itemID = 18334, dropRate = 0.02 },    -- Libram of Protection
-            { itemID = 18520 },                     -- Barbarous Blade
-            { itemID = 18525 },                     -- Bracers of Prosperity
-            { itemID = 18523 },                     -- Brightly Glowing Stone
-            { itemID = 18526 },                     -- Crown of the Ogre King
-            { itemID = 18521 },                     -- Grimy Metal Boots
-            { itemID = 18527 },                     -- Harmonious Gauntlets
         } },
         { id = "KING_GORDOK", name = "King Gordok", loot = {
             { itemID = 19258, dropRate = 1 },       -- Ace of Warlords
+            { itemID = 272022, dropRate = 1 },      -- Earthstone Diamond Pinky Ring
             { itemID = 18522, dropRate = 0.25 },    -- Band of the Ogre King
             { itemID = 18520, dropRate = 0.25 },    -- Barbarous Blade
             { itemID = 18525, dropRate = 0.25 },    -- Bracers of Prosperity
@@ -105,15 +104,6 @@ ns.Data:Register({
             { itemID = 18334, dropRate = 0.0043 },  -- Libram of Protection
             { itemID = 18333, dropRate = 0.0022 },  -- Libram of Focus
             { itemID = 18332, dropRate = 0.0016 },  -- Libram of Rapidity
-            { itemID = 18484 },                     -- Cho'Rush's Blade
-            { itemID = 18529 },                     -- Elemental Plate Girdle
-            { itemID = 18478 },                     -- Hyena Hide Jerkin
-            { itemID = 18490 },                     -- Insightful Hood
-            { itemID = 18483 },                     -- Mana Channeling Wand
-            { itemID = 18476 },                     -- Mud Stained Boots
-            { itemID = 18485 },                     -- Observer's Shield
-            { itemID = 18482 },                     -- Ogre Toothpick Shooter
-            { itemID = 18480 },                     -- Scarab Plate Helm
         } },
         { id = "GORDOK_TRIBUTE", name = "Gordok Tribute", note = "Tribute run chest", loot = {
             { itemID = 18528, dropRate = 0.3333 },  -- Cyclone Spaulders

@@ -1,10 +1,10 @@
-## Interface: 120105, 120105, 16001, 50504, 40402, 30403, 20506, 11509
+## Interface: 120107, 120107, 16001, 50504, 40402, 30403, 20506, 11509
 ## Author: Deepac
 ## X-GameType: [Game]
 ## X-GameFamily: [Family]
 ## IconTexture: Interface\AddOns\MacroToolkit\mtsm
 ## Title: MacroToolkit Icon Data
-## Version: v2.3.53
+## Version: v2.3.54
 ## Notes: Load on demand data for MacroToolkit
 ## LoadOnDemand: 1
 ## RequiredDeps: MacroToolkit

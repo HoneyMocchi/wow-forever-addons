@@ -73,6 +73,8 @@ local checkPanel = {
             get = function() return MT.db.profile.override end,
             set = function(info, value)
                     MT.db.profile.override = value
+                    -- On Forever the option controls the window redirect only.
+                    if MT.isForever then return end
                     if value then
                         MT.origMTText = MT.origMTText or MacroFrameText
                         MacroFrameText = MacroToolkitText or MacroFrameText

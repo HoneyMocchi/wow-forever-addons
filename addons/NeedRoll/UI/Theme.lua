@@ -106,12 +106,15 @@ local palettes = {
         flowLine       = Hex("2B465A"),
         flowDone       = Hex("3B875B"),
         -- A questline's goal, its step done inside the dungeon whose page it
-        -- is: a purple no other mark uses, its card's outline and glow
-        -- (`goal`), the card's tint (`goalFill`) and the words beside it
-        -- (`goalText`).
-        goal           = Hex("B48CFF"),
-        goalFill       = Hex("B48CFF", 0.14),
-        goalText       = Hex("D9C6FF"),
+        -- is, kept quiet (Mike, 2026-12-05: the purple was jarring): the
+        -- text colour, faint, for its card's outline and glow (`goal`), a
+        -- light wash of it for the card's tint (`goalFill`) and most of it
+        -- for the words beside it (`goalText`). The goal's icon before its
+        -- name (`Theme.goalAtlas`, the Bountiful Delve icon) is what marks it.
+        goal           = Hex("C1EEFF", 0.35),
+        goalFill       = Hex("C1EEFF", 0.06),
+        goalText       = Hex("C1EEFF", 0.75),
+        disenchant     = Hex("B48CFF"),    -- a Disenchant roll's word (RunPage.ChoiceColor)
         rule       = Hex("3B875B"),        -- the heavy line under a section heading (Attunement)
         divider    = Hex("FFD100"),        -- the thin rule between a page's sections (Theme:Divider)
         -- Common (white) item names; the game's own white reads as grey here,
@@ -184,11 +187,11 @@ local palettes = {
         -- (as `complete`) where a line joins two finished quests.
         flowLine       = Hex("4A4540"),
         flowDone       = Hex("1AFF1A"),
-        -- A questline's goal: modern's purple, its tint a touch stronger to
-        -- show over the parchment.
-        goal           = Hex("B48CFF"),
-        goalFill       = Hex("B48CFF", 0.18),
-        goalText       = Hex("D9C6FF"),
+        -- A questline's goal, quiet as modern's, in the game's white.
+        goal           = Hex("FFFFFF", 0.35),
+        goalFill       = Hex("FFFFFF", 0.06),
+        goalText       = Hex("C8C8C8"),
+        disenchant     = Hex("B48CFF"),
         -- The game's QuestDifficultyColors.
         levelTrivial    = Hex("808080"),
         levelEasy       = Hex("40BF40"),
@@ -238,6 +241,9 @@ palettes.dark = PaletteWith(palettes.modern, {
     shutFill       = Hex("E6E6E6", 0.04),
     shutEdge       = Hex("E6E6E6", 0.18),
     shutFillLit    = Hex("333333", 0.30),
+    goal           = Hex("E6E6E6", 0.35),
+    goalFill       = Hex("E6E6E6", 0.06),
+    goalText       = Hex("E6E6E6", 0.75),
     flowLine       = Hex("3A3A3A"),
     levelTrivial    = Hex("E6E6E6", 0.40),
     band       = Hex("E6E6E6", 0.035),
@@ -268,16 +274,21 @@ Theme.textScale = { normal = 1 }
 
 -- Window metrics.
 Theme.size = {
-    width = 1040, height = 540,
+    -- The content pane gets the width the first pane (instanceList, 260) and
+    -- the middle pane (middlePane, 315 on every tab) leave, less four
+    -- gutters: 469 at 1092, 389 at 1012, about the least the Classes tab's
+    -- planner strip and the side-by-side reward columns fit in.
+    width = 1092, height = 540,
     -- Smallest the window can be dragged to: item names in the two-column
     -- loot grid and the footer hint still fit, and every pane keeps a few rows.
-    minWidth = 960, minHeight = 460,
+    minWidth = 1012, minHeight = 460,
     header = 44, tabs = 34, footer = 32,
     paneLabel = 42,  -- the strip at the top of the two list panes (label, faction switch)
-    instanceList = 260, encounterList = 190,  -- instanceList: the first pane on every tab
-    -- The second pane where it lists quests by name (Dungeons, Raids and the
-    -- Classes tab's sections), wider than encounterList so they fit.
-    questList = 263,
+    instanceList = 260,  -- the first pane on every tab
+    -- The middle pane on every tab (the encounter list, the recipe list, the
+    -- Classes tab's sections, the run history's list): one width everywhere,
+    -- wide enough for recipe and quest names (Mike, 2026-11-27).
+    middlePane = 315,
     row = 30, itemRow = 54, pad = 14, gutter = 12, edge = 8,
 }
 
@@ -287,12 +298,13 @@ Theme.size = {
 Theme.size.scrollBottom = Theme.size.pad / 2
 
 -- Large text: as big as lets the smallest window still fit a Steam Deck's
--- 1280x800 screen (4/3: the width is what limits it).
+-- 1280x800 screen (1280 / 1012, about 1.26: the width is what limits it).
 Theme.textScale.large = math.min(1280 / Theme.size.minWidth, 800 / Theme.size.minHeight)
 
 -- The Shopping List pane on top of the window's scale: 1.15x bigger at
--- Normal; at Large the window's own 4/3 is already bigger than that, so it
--- adds nothing (1.15 on top would make it 1.53x and crowd the 1280x800 screen).
+-- Normal; at Large the window's own scale (about 1.26) is already bigger
+-- than that, so it adds nothing (1.15 on top would make it 1.45x and crowd
+-- the 1280x800 screen).
 Theme.shoppingScale = { normal = 1.15, large = 1 }
 
 local FONT = STANDARD_TEXT_FONT
@@ -416,9 +428,10 @@ local function ElvUIPalette(media)
         shutFillLit    = Value(0.18),
         flowLine       = media.border,  -- the cards' shutEdge, as modern's
         flowDone       = modern.complete,
-        goal           = modern.goal,
-        goalFill       = modern.goalFill,
-        goalText       = modern.goalText,
+        goal           = Hex("FFFFFF", 0.35),
+        goalFill       = Hex("FFFFFF", 0.06),
+        goalText       = Hex("FFFFFF", 0.75),
+        disenchant     = modern.disenchant,
         rule       = Value(1),
         divider    = Value(1),
         common     = modern.common,
@@ -816,8 +829,36 @@ function Theme:FitAtlas(tex, atlas, size)
     end
 end
 
+-- `atlas` as text markup, `size` square and `offsetY` up from where the text
+-- puts it (negative: down).
+function Theme:AtlasMarkup(atlas, size, offsetY)
+    return ("|A:%s:%d:%d:0:%d|a"):format(atlas, size, size, offsetY)
+end
+
+-- `atlas` as text markup with `crop` of each edge left out, `size` square and
+-- `offsetY` up from where the text puts it (negative: down). An atlas with
+-- empty space round its art shows bigger this way, and the line grows no
+-- taller. |T markup takes the file's size and the cut in its pixels. Nil when
+-- the client doesn't say where the atlas lies.
+function Theme:CroppedAtlasMarkup(atlas, size, crop, offsetY)
+    local info = C_Texture.GetAtlasInfo(atlas)
+    local u = info and (info.rightTexCoord - info.leftTexCoord) -- the atlas's share of the file, across and down
+    local v = info and (info.bottomTexCoord - info.topTexCoord)
+    if not (info and info.file and u > 0 and v > 0) then return nil end
+    local fileWidth, fileHeight = info.width / u, info.height / v
+    local function Pixels(coord, fileSize) return math.floor(coord * fileSize + 0.5) end
+    local left, right = info.leftTexCoord + u * crop, info.rightTexCoord - u * crop
+    local top, bottom = info.topTexCoord + v * crop, info.bottomTexCoord - v * crop
+    return ("|T%s:%d:%d:0:%d:%d:%d:%d:%d:%d:%d|t"):format(info.file, size, size, offsetY,
+        Pixels(1, fileWidth), Pixels(1, fileHeight), Pixels(left, fileWidth), Pixels(right, fileWidth),
+        Pixels(top, fileHeight), Pixels(bottom, fileHeight))
+end
+
 -- Trims the border baked into Blizzard's square icons: 8% off each side.
 Theme.iconCrop = { 0.08, 0.92, 0.08, 0.92 }
+
+-- The question mark, for an item or icon the game hasn't sent yet, or one it has none for.
+Theme.QUESTION_ICON = 134400
 
 function Theme:CropIcon(texture)
     texture:SetTexCoord(unpack(self.iconCrop))
@@ -850,6 +891,7 @@ Theme.media = {
     rounded = MEDIA .. "Rounded",
     roundedBorder = MEDIA .. "RoundedBorder",
     roundedBorder2 = MEDIA .. "RoundedBorder2", -- 2px, for the active loot panel
+    softDot = MEDIA .. [[ZoneQuests\OutlineDot]], -- white, fading smoothly from its middle to nothing at its edge
 }
 
 -- The client drops an image file once nothing on screen shows it, and
@@ -1194,36 +1236,50 @@ function Theme:NativePill(parent, symbol)
     return pill
 end
 
--- A pill that asks once before it acts, as "Clear list" does: the first
--- click turns it red and shows `confirmLabel` for CONFIRM_SECONDS, or until
--- it is hidden; a second click in that time calls `onConfirm`.
+-- How long a button that asks once before it acts (Theme:ArmOnClick) waits
+-- for the second click.
 local CONFIRM_SECONDS = 3
+Theme.CONFIRM_SECONDS = CONFIRM_SECONDS
 
-function Theme:ConfirmPill(parent, symbol, label, confirmLabel, onConfirm)
-    local pill = self:Pill(parent, symbol)
-    local function Reset()
-        pill.armed = nil
-        pill:SetLabel(label)
-        pill:SetTone(nil)
+-- Makes `button` ask once before it acts: the first click arms it
+-- (button.isArmed) and calls showArmed(button, true); a second click within
+-- CONFIRM_SECONDS disarms it and calls onConfirm(). Running out of time or
+-- the button hiding disarms it, with showArmed(button, false). Sets the
+-- button's OnClick and OnHide; used by Theme:ConfirmPill and the run
+-- tracker's reset button (UI/RunTracker.lua).
+function Theme:ArmOnClick(button, showArmed, onConfirm)
+    local function Disarm()
+        button.isArmed = nil
+        showArmed(button, false)
     end
-    pill:SetScript("OnClick", function()
-        if pill.armed then
-            Reset()
+    button:SetScript("OnClick", function()
+        if button.isArmed then
+            Disarm()
             onConfirm()
             return
         end
-        pill.armed = true
-        pill:SetLabel(confirmLabel)
-        pill:SetTone(Theme.color.incomplete)
-        -- Only this click's timer resets it, not one left from an earlier click.
+        button.isArmed = true
+        showArmed(button, true)
+        -- Only this click's timer disarms it, not one left from an earlier click.
         local token = {}
-        pill.token = token
+        button.armToken = token
         C_Timer.After(CONFIRM_SECONDS, function()
-            if pill.token == token and pill.armed then Reset() end
+            if button.armToken == token and button.isArmed then Disarm() end
         end)
     end)
-    pill:SetScript("OnHide", Reset)
-    Reset()
+    button:SetScript("OnHide", Disarm)
+    Disarm()
+end
+
+-- A pill that asks once before it acts, as "Clear list" does: the first
+-- click turns it red and shows `confirmLabel` for CONFIRM_SECONDS, or until
+-- it is hidden; a second click in that time calls `onConfirm`.
+function Theme:ConfirmPill(parent, symbol, label, confirmLabel, onConfirm)
+    local pill = self:Pill(parent, symbol)
+    self:ArmOnClick(pill, function(_, isArmed)
+        pill:SetLabel(isArmed and confirmLabel or label)
+        pill:SetTone(isArmed and Theme.color.incomplete or nil)
+    end, onConfirm)
     return pill
 end
 
@@ -1621,10 +1677,16 @@ function Theme:Glow(frame, color, reach)
     return glow
 end
 
--- The purple portal that marks a questline's goal (a step done inside the
--- dungeon whose questline it is) on its page, its fold and the quest page.
-Theme.portalAtlas = "PortalPurple"
-Theme.portalMark = ("|A:%s:0:0|a"):format(Theme.portalAtlas) -- in a line of text, as tall as the text
+-- The icon that marks a questline's goal (a step done inside the dungeon
+-- whose questline it is) on its page, its fold and the quest page: the
+-- game's Bountiful Delve icon (Mike, 2026-12-05; the purple portal before).
+Theme.goalAtlas = "delves-bountiful"
+
+-- Before `body` text (12, the goal's fold row: 20 and 1 down, its bottom
+-- on the text's) and `small` text (10, the goal's ribbon and Leads to line:
+-- 16 and 1 down), each set by eye in the game (Mike, 2026-12-05).
+Theme.goalMark = Theme:AtlasMarkup(Theme.goalAtlas, 20, -1)
+Theme.goalMarkSmall = Theme:AtlasMarkup(Theme.goalAtlas, 16, -1)
 
 -- A chip's underline (the recipe chips, the map's floor tabs, Settings):
 -- as wide as `text`, 1.5 under it, solid across its middle 40% and fading
@@ -1994,7 +2056,7 @@ local function AddMenuRows(menu)
         self.rows[self.used] = row
         row:ClearAllPoints()
         row.count:SetText("")
-        row.armed = nil
+        row.isArmed = nil
         row.text:SetText(text)
         Theme:SetTextColor(row.text, color)
         row:SetScript("OnClick", onClick)
@@ -2009,8 +2071,8 @@ local function AddMenuRows(menu)
     -- `confirmLabel` in red, a second closes the menu and calls `onConfirm`.
     function menu:AddConfirmRow(label, confirmLabel, onConfirm)
         return self:AddRow(label, Theme.color.muted, function(row)
-            if not row.armed then
-                row.armed = true
+            if not row.isArmed then
+                row.isArmed = true
                 row.text:SetText(confirmLabel)
                 Theme:SetTextColor(row.text, Theme.color.incomplete)
                 return
@@ -2066,6 +2128,25 @@ function Theme:Menu(parent, width)
     return AddMenuRows(menu)
 end
 
+local MENU_PILL_ARROW_INSET = 9  -- a menu pill's chevron, in from its right
+local MENU_PILL_ARROW_ROOM = 14  -- what pill:SetLabel adds to the pill's width for the chevron
+
+-- A pill that opens a Theme:Menu (the Wishlist's list button, the run history's dropdowns): a
+-- Theme:Pill with a down chevron (Theme:SortMark) at its right, pill.arrow. pill:SetLabel sizes it
+-- to its words and the chevron. The caller makes the menu and opens it in the pill's OnClick.
+function Theme:MenuPill(parent)
+    local pill = self:Pill(parent)
+    pill.arrow = self:SortMark(pill)
+    pill.arrow:SetPoint("RIGHT", -MENU_PILL_ARROW_INSET, 0)
+    pill.arrow:SetDescending(true)
+    local SetLabel = pill.SetLabel
+    function pill.SetLabel(button, label)  -- called as pill:SetLabel(label)
+        SetLabel(button, label)
+        button:SetWidth(button:GetWidth() + MENU_PILL_ARROW_ROOM)
+    end
+    return pill
+end
+
 local UNDERLINE_RUN = 6  -- how far a switch's underline fades out past its word
 
 -- The faction crest NeedRoll shows for "Alliance" or "Horde" (switches, the
@@ -2085,6 +2166,14 @@ local CLASS_TCOORDS = {
     PRIEST = { 0.49609375, 0.7421875, 0.25, 0.5 }, WARLOCK = { 0.7421875, 0.98828125, 0.25, 0.5 },
     PALADIN = { 0, 0.25, 0.5, 0.75 },
 }
+local CLASS_CIRCLES_PIXELS = 256  -- the class circles file's width and height, for |T markup's texel coords
+
+-- Class `token`'s square on the class circles file: { left, right, top, bottom }
+-- from 0 to 1, nil for a token it has no icon for.
+local function ClassCircleCoords(token)
+    return token and ((CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[token]) or CLASS_TCOORDS[token])
+end
+
 local BADGE_OPENING = 0.84 * 1.15 * 1.15  -- a class badge's icon, of the badge's width
 local BADGE_ATLAS_SHARE = 0.8             -- an atlas in a badge (badge:SetIcon), of that icon's width
 
@@ -2123,7 +2212,7 @@ function Theme:ClassBadge(parent, size)
     badge.icon:SetSize(size * BADGE_OPENING, size * BADGE_OPENING)
     badge.icon:SetTexture(CLASS_CIRCLES)
     function badge:SetClass(token)
-        local coords = token and ((CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[token]) or CLASS_TCOORDS[token])
+        local coords = ClassCircleCoords(token)
         self:SetShown(coords ~= nil)
         if not coords then return end
         self.icon:SetTexCoord(unpack(coords))
@@ -2146,6 +2235,18 @@ function Theme:ClassBadge(parent, size)
         Theme:CropIcon(badge.icon)
     end
     return badge
+end
+
+-- Class `token`'s round icon (a class badge's, without the ring) as text
+-- markup, `size` square, `offsetY` up from where the text puts it (negative:
+-- down). Nil for a token with no icon.
+function Theme:ClassIconMarkup(token, size, offsetY)
+    local coords = ClassCircleCoords(token)
+    if not coords then return nil end
+    local function Texel(share) return math.floor(share * CLASS_CIRCLES_PIXELS + 0.5) end
+    return ("|T%s:%d:%d:0:%d:%d:%d:%d:%d:%d:%d|t"):format(CLASS_CIRCLES, size, size, offsetY,
+        CLASS_CIRCLES_PIXELS, CLASS_CIRCLES_PIXELS,
+        Texel(coords[1]), Texel(coords[2]), Texel(coords[3]), Texel(coords[4]))
 end
 
 -- The insignia's height beside text in `font` (30px by 14pt text).
@@ -2587,6 +2688,17 @@ function Theme:SetRowItem(row, itemID, redraw)
     row.name:SetText(name)
     row.name:SetTextColor(r, g, b, 1)
     row:SetBorderColor(r, g, b, 0.9)
+end
+
+-- An item's icon and name in its quality color as a line on GameTooltip,
+-- the question mark and "Loading..." while the game hasn't sent them yet;
+-- `onLoad` runs once they arrive, to show the tooltip again.
+function Theme:AddItemTipLine(itemID, onLoad)
+    local name = C_Item.GetItemNameByID(itemID)
+    if not name and not C_Item.IsItemDataCachedByID(itemID) then ns.Items:Load(itemID, onLoad) end
+    local r, g, b = self:QualityColor(ns.Items:Quality(itemID))
+    local icon = C_Item.GetItemIconByID(itemID) or self.QUESTION_ICON
+    GameTooltip:AddLine(("|T%s:16:16:0:0|t %s"):format(icon, name or L["Loading..."]), r, g, b)
 end
 
 -- Scrolling glides rather than jumps, so the eye can follow the list.

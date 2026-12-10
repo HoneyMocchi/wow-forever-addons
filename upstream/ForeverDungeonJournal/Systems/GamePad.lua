@@ -172,10 +172,16 @@ local function Candidates()
 
 
         local tier, pvp = _G.ForeverDungeonJournalTierPanel, _G.ForeverDungeonJournalPvPPanel
+
+
+
+        local reals = _G.ForeverDungeonJournalRealsPanel
         if tier and tier:IsVisible() then
             AddAll(list, tier, 1)
         elseif pvp and pvp:IsVisible() then
             AddAll(list, pvp, 1)
+        elseif reals and reals:IsVisible() then
+            AddAll(list, reals, 1)
         else
             AddButtons(list, frame.homeCardsContent)
             if Usable(frame.homeShowAllButton) then list[#list + 1] = frame.homeShowAllButton end
@@ -503,6 +509,8 @@ local function ScrollTarget()
     if view == "quests" then return frame.questDetailScroll end
     local tier = _G.ForeverDungeonJournalTierPanel
     if view == "home" and tier and tier:IsVisible() and tier.scroll then return (focus and ScrollFrameOf(focus)) or tier.scroll end
+    local reals = _G.ForeverDungeonJournalRealsPanel
+    if view == "home" and reals and reals:IsVisible() and reals.scroll then return (focus and ScrollFrameOf(focus)) or reals.scroll end
     return (focus and ScrollFrameOf(focus)) or (view == "home" and frame.homeScroll) or frame.lootScroll
 end
 
@@ -613,9 +621,26 @@ local function PassPressToMap(key)
     if C_Timer and C_Timer.After then C_Timer.After(0, ReleaseMapKey) end
 end
 
+
+
+
+
+
+
+local function ConsolePortOn()
+    if rawget(_G, "ConsolePort") ~= nil then return true end
+    local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or _G.IsAddOnLoaded
+    if type(loaded) == "function" then
+        local ok, on = pcall(loaded, "ConsolePort")
+        if ok and on then return true end
+    end
+    return false
+end
+FDJ.GamePadStepsAside = ConsolePortOn
+
 local function Capture(on)
     if not catcher then return end
-    local padOn = on and (not GetCVarBool or GetCVarBool("GamePadEnable"))
+    local padOn = on and not ConsolePortOn() and (not GetCVarBool or GetCVarBool("GamePadEnable"))
     if catcher.EnableGamePadButton then pcall(catcher.EnableGamePadButton, catcher, padOn and true or false) end
     local keys = on and FDJ.fakePad and not (InCombatLockdown and InCombatLockdown())
     pcall(catcher.EnableKeyboard, catcher, keys and true or false)
@@ -623,7 +648,7 @@ end
 
 
 local function RegisterWithGame()
-    if registered or InCombatLockdown() then return end
+    if registered or InCombatLockdown() or ConsolePortOn() then return end
     if not (InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled()) then return end
     local fcm = GamepadMode and GamepadMode.FrameControlsManager
     if not (fcm and fcm.FrameShown) then return end

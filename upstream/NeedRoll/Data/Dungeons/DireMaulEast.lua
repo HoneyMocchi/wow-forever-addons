@@ -33,6 +33,7 @@ ns.Data:Register({
             { itemID = 18333, dropRate = 0.0022 },  -- Libram of Focus
         } },
         { id = "HYDROSPAWN", name = "Hydrospawn", loot = {
+            { itemID = 19268, dropRate = 1 },       -- Ace of Elementals
             { itemID = 18299, dropRate = 1 },       -- Hydrospawn Essence
             { itemID = 226404, dropRate = 1 },      -- Tarnished Undermine Real
             { itemID = 18305, dropRate = 0.25 },    -- Breakwater Legguards
