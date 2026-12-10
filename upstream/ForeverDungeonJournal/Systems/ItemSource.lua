@@ -190,17 +190,17 @@ end
 
 do
     local strings = {
-        enUS = { LOOTED_FROM = "Looted from %s, %s", ITEM_CLICK_BOSS = "Click to show" },
-        deDE = { LOOTED_FROM = "Erbeutet von %s, %s", ITEM_CLICK_BOSS = "Klicken zum Anzeigen" },
-        frFR = { LOOTED_FROM = "Butin de %s, %s", ITEM_CLICK_BOSS = "Cliquer pour afficher" },
-        esES = { LOOTED_FROM = "Botín de %s, %s", ITEM_CLICK_BOSS = "Clic para mostrar" },
-        esMX = { LOOTED_FROM = "Botín de %s, %s", ITEM_CLICK_BOSS = "Clic para mostrar" },
-        itIT = { LOOTED_FROM = "Bottino di %s, %s", ITEM_CLICK_BOSS = "Clicca per mostrare" },
-        ptBR = { LOOTED_FROM = "Saque de %s, %s", ITEM_CLICK_BOSS = "Clique para mostrar" },
-        ruRU = { LOOTED_FROM = "Добыча: %s, %s", ITEM_CLICK_BOSS = "Нажмите, чтобы показать" },
-        koKR = { LOOTED_FROM = "획득처: %s, %s", ITEM_CLICK_BOSS = "클릭하여 보기" },
-        zhCN = { LOOTED_FROM = "拾取自%s，%s", ITEM_CLICK_BOSS = "点击显示" },
-        zhTW = { LOOTED_FROM = "拾取自%s，%s", ITEM_CLICK_BOSS = "點擊顯示" },
+        enUS = { ITEM_OPENS = "<Right Click to Open>", LOOTED_FROM = "Looted from %s, %s", ITEM_CLICK_BOSS = "Click to show" },
+        deDE = { ITEM_OPENS = "<Rechtsklick zum Öffnen>", LOOTED_FROM = "Erbeutet von %s, %s", ITEM_CLICK_BOSS = "Klicken zum Anzeigen" },
+        frFR = { ITEM_OPENS = "<Clic droit pour ouvrir>", LOOTED_FROM = "Butin de %s, %s", ITEM_CLICK_BOSS = "Cliquer pour afficher" },
+        esES = { ITEM_OPENS = "<Clic derecho para abrir>", LOOTED_FROM = "Botín de %s, %s", ITEM_CLICK_BOSS = "Clic para mostrar" },
+        esMX = { ITEM_OPENS = "<Clic derecho para abrir>", LOOTED_FROM = "Botín de %s, %s", ITEM_CLICK_BOSS = "Clic para mostrar" },
+        itIT = { ITEM_OPENS = "<Clic destro per aprire>", LOOTED_FROM = "Bottino di %s, %s", ITEM_CLICK_BOSS = "Clicca per mostrare" },
+        ptBR = { ITEM_OPENS = "<Clique com o botão direito para abrir>", LOOTED_FROM = "Saque de %s, %s", ITEM_CLICK_BOSS = "Clique para mostrar" },
+        ruRU = { ITEM_OPENS = "<Щелкните правой кнопкой мыши, чтобы открыть>", LOOTED_FROM = "Добыча: %s, %s", ITEM_CLICK_BOSS = "Нажмите, чтобы показать" },
+        koKR = { ITEM_OPENS = "<우클릭으로 열기>", LOOTED_FROM = "획득처: %s, %s", ITEM_CLICK_BOSS = "클릭하여 보기" },
+        zhCN = { ITEM_OPENS = "<右键点击打开>", LOOTED_FROM = "拾取自%s，%s", ITEM_CLICK_BOSS = "点击显示" },
+        zhTW = { ITEM_OPENS = "<右鍵點擊開啟>", LOOTED_FROM = "拾取自%s，%s", ITEM_CLICK_BOSS = "點擊顯示" },
     }
     for locale, entries in pairs(strings) do
         local t = FDJ.Locales and FDJ.Locales[locale]

@@ -46,9 +46,11 @@ LibSharedMedia:Register("sound", "BugSack: Fatality", "Interface\\AddOns\\BugSac
 --
 
 local onError
+local autoOpened = {}
 do
 	local prevError = GetTime()-10
 	local errorList = {}
+	local refreshPending = false
 	function onError(_, errorID)
 		local t = GetTime()
 		if t - prevError > 3 and (not errorList[errorID] or t - errorList[errorID] > 30) then
@@ -66,11 +68,21 @@ do
 				print(L["There's a bug in your soup!"])
 			end
 		end
-		-- If the frame is shown, we need to update it.
-		if (addon.db.auto and not InCombatLockdown()) or (BugSackFrame and BugSackFrame:IsShown()) then
+		-- BugGrabber reports the same ID every time an error repeats. Honor auto-open
+		-- once for that ID so closing the window works even while errors keep coming.
+		if addon.db.auto and not InCombatLockdown() and not autoOpened[errorID] then
+			autoOpened[errorID] = true
 			addon:OpenSack()
 		end
-		addon:UpdateDisplay()
+		-- Coalesce list and counter redraws. BugGrabber still records every occurrence,
+		-- and a scheduled refresh also includes the last error in a burst.
+		if not refreshPending then
+			refreshPending = true
+			C_Timer.After(0.15, function()
+				refreshPending = false
+				addon:UpdateDisplay()
+			end)
+		end
 	end
 end
 
@@ -130,22 +142,21 @@ do
 	local errorFormat = "%dx %s"
 	local errorFormatLocals = "%dx %s\n\nLocals:\n%s"
 	local EscapeDecimalNonPrintables = C_StringUtil and C_StringUtil.EscapeDecimalNonPrintables or function(err) return err end
-	function addon:FormatError(err)
-		if not err.locals then
-			local message = EscapeDecimalNonPrintables(err.message)
-			local stack = err.stack and EscapeDecimalNonPrintables(err.stack) or ""
-
-			local s = colorStack(message .. "\n" .. stack)
-			return errorFormat:format(err.counter or -1, s)
-		else
-			local message = EscapeDecimalNonPrintables(err.message)
-			local stack = err.stack and EscapeDecimalNonPrintables(err.stack) or ""
-			local locals = EscapeDecimalNonPrintables(err.locals)
-
-			local s = colorStack(message .. "\n" .. stack)
-			local l = colorLocals(locals)
-			return errorFormatLocals:format(err.counter or -1, s, l)
+	function addon:FormatError(err, plain)
+		local message = EscapeDecimalNonPrintables(err.message)
+		local stack = err.stack and EscapeDecimalNonPrintables(err.stack) or ""
+		local body = message .. "\n" .. stack
+		local locals = err.locals and EscapeDecimalNonPrintables(err.locals)
+		-- 복사본은 파일 경로, 메시지, 스택, locals를 원본 그대로 보존합니다.
+		-- 화면 전용의 색상 코드와 경로 축약은 일반 상세 보기에서만 적용합니다.
+		if not plain then
+			body = colorStack(body)
+			locals = locals and colorLocals(locals)
 		end
+		if locals then
+			return errorFormatLocals:format(err.counter or -1, body, locals)
+		end
+		return errorFormat:format(err.counter or -1, body)
 	end
 end
 
@@ -157,7 +168,11 @@ end
 
 -- Sends the current session errors to another player using AceComm-3.0
 function addon:SendBugsToUser(player, session)
-	if type(player) ~= "string" or player:trim():len() < 2 then
+	if type(player) ~= "string" then
+		error(L["Player needs to be a valid name."])
+	end
+	player = player:trim()
+	if strlenutf8(player) < 2 then
 		error(L["Player needs to be a valid name."])
 	end
 	if not self.Serialize then
@@ -271,8 +286,12 @@ end]]
 --
 
 do
-	SlashCmdList.BugSack = function()
-		addon:OpenSack()
+	SlashCmdList.BugSack = function(input)
+		if input and input:lower():match("^%s*reset%s*$") then
+			addon:ResetWindowPosition()
+		else
+			addon:OpenSack()
+		end
 	end
 	SLASH_BugSack1 = "/bugsack"
 
@@ -283,41 +302,6 @@ do
 	local as = LibStub("AceSerializer-3.0", true)
 	if as then
 		as:Embed(addon)
-	end
-
-	local popup = _G.StaticPopupDialogs
-	if type(popup) ~= "table" then
-		popup = {}
-	end
-	if type(popup.BugSackSendBugs) ~= "table" then
-		popup.BugSackSendBugs = {
-			text = L["Send all bugs from the currently viewed session (%d) in the sack to the player specified below."],
-			button1 = L["Send"],
-			button2 = CLOSE,
-			timeout = 0,
-			whileDead = true,
-			hideOnEscape = true,
-			hasEditBox = true,
-			OnAccept = function(self, data)
-				local recipient = self:GetEditBox():GetText()
-				addon:SendBugsToUser(recipient, data)
-			end,
-			OnShow = function(self)
-				self:GetButton1():Disable()
-			end,
-			EditBoxOnTextChanged = function(self)
-				local t = self:GetText()
-				local dialog = self:GetParent()
-				if t:len() > 2 and not t:find("%s") then
-					dialog:GetButton1():Enable()
-				else
-					dialog:GetButton1():Disable()
-				end
-			end,
-			enterClicksFirstButton = true,
-			--OnCancel = function() show() end, -- Need to wrap it so we don't pass |self| as an error argument to show().
-			preferredIndex = 1,
-		}
 	end
 
 	if type(BugSackDB) ~= "table" then
@@ -363,31 +347,44 @@ do
 	end
 	addon.db = sv
 
-	-- Make sure we grab any errors fired before bugsack loaded.
-	local session = addon:GetErrors(BugGrabber:GetSessionId())
-	if #session > 0 then
-		if not addon.db.mute then
-			local sound = LibSharedMedia:Fetch("sound", addon.db.soundMedia)
-			if addon.db.useMaster then
-				PlaySoundFile(sound, "Master")
-			else
-				PlaySoundFile(sound)
+	-- Wait until all BugSack files (sack.lua, config.lua, ldb.lua) have loaded
+	local initFrame = CreateFrame("Frame")
+	initFrame:SetScript("OnEvent", function(self, event, name)
+		if name == addonName then
+			self:UnregisterEvent(event)
+			self:SetScript("OnEvent", nil)
+
+			if addon.RegisterComm then
+				addon:RegisterComm("BugSack", "OnBugComm")
+			end
+
+			-- Set up our error event handler
+			EventRegistry:RegisterCallback("BugGrabber.BugGrabbed", onError, {})
+			EventRegistry:TriggerEvent("BugGrabber.DisplayRegistered")
+
+			-- Make sure we grab any errors fired before BugSack finished loading.
+			local sessionId = BugGrabber:GetSessionId()
+			local session = addon:GetErrors(sessionId)
+			if #session > 0 then
+				if not addon.db.mute then
+					local sound = LibSharedMedia:Fetch("sound", addon.db.soundMedia)
+					if addon.db.useMaster then
+						PlaySoundFile(sound, "Master")
+					else
+						PlaySoundFile(sound)
+					end
+				end
+				if addon.db.chatframe then
+					print(L["There's a bug in your soup!"])
+				end
+				if addon.db.auto and not InCombatLockdown() then
+					-- Startup errors already shown should not reopen the window when repeated.
+					for _, err in ipairs(session) do autoOpened[tostring(err)] = true end
+					addon:OpenSack()
+				end
+				addon:UpdateDisplay()
 			end
 		end
-		if addon.db.chatframe then
-			print(L["There's a bug in your soup!"])
-		end
-		if addon.db.auto then
-			addon:OpenSack()
-		end
-		addon:UpdateDisplay()
-	end
-
-	if addon.RegisterComm then
-		addon:RegisterComm("BugSack", "OnBugComm")
-	end
-
-	-- Set up our error event handler
-	EventRegistry:RegisterCallback("BugGrabber.BugGrabbed", onError, {})
-	EventRegistry:TriggerEvent("BugGrabber.DisplayRegistered")
+	end)
+	initFrame:RegisterEvent("ADDON_LOADED")
 end

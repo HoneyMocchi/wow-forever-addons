@@ -50,7 +50,9 @@ ns.Data:Register({
             { itemID = 13380, dropRate = 0.2 },     -- Willey's Portable Howitzer
             { itemID = 16708, dropRate = 0.1629 },  -- Shadowcraft Spaulders
             { itemID = 12839, dropRate = 0.072 },   -- Plans: Heartseeker
+            { itemID = 276419 },                    -- Lightcrest Hammer
             { itemID = 276404 },                    -- Masterwork Crimson Hammer
+            { itemID = 276403 },                    -- Scarlet Bonebreaker
         } },
         { id = "ARCHIVIST_GALFORD", name = "Archivist Galford", loot = {
             { itemID = 226404, dropRate = 1 },      -- Tarnished Undermine Real
@@ -79,7 +81,7 @@ ns.Data:Register({
             { itemID = 13353, dropRate = 0.01 },    -- Book of the Dead
             { itemID = 12662 },                     -- Demonic Rune
         } },
-        { id = "JARIEN_AND_SOTHOS", name = "Jarien and Sothos", loot = {
+        { id = "JARIEN_AND_SOTHOS", name = "Jarien and Sothos", killAll = { 16101, 16102 }, loot = {
             { itemID = 21984, dropRate = 1 },       -- Left Piece of Lord Valthalak's Amulet
             { itemID = 22046, dropRate = 1 },       -- Right Piece of Lord Valthalak's Amulet
             { itemID = 22327 },                     -- Amulet of the Redeemed
@@ -87,6 +89,15 @@ ns.Data:Register({
             { itemID = 22301 },                     -- Ironweave Robe
             { itemID = 22328 },                     -- Legplates of Vigilance
             { itemID = 22329 },                     -- Scepter of Interminable Focus
+        } },
+        { id = "POSTMASTER_MALOWN", name = "Postmaster Malown", loot = {
+            { itemID = 13174, dropRate = 0.8 },     -- Plagued Flesh Sample
+            { itemID = 13393, dropRate = 0.194 },   -- Malown's Slam
+            { itemID = 13392, dropRate = 0.194 },   -- The Postmaster's Seal
+            { itemID = 13391, dropRate = 0.194 },   -- The Postmaster's Treads
+            { itemID = 13389, dropRate = 0.194 },   -- The Postmaster's Trousers
+            { itemID = 13388, dropRate = 0.194 },   -- The Postmaster's Tunic
+            { itemID = 13390, dropRate = 0.03 },    -- The Postmaster's Band
         } },
         { id = "HEARTHSINGER_FORRESTEN", name = "Hearthsinger Forresten", note = "Rare", loot = {
             { itemID = 12843, dropRate = 1 },       -- Corruptor's Scourgestone
@@ -101,6 +112,8 @@ ns.Data:Register({
             { itemID = 13394, dropRate = 0.3333 },  -- Skul's Cold Embrace
             { itemID = 13395, dropRate = 0.3333 },  -- Skul's Fingerbone Claws
             { itemID = 13396, dropRate = 0.3333 },  -- Skul's Ghastly Touch
+            { itemID = 276396 },                    -- Ezra's Seal of Authenticity
+            { itemID = 276395 },                    -- Grimm's Packing Gloves
             { itemID = 276394 },                    -- Luxurious Smoking Jacket
         } },
         { id = "TRASH", name = "Trash Drops", note = "Zone-wide", loot = {

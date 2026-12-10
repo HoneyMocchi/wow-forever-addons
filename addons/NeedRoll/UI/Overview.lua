@@ -1,8 +1,9 @@
 -- The content pane for a dungeon's or raid's Overview, and dungeon quests.
 -- Overview (the top row of the middle column): the instance's name, stat
--- boxes (level range, zone, bosses, quests done or a raid's player count),
--- a picture of the layout map that opens it, the entrance with a button
--- that pins it on the world map, then the Description. A raid's ends with
+-- boxes (level range, zone, bosses, quests done or a raid's player count,
+-- and while Run tracking is on the runs saved there, which a click opens in
+-- the run history), a picture of the layout map that opens it, the entrance
+-- with a button that pins it on the world map, then the Description. A raid's ends with
 -- its Attunement, shut until clicked: the quests in order, each a link to
 -- its page with what to kill or loot, and an Alliance / Horde switch. Its
 -- item chains follow the same way, each under its item's name (a dungeon's
@@ -35,8 +36,9 @@ local ENTRANCE_ICON = 28    -- the entrance row's icon, and the Dungeon or Raid 
 local SECTION_HEIGHT = 40   -- a section heading (Description, Attunement, an item chain) with its rule under it
 local RULE_GAP = 6          -- extra room between a section heading and its rule, for the side toggle
 -- Grouped in tables: the file is near Lua 5.1's 200 locals in one chunk.
--- An Overview stat box: a 16pt label over a 12pt value.
-local FACT = { HEIGHT = 50, GAP = 8, PAD_LEFT = 12, PAD_RIGHT = 14 }
+-- An Overview stat box: a 16pt label over a 12pt value. QUESTS and RUNS are
+-- the Quests (a raid's Players) and Runs boxes' places in pane.facts.
+local FACT = { HEIGHT = 50, GAP = 8, PAD_LEFT = 12, PAD_RIGHT = 14, QUESTS = 4, RUNS = 5 }
 -- The drawn part (W x H) of a layout map's 4x3 tiles of TILE px, and the
 -- tiles in file name order.
 local ART = { W = 1002, H = 668, TILE = 256, TILE_ORDER = { 1, 10, 11, 12, 2, 3, 4, 5, 6, 7, 8, 9 } }
@@ -67,7 +69,6 @@ local ROUTE = {
     AREA_WIDTH = 6,         -- px across, the fade taking most of it
 }
 local AREA_LINE_TEXTURE = "Interface\\AddOns\\NeedRoll\\Media\\ZoneQuests\\OutlineLine"
-local AREA_DOT_TEXTURE = "Interface\\AddOns\\NeedRoll\\Media\\ZoneQuests\\OutlineDot"
 local LINK_ICON = 22        -- a green arrow to another level of the map
 local LOCK_ICON = 20        -- a door that needs a key or lockpicking
 local LOCK_TEXTURE = "Interface\\LFGFrame\\UI-LFG-ICON-LOCK"
@@ -447,13 +448,33 @@ function Chain.Status(id)
     return L["Not started"], Theme.color.incomplete
 end
 
+-- The offset (negative: down) that centres a chain row's mark, `size` tall,
+-- on the page's text, 14pt natively (AddTextLine; Large text scales the whole
+-- window), so one taller than the text reaches as far above it as below.
+-- Class icons sit a little lower than this (Chain.CLASS_ICON_DROP).
+Chain.TEXT_SIZE = 14
+function Chain.CentredOffset(size)
+    return -math.floor((size - Chain.TEXT_SIZE) / 2 + 0.5)
+end
+
+-- A chain row's mark: `atlas`, `size` square, centred on the text.
+function Chain.MarkMarkup(atlas, size)
+    return Theme:AtlasMarkup(atlas, size, Chain.CentredOffset(size))
+end
+
 -- How far chain quest `id` is, as a mark before its name in the quest
 -- page's chain rows: the tick once done, "!" in the accepted colour while
--- it is in the quest log, an empty box until then. The goal's portal marks
--- one of the instance's own quests.
-Chain.DONE_MARK = "|A:common-icon-checkmark:14:14|a"
-Chain.TO_DO_MARK = "|A:checkbox-minimal:12:12|a"
-Chain.GOAL_MARK = ("|A:%s:16:16|a"):format(Theme.portalAtlas)
+-- it is in the quest log, an empty box until then. The goal's icon marks
+-- one of the instance's own quests. The marks are about the text's line
+-- height; each row is at least a little taller than the tallest of them plus
+-- the line's padding (Chain.ROW_HEIGHT), so a row with "!" in place of a mark
+-- sits as far below the last as the rest.
+Chain.DONE_MARK = Chain.MarkMarkup("common-icon-checkmark", 18)
+Chain.TO_DO_MARK = Chain.MarkMarkup("checkbox-minimal", 16)
+-- The goal's icon (Theme.goalAtlas), about as big as the tick, centred on
+-- the text.
+Chain.GOAL_MARK = Chain.MarkMarkup(Theme.goalAtlas, 18)
+Chain.ROW_HEIGHT = 20 + META_PAD * 2
 Chain.THIS_QUEST = "|cff3b875b" -- the page's own quest's link, green
 
 function Chain.Mark(id)
@@ -462,22 +483,118 @@ function Chain.Mark(id)
     return Chain.TO_DO_MARK
 end
 
+-- Class tokens ("WARRIOR") by name in the player's language, as dungeon
+-- quests write their classes: "Warrior / Mage". Nil for none.
+function Chain.ClassNames(tokens)
+    local names = {}
+    for _, token in ipairs(tokens or {}) do table.insert(names, ns.UI.ClassName(token)) end
+    return #names > 0 and table.concat(names, " / ") or nil
+end
+
+-- The icons of the classes chain quest `id` is for (Data/Chains.lua's step
+-- `classes`), "icon/icon" with the "/" in the quest colour; "" for a quest
+-- any class can take. Each icon is a needroll:classes link of its own, all of
+-- them to this quest, whose tooltip names all its classes
+-- (Chain.ClassesTooltip). In game, a run in one link with only spaces between
+-- its icons showed only the first. Why isn't known, so the icons share no
+-- link and always have text between them.
+Chain.CLASS_ICON_SIZE = 16
+Chain.CLASS_ICON_DROP = 4 -- how far below centred they sit: centred, they looked too high in game (Mike, 2026-12-03)
+function Chain.ClassIconRun(id)
+    local step = ns.Data.chainSteps[id]
+    local size = Chain.CLASS_ICON_SIZE
+    local offsetY = Chain.CentredOffset(size) - Chain.CLASS_ICON_DROP
+    local iconLinks = {}
+    for _, token in ipairs(step and step.classes or {}) do
+        local icon = Theme:ClassIconMarkup(token, size, offsetY)
+        if icon then table.insert(iconLinks, ("|Hneedroll:classes:%d|h%s|h"):format(id, icon)) end
+    end
+    return table.concat(iconLinks, Theme:ColorCode(Theme.color.quest) .. "/|r")
+end
+
+-- Chain quest `id`'s class icons as its row shows them after its link: a
+-- space, then the icons (Chain.ClassIconRun); "" for a quest any class can
+-- take.
+function Chain.ClassIcons(id)
+    local icons = Chain.ClassIconRun(id)
+    return icons ~= "" and " " .. icons or ""
+end
+
+-- Whether chain quest `id` is for some classes only (Data/Chains.lua's step `classes`).
+function Chain.IsClassQuest(id)
+    local step = ns.Data.chainSteps[id]
+    return step ~= nil and step.classes ~= nil
+end
+
+-- The copies of class quest `id` for other classes (the Tier 0.5 chain's
+-- Left Piece of Lord Valthalak's Amulet, one per class pair; Just
+-- Compensation, one per class): the other quests of its chain step on the
+-- Quests switch's side, before the step is cut down to the player's class,
+-- in Data/Chains.lua's order. Empty for a quest any class can take.
+function Chain.ClassCopies(id)
+    if not Chain.IsClassQuest(id) then return {} end
+    local steps, at = ns.Data:Chain(id, ns.UI.QuestSide())
+    local copies = {}
+    if not (steps and at) or steps[at].all then return copies end
+    for _, copyID in ipairs(steps[at]) do
+        if copyID ~= id and Chain.IsClassQuest(copyID) then table.insert(copies, copyID) end
+    end
+    return copies
+end
+
+-- Class quest `id`'s copies for other classes (Chain.ClassCopies) as its
+-- row shows them: "[icon/icon] [icon/icon]", each copy's class icons in
+-- brackets in the quest colour, each icon a link that opens its copy
+-- (Chain.ClassIconRun). The brackets are outside the links, since a link
+-- can't hold another. "" when it has none.
+function Chain.ClassCopyLinks(id)
+    local bracketColor = Theme:ColorCode(Theme.color.quest)
+    local groups = {}
+    for _, copyID in ipairs(Chain.ClassCopies(id)) do
+        table.insert(groups, ("%s[|r%s%s]|r"):format(bracketColor, Chain.ClassIconRun(copyID), bracketColor))
+    end
+    return table.concat(groups, " ")
+end
+
+-- The tooltip over a chain row's class icons (needroll:classes): the
+-- quest's name, the classes it is for ("Warrior / Mage only"), then that a
+-- click opens it, unless it is the page's own quest.
+function Chain.ClassesTooltip(owner, pane, id)
+    if not Chain.IsClassQuest(id) then return end
+    GameTooltip:SetOwner(owner, "ANCHOR_CURSOR")
+    GameTooltip:SetText(Chain.Name(pane.instance, id))
+    local classes = ns.Data.chainSteps[id].classes
+    GameTooltip:AddLine(L["%s only"]:format(Chain.ClassNames(classes)), unpack(Theme.tip.info))
+    local hint = not Chain.IsPageQuest(pane, id) and Chain.OpenHint(pane, id)
+    if hint then GameTooltip:AddLine(hint, unpack(Theme.tip.text)) end
+    GameTooltip:Show()
+end
+
+-- Whether quest `id` is the one `pane`'s page shows.
+function Chain.IsPageQuest(pane, id)
+    return pane.quest ~= nil and pane.quest.id == id
+end
+
 -- Chain quest `id` as its chain row reads it: its mark (Chain.Mark), the
--- goal's portal when it is one of `instance`'s quests, then its link, green
--- for the page's own quest (`isThisQuest`).
+-- goal's icon when it is one of `instance`'s quests, its link, green for
+-- the page's own quest (`isThisQuest`), then the icons of the classes it is
+-- for (Chain.ClassIcons).
 function Chain.MarkedLink(instance, id, isThisQuest)
     local goal = Chain.Page(instance, id) and Chain.GOAL_MARK .. " " or ""
-    return ("%s %s%s"):format(Chain.Mark(id), goal,
-        Chain.Link(instance, id, nil, isThisQuest and Chain.THIS_QUEST or nil))
+    return ("%s %s%s%s"):format(Chain.Mark(id), goal,
+        Chain.Link(instance, id, nil, isThisQuest and Chain.THIS_QUEST or nil), Chain.ClassIcons(id))
 end
 
 -- Whether chain step `ids` is several different quests to pick one of (a
--- choice of reward quests); several copies of one quest (one name, from
--- different givers) are one quest to the player.
+-- choice of reward quests); several copies of one quest are one quest to
+-- the player: one name from different givers, or a copy per class, whose
+-- names some clients translate differently (zhCN's Left Piece of Lord
+-- Valthalak's Amulet).
 function Chain.IsPickOne(instance, ids)
     if ids.all then return false end
     for _, id in ipairs(ids) do
-        if Chain.Name(instance, id) ~= Chain.Name(instance, ids[1]) then return true end
+        local isClassCopy = Chain.IsClassQuest(id) and Chain.IsClassQuest(ids[1])
+        if not isClassCopy and Chain.Name(instance, id) ~= Chain.Name(instance, ids[1]) then return true end
     end
     return false
 end
@@ -497,7 +614,8 @@ end
 -- Chain step `ids`' row text, its quests as Chain.MarkedLink writes them
 -- (`atID` the page's own quest): "Do both: A, B, C" ("Do all: ...") for a
 -- step whose quests are all needed, every quest of it in order; "Pick one:
--- A or B" for different quests to pick one of; else its quest.
+-- A or B" for different quests to pick one of; else its quest, then its
+-- copies for other classes after a dot (Chain.ClassCopyLinks).
 function Chain.StepText(instance, ids, atID)
     local function Marked(id) return Chain.MarkedLink(instance, id, id == atID) end
     if ids.all and #ids.all > 1 then
@@ -505,7 +623,10 @@ function Chain.StepText(instance, ids, atID)
         for _, id in ipairs(ids) do table.insert(links, Marked(id)) end
         return (#ids.all == 2 and L["Do both: %s"] or L["Do all: %s"]):format(table.concat(links, ", "))
     end
-    if not Chain.IsPickOne(instance, ids) then return Marked(Chain.ShownID(ids, atID)) end
+    if not Chain.IsPickOne(instance, ids) then
+        local shown = Chain.ShownID(ids, atID)
+        return Theme:JoinDots(Marked(shown), Chain.ClassCopyLinks(shown))
+    end
     local choices
     for _, id in ipairs(ids) do choices = choices and L["%s or %s"]:format(choices, Marked(id)) or Marked(id) end
     return L["Pick one: %s"]:format(choices)
@@ -542,18 +663,12 @@ local stepPages = {}
 function Chain.Step(id)
     local step = ns.Data.chainSteps[id]
     if not step then return stepPages[id] end
-    -- Its classes by name, as dungeon quests have them ("Paladin").
-    local classes
-    for _, token in ipairs(step.classes or {}) do
-        local name = ns.UI.ClassName(token)
-        classes = classes and classes .. " / " .. name or name
-    end
     stepPages[id] = stepPages[id] or { id = id, name = step.name or L["quest %s"]:format(id), level = step.level,
-        minLevel = step.minLevel, side = step.side, classes = classes, giver = step.giver, giverNpc = step.giverNpc,
-        giverInside = step.giverInside, startsFrom = step.startItem, startsFromId = step.startItemId,
-        droppers = step.droppers, objective = step.objective, kills = step.kills, loot = step.loot,
-        named = step.named, turnIn = step.turnIn, turnInNpc = step.turnInNpc, turnInInside = step.turnInInside,
-        zone = step.zone, stepOnly = true }
+        minLevel = step.minLevel, side = step.side, classes = Chain.ClassNames(step.classes), giver = step.giver,
+        giverNpc = step.giverNpc, giverInside = step.giverInside, startsFrom = step.startItem,
+        startsFromId = step.startItemId, droppers = step.droppers, objective = step.objective, kills = step.kills,
+        loot = step.loot, named = step.named, turnIn = step.turnIn, turnInNpc = step.turnInNpc,
+        turnInInside = step.turnInInside, zone = step.zone, stepOnly = true }
     -- A step each side takes from its own NPCs names the nearest of the
     -- player's side, picked again as they move (UI/Lists.lua's PickGivers).
     stepPages[id].giver, stepPages[id].giverNpc = step.giver, step.giverNpc
@@ -645,7 +760,7 @@ end
 -- (Data:StepNumbers), its quests as Chain.StepText writes them; a lead-in a
 -- player may skip has no number and says "Breadcrumb" or "Optional". The
 -- page's own quest's row says "this quest" and is tinted, in the goal's
--- purple with its bar when it is one of the instance's quests; such a
+-- colours with its bar when it is one of the instance's quests; such a
 -- quest's row says "the goal". A long chain (over 9 steps) shows 3 either
 -- side of it and a "Show all" link, unless `all`. Nil without a chain of 2
 -- steps or more.
@@ -1034,21 +1149,9 @@ local function Droppers(list, here, quest)
     return text, allObjects
 end
 
--- An item that starts a quest: a link that shows the game's tooltip on
--- hover, in its quality color once the client has it (`onLoad` runs when it
--- arrives), else plain text.
-local function ItemLink(name, id, onLoad)
-    if not id then return name end
-    local color = Theme:ColorCode(Theme.color.text)
-    if not C_Item.IsItemDataCachedByID(id) then
-        ns.Items:Load(id, onLoad)
-    else
-        -- Same colors as the loot tables; an item that starts a quest is never junk.
-        local r, g, b = Theme:QualityColor(math.max(ns.Items:Quality(id), 1))
-        color = Theme:ColorCode({ r, g, b })
-    end
-    return ("|Hitem:%d|h%s[%s]|r|h"):format(id, color, name)
-end
+-- An item that starts a quest, or one a quest needs: a link once it has an
+-- item ID (UI/Lists.lua).
+local ItemLink = ns.UI.ItemLink
 
 -- Quest text addresses the player: $N / <name> is their name, $C their
 -- class, $R their race, and $Gmale:female; picks by their sex.
@@ -1766,10 +1869,12 @@ local function CreateChainArrows(pane)
 end
 
 -- The Overview's stat boxes, a label over a value each ("Players" in a raid).
-local function CreateFacts(canvas)
+-- The Runs box is a button: lit under the mouse as the class Overview's boxes
+-- are, a click opens the place's runs in the run history (UI/RunHistory.lua).
+local function CreateFacts(canvas, pane)
     local facts = {}
-    for i, label in ipairs({ L["Level range"], L["Zone"], L["Encounters"], L["Quests"] }) do
-        local box = CreateFrame("Frame", nil, canvas)
+    for i, label in ipairs({ L["Level range"], L["Zone"], L["Encounters"], L["Quests"], L["Runs"] }) do
+        local box = CreateFrame(i == FACT.RUNS and "Button" or "Frame", nil, canvas)
         box:SetSize(120, FACT.HEIGHT)
         Theme:StatBackdrop(box)
         box.label = Theme:Text(box, Theme.font.factLabel)
@@ -1779,6 +1884,16 @@ local function CreateFacts(canvas)
         box.value:SetPoint("TOPLEFT", box.label, "BOTTOMLEFT", 0, -5)
         facts[i] = box
     end
+    local runs = facts[FACT.RUNS]
+    runs.lit = runs:CreateTexture(nil, "HIGHLIGHT")
+    runs.lit:SetAllPoints()
+    runs.lit:SetColorTexture(unpack(Theme.color.hover))
+    runs:RegisterForClicks("LeftButtonUp")
+    runs:SetScript("OnClick", function() ns.RunPage.OpenPlaceHistory(pane.instance) end)
+    runs:SetScript("OnEnter", function(self)
+        ShowTooltip(self, "ANCHOR_BOTTOM", L["Runs"], L["Click to see these runs"])
+    end)
+    runs:SetScript("OnLeave", GameTooltip_Hide)
     return facts
 end
 
@@ -2163,7 +2278,7 @@ local function NewAreaLine(canvas)
     line:SetTexture(AREA_LINE_TEXTURE)
     line:SetThickness(ROUTE.AREA_WIDTH)
     line.dot = canvas:CreateTexture(nil, "OVERLAY", nil, 6)
-    line.dot:SetTexture(AREA_DOT_TEXTURE)
+    line.dot:SetTexture(Theme.media.softDot)
     line.dot:SetSize(ROUTE.AREA_WIDTH, ROUTE.AREA_WIDTH)
     return line
 end
@@ -2484,8 +2599,11 @@ end
 -- their pools empty. `pane` is what its level links change: a table with
 -- .instance, .levels (the level shown, per instance ID) and :Refresh().
 -- The caller places the frames and sets what a click on a boss or quest
--- does: view.openBoss(encounter) and view.openQuest(quest). The window's
--- map (CreateMapView) and the one over the game's world map
+-- does: view.openBoss(encounter) and view.openQuest(quest). It may set how
+-- much bigger than usual some marks are drawn (nil: no bigger), before the
+-- first level is drawn: view.doorScale for entrances and links to other
+-- levels, view.pinScale for boss pins and quest markers. The window's map
+-- (CreateMapView) and the one over the game's world map
 -- (UI/WorldMapOverlay.lua) are both made here.
 function ns.UI.CreateMapLayer(parent, pane)
     local view = CreateFrame("Frame", nil, parent)
@@ -2550,11 +2668,13 @@ end
 
 -- A boss's pin: hover for its name, click for its loot (view.openBoss).
 local function NewBossPin(view)
+    local pinScale = view.pinScale or 1
+    local pinSize, portraitSize, badgeSize = PIN_SIZE * pinScale, PIN_PORTRAIT * pinScale, PATROL_BADGE * pinScale
     local pin = CreateFrame("Button", nil, view.canvas)
-    pin:SetSize(PIN_SIZE, PIN_SIZE)
+    pin:SetSize(pinSize, pinSize)
     pin:SetFrameLevel(view.canvas:GetFrameLevel() + 5)
     AddPortrait(pin, "BACKGROUND")
-    pin.portrait:SetSize(PIN_PORTRAIT, PIN_PORTRAIT)
+    pin.portrait:SetSize(portraitSize, portraitSize)
     pin:SetNormalTexture(EJ_TEXTURES)
     pin:GetNormalTexture():SetTexCoord(unpack(PIN_RING))
     pin:SetPushedTexture(EJ_TEXTURES)
@@ -2562,12 +2682,12 @@ local function NewBossPin(view)
     pin:SetHighlightTexture(EJ_TEXTURES)
     pin:GetHighlightTexture():SetTexCoord(0.68945313, 0.81054688, 0.33300781, 0.39257813)
     pin.badgeBack = pin:CreateTexture(nil, "OVERLAY", nil, 1)
-    pin.badgeBack:SetSize(PATROL_BADGE, PATROL_BADGE)
-    pin.badgeBack:SetPoint("CENTER", pin, "BOTTOMRIGHT", -6, 6)
+    pin.badgeBack:SetSize(badgeSize, badgeSize)
+    pin.badgeBack:SetPoint("CENTER", pin, "BOTTOMRIGHT", -6 * pinScale, 6 * pinScale)
     pin.badgeBack:SetTexture(Theme.roundMask)
     pin.badgeBack:SetVertexColor(0.1, 0.07, 0.02, 1)
     pin.badge = pin:CreateTexture(nil, "OVERLAY", nil, 2)
-    pin.badge:SetSize(PATROL_BADGE - 3, PATROL_BADGE - 3)
+    pin.badge:SetSize(badgeSize - 3 * pinScale, badgeSize - 3 * pinScale)
     pin.badge:SetPoint("CENTER", pin.badgeBack)
     pin.badge:SetTexture(PATROL_BADGE_TEXTURE)
     -- The glow on the boss a boss page's Map button opened the map for:
@@ -2584,7 +2704,7 @@ local function NewBossPin(view)
         local whirl = pin.glow:CreateTexture(nil, "ARTWORK", nil, layer)
         whirl:SetAtlas("ArtifactsFX-Whirls-Purple")
         whirl:SetBlendMode("ADD")
-        whirl:SetSize(PIN_SIZE * 1.3, PIN_SIZE * 1.3)
+        whirl:SetSize(pinSize * 1.3, pinSize * 1.3)
         whirl:SetDesaturated(true)
         whirl:SetVertexColor(1, 0.2, 0.15, 1)
         whirl:SetPoint("CENTER")
@@ -2626,6 +2746,7 @@ end
 -- routes (view.patrols, drawn with the markers' areas).
 local function DrawPins(view, pins, scale)
     view.pinAt, view.patrols = {}, {}
+    local pinSize = PIN_SIZE * (view.pinScale or 1)
     local at, count = {}, {}
     for i, spot in ipairs(pins) do
         local key = math.floor(spot[2] * 50) .. ":" .. math.floor(spot[3] * 50)
@@ -2639,7 +2760,7 @@ local function DrawPins(view, pins, scale)
         pin.patrol = spot[5] and spot[5].patrol
         pin.badge:SetShown(pin.patrol ~= nil)
         pin.badgeBack:SetShown(pin.patrol ~= nil)
-        local shift = ns.MapEdit.on and 0 or (at[i][2] - (count[at[i][1]] + 1) / 2) * PIN_SIZE * 0.8
+        local shift = ns.MapEdit.on and 0 or (at[i][2] - (count[at[i][1]] + 1) / 2) * pinSize * 0.8
         pin:ClearAllPoints()
         PlaceOnArt(view, pin, spot[2], spot[3], scale, shift)
         view.pinAt[spot[1].id] = { spot[2] * ART.W * scale + shift, -spot[3] * ART.H * scale, pin }
@@ -2768,7 +2889,7 @@ end
 -- the turn-in or an escort is. Its tooltip names the quest, and a click
 -- opens it (view.openQuest). In dev edit, right-click picks the quest (UI/MapEdit.lua).
 local function NewQuestMarker(view)
-    local mark = NewGlowMark(view, MARKER_ICON)
+    local mark = NewGlowMark(view, MARKER_ICON * (view.pinScale or 1))
     -- Whether the marker stands for `quest` (one of the quests on a boss too).
     function mark:HasQuest(quest)
         for _, own in ipairs(self.quests or { self.quest }) do
@@ -2870,7 +2991,6 @@ end
 -- map links; clicking it shows that level.
 local function NewLevelLink(view)
     local arrow = CreateFrame("Button", nil, view.canvas)
-    arrow:SetSize(LINK_ICON, LINK_ICON)
     arrow:SetFrameLevel(view.canvas:GetFrameLevel() + 4)
     arrow.icon = arrow:CreateTexture(nil, "ARTWORK")
     arrow.icon:SetPoint("CENTER")
@@ -2923,6 +3043,8 @@ end
 -- (Related Quests). Dev edit fans them out, so each can be picked.
 local function DrawQuestMarkers(view, instance, current, scale, spots, paired)
     local side = ns.UI.QuestSide()
+    local pinScale = view.pinScale or 1
+    local pinSize, markerSize = PIN_SIZE * pinScale, MARKER_ICON * pinScale
     local function Visible(spot, quest)
         local otherSide = quest and quest.side and quest.side ~= side
         return spot[1] == current and ns.Data.markerIcons[spot[4]] and (not otherSide or ns.MapEdit.on)
@@ -2964,17 +3086,17 @@ local function DrawQuestMarkers(view, instance, current, scale, spots, paired)
             -- wherever the pin is; one put on a marker, smaller still on
             -- that marker's.
             PaintMarker(mark, ns.Data.markerIcons[spot[4]],
-                pin and MARKER_ICON * 0.8 or host and MARKER_ICON * 0.7 or MARKER_ICON)
+                pin and markerSize * 0.8 or host and markerSize * 0.7 or markerSize)
             -- Lit while the map is opened to show this quest's spot.
             mark:SetGlow(view.focusQuest ~= nil and quest == view.focusQuest)
             mark:ClearAllPoints()
             if pin then
-                mark:SetPoint("CENTER", view.canvas, "TOPLEFT", pin[1] + PIN_SIZE * 0.28 - (n - 1) * 12,
-                    pin[2] + PIN_SIZE * 0.28)
+                mark:SetPoint("CENTER", view.canvas, "TOPLEFT", pin[1] + pinSize * 0.28 - (n - 1) * 12,
+                    pin[2] + pinSize * 0.28)
             elseif host then
                 mark:SetPoint("CENTER", view.canvas, "TOPLEFT",
-                    spot[2] * ART.W * scale + MARKER_ICON * 0.45 - (n - 1) * 10,
-                    -spot[3] * ART.H * scale + MARKER_ICON * 0.45)
+                    spot[2] * ART.W * scale + markerSize * 0.45 - (n - 1) * 10,
+                    -spot[3] * ART.H * scale + markerSize * 0.45)
             else
                 PlaceOnArt(view, mark, spot[2], spot[3], scale)
             end
@@ -2992,12 +3114,14 @@ end
 local function DrawSpots(view, instance, map, current, scale, shown)
     local edit = ns.MapEdit:Spots(instance.id, map)
     local atlas = instance.category == "RAID" and "Raid" or "Dungeon"
+    local doorScale = view.doorScale or 1
+    local entranceSize, linkSize = ENTRANCE_ICON * doorScale, LINK_ICON * doorScale
     DrawMarks(view, view.entrances, shown and (edit and edit.entrances or map.entrances) or {}, current, scale,
         function(mark, spot)
             local raid = spot[4] == "raid"  -- a raid's entrance inside a dungeon
             mark.tip = raid and L["Raid entrance"] or L["Entrance"]
-            Theme:FitAtlas(mark.icon, raid and "Raid" or atlas, ENTRANCE_ICON)
-            mark:SetSize(ENTRANCE_ICON, ENTRANCE_ICON)
+            Theme:FitAtlas(mark.icon, raid and "Raid" or atlas, entranceSize)
+            mark:SetSize(entranceSize, entranceSize)
         end)
     DrawMarks(view, view.locks, shown and (edit and edit.locks or map.locks) or {}, current, scale,
         function(mark)
@@ -3041,8 +3165,9 @@ local function DrawSpots(view, instance, map, current, scale, shown)
         -- The icon the link names (Data/Maps.lua), else down to a later
         -- level and up to an earlier one.
         local icon = LINK_ICONS[spot[4]] or (spot[1] > current and "poi-door-arrow-down" or "poi-door-arrow-up")
-        Theme:FitAtlas(arrow.icon, icon, LINK_ICON)
-        Theme:FitAtlas(arrow.glow, icon, LINK_ICON)
+        Theme:FitAtlas(arrow.icon, icon, linkSize)
+        Theme:FitAtlas(arrow.glow, icon, linkSize)
+        arrow:SetSize(linkSize, linkSize)
         arrow:ClearAllPoints()
         PlaceOnArt(view, arrow, spot[2], spot[3], scale)
         arrow:Show()
@@ -3097,6 +3222,11 @@ function ns.UI.ArtScale(width, height)
     return math.min(width / ART.W, height / ART.H)
 end
 
+-- How wide and tall a layout map's art is drawn at `scale`, in px.
+function ns.UI.ArtSize(scale)
+    return ART.W * scale, ART.H * scale
+end
+
 -- Re-sizes the art on a view from ns.UI.CreateMapLayer to `scale`, leaving
 -- pins and marks where they are: cheap enough for every frame of the world
 -- map's eased zoom, with a full DrawMapLevel once it settles.
@@ -3147,7 +3277,7 @@ local function DrawMap(pane, instance, y)
     local clip = view.clip
     clip:ClearAllPoints()
     clip:SetPoint("TOP", view, "TOP", 0, -top)
-    clip:SetSize(ART.W * fit, ART.H * fit)
+    clip:SetSize(ns.UI.ArtSize(fit))
     ClampCenter(view)
     PlaceCanvas(view)
     local found, pins = ns.UI.DrawMapLevel(view, instance, current, fit * view.zoom)
@@ -3256,6 +3386,12 @@ function PageLink.OnClick(pane, link, shownText)
     -- A step of the quest's chain; "Show all" its every step.
     local chainStep = tonumber(link:match("^needroll:chainquest:(%d+)") or "")
     if chainStep then return Chain.Open(pane, chainStep) end
+    -- A chain row's class icons (Chain.ClassIcons, Chain.ClassCopyLinks) open the quest they are for.
+    local classQuest = tonumber(link:match("^needroll:classes:(%d+)") or "")
+    if classQuest then
+        if not Chain.IsPageQuest(pane, classQuest) then Chain.Open(pane, classQuest) end
+        return
+    end
     if link == "needroll:chainall" then
         if not pane.quest then return end
         pane.chainAll[pane.quest] = not pane.chainAll[pane.quest] or nil
@@ -3294,6 +3430,8 @@ function PageLink.ShowTooltip(owner, pane, link)
     end
     local chainStep = tonumber(link:match("^needroll:chainquest:(%d+)") or "")
     if chainStep then return Chain.Tooltip(owner, pane.instance, chainStep, Chain.OpenHint(pane, chainStep)) end
+    local classQuest = tonumber(link:match("^needroll:classes:(%d+)") or "")
+    if classQuest then return Chain.ClassesTooltip(owner, pane, classQuest) end
     local inside = link:match("^needroll:inside:(.+)")
     if inside then
         local dungeon = ns.Data:Get(inside)
@@ -3558,16 +3696,18 @@ local function CostLines(quest, onLoad)
 end
 
 -- Fills the stat boxes and works out where each goes (side by side, onto a
--- new row when the pane is too narrow): { x, row } per box, and the rows.
--- A dungeon has no Quests box while the Quests module is off.
+-- new row when the pane is too narrow): { x, row, box } per box shown, and
+-- the rows. A dungeon has no Quests box while the Quests module is off; the
+-- Runs box (the runs saved there, Runs:CountIn) shows only while Run
+-- tracking is on.
 local function LayoutFacts(pane, instance)
     local range = instance.levelRange
     local last
     if instance.category == "RAID" then
-        pane.facts[4].label:SetText(L["Players"])
+        pane.facts[FACT.QUESTS].label:SetText(L["Players"])
         last = tostring(instance.groupSize or 5)
     else
-        pane.facts[4].label:SetText(L["Quests"])
+        pane.facts[FACT.QUESTS].label:SetText(L["Quests"])
         local done, total, others = ns.UI.QuestCount(instance)
         last = L["%d of %d complete"]:format(done, total)
         if total == 0 then
@@ -3582,18 +3722,24 @@ local function LayoutFacts(pane, instance)
         instance.zone or "-",
         tostring(ns.Data:BossCount(instance)),
         last,
+        tostring(ns.Runs:CountIn(instance.id)),
+    }
+    local isPlace = instance.category == "DUNGEON" or instance.category == "RAID"
+    local shown = {
+        [FACT.QUESTS] = instance.category == "RAID" or ns.Modules:IsOn("QUESTS"),
+        [FACT.RUNS] = isPlace and ns.Runs:IsOn(),
     }
     local width, x, row, spots = PageWidth(pane), 0, 0, {}
-    local count = (instance.category == "RAID" or ns.Modules:IsOn("QUESTS")) and #pane.facts or #pane.facts - 1
-    for i = 1, count do
-        local box = pane.facts[i]
-        box.value:SetText(values[i])
-        local w = math.max(110, math.max(box.label:GetStringWidth(), box.value:GetStringWidth())
-            + FACT.PAD_LEFT + FACT.PAD_RIGHT)
-        box:SetWidth(w)
-        if x > 0 and x + w > width then x, row = 0, row + 1 end
-        spots[i] = { x, row }
-        x = x + w + FACT.GAP
+    for i, box in ipairs(pane.facts) do
+        if shown[i] ~= false then
+            box.value:SetText(values[i])
+            local w = math.max(110, math.max(box.label:GetStringWidth(), box.value:GetStringWidth())
+                + FACT.PAD_LEFT + FACT.PAD_RIGHT)
+            box:SetWidth(w)
+            if x > 0 and x + w > width then x, row = 0, row + 1 end
+            table.insert(spots, { x, row, box })
+            x = x + w + FACT.GAP
+        end
     end
     return spots, row + 1
 end
@@ -3858,7 +4004,9 @@ local function AddQuestDetails(pane, lines, instance, quest)
         if open then
             for _, row in ipairs(chainLines) do
                 Text(row.text)
-                lines[#lines].tint, lines[#lines].bar = row.tint, row.bar
+                local line = lines[#lines]
+                line.tint, line.bar = row.tint, row.bar
+                line.height = math.max(line.height, Chain.ROW_HEIGHT)
             end
         end
     end
@@ -4023,7 +4171,7 @@ function ns.UI.CreateOverview(parent)
     -- The page's canvas, clipped below the title so lines gliding past are
     -- cut off (Refresh moves its top edge to where the page starts).
     local canvas = Theme:ScrollView(pane, HEADER_HEIGHT, Size.scrollBottom)
-    pane.facts = CreateFacts(canvas)
+    pane.facts = CreateFacts(canvas, pane)
 
     -- Opens the layout map in place of the Overview's lines. That leaves the
     -- Overview, so Back can return to it (so does picking Overview again).
@@ -4149,8 +4297,8 @@ function ns.UI.CreateOverview(parent)
     -- Each kind of page line, drawn at (x, y) down from the pane's top.
     local function DrawFacts(x, y)
         pane.factSpots = pane.factSpots or LayoutFacts(pane, pane.instance)
-        for i, spot in ipairs(pane.factSpots) do
-            local box = pane.facts[i]
+        for _, spot in ipairs(pane.factSpots) do
+            local box = spot[3]
             box:ClearAllPoints()
             box:SetPoint("TOPLEFT", x + spot[1], -y - spot[2] * (FACT.HEIGHT + FACT.GAP))
             box:Show()
@@ -4391,5 +4539,12 @@ function ns.UI.CreateOverview(parent)
     ns:On("QUEST_ACCEPTED", Recheck)
     ns:On("QUEST_REMOVED", Recheck)  -- abandoned
     ns:On("PLAYER_LEVEL_UP", Recheck)
+    -- A run saved or gone (Core/Runs.lua): the page redraws only when the
+    -- Runs box it shows counts another number.
+    ns.Runs:OnChange(function()
+        local box = pane.facts[FACT.RUNS]
+        if not (box:IsVisible() and pane.instance) then return end
+        if box.value:GetText() ~= tostring(ns.Runs:CountIn(pane.instance.id)) then pane:Refresh() end
+    end)
     return pane
 end

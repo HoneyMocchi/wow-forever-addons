@@ -404,13 +404,13 @@ end
 local lastUiMapId = -1;
 worldmapProvider.forceUpdate = false -- Put into worldmapProvider to allow addons to force update from outside of HBD.
 function worldmapProvider:RefreshAllData(fromOnShow)
-    local mapId = self:GetMap():GetMapID()
+    local map = self:GetMap()
+    local mapId = map:GetMapID()
     if(lastUiMapId ~= mapId or worldmapProvider.forceUpdate) then
         self:RemoveAllData()
-        local cacheMap = self:GetMap()
-        local uiMapID = cacheMap:GetMapID()
+        -- 배치 중에는 지도와 ID가 같으므로 핀마다 프레임과 맵 ID를 다시 조회하지 않습니다.
         for icon, data in pairs(worldmapPins) do
-            self:HandlePin(icon, data, uiMapID, cacheMap)
+            self:HandlePin(icon, data, mapId, map)
         end
         --DEFAULT_CHAT_FRAME:AddMessage(mapId .. " - " .. lastUiMapId .. " : " .. tostring(worldmapProvider.forceUpdate));
         lastUiMapId = mapId;
@@ -418,11 +418,15 @@ function worldmapProvider:RefreshAllData(fromOnShow)
     end
 end
 
-function worldmapProvider:HandlePin(icon, data)
+function worldmapProvider:HandlePin(icon, data, uiMapID, map)
     -- Questie modification: an icon owns at most one pin, so re-adding must not leave the old one behind
     self:RemovePinByIcon(icon)
 
-    local uiMapID = self:GetMap():GetMapID()
+    -- 개별 핀 추가는 배치 인수 없이 호출되므로 그때는 현재 지도를 읽습니다.
+    if not map then
+        map = self:GetMap()
+        uiMapID = map:GetMapID()
+    end
 
     -- check for a valid map
     if not uiMapID then return end
@@ -495,7 +499,7 @@ function worldmapProvider:HandlePin(icon, data)
     end
     if x and y then
         TaintWatch.Note("HBD AcquirePin") -- Questie modification
-        self:GetMap():AcquirePin(WORLDMAP_PIN_TEMPLATE, icon, x, y, data.frameLevelType)
+        map:AcquirePin(WORLDMAP_PIN_TEMPLATE, icon, x, y, data.frameLevelType)
     end
 end
 

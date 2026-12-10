@@ -33,11 +33,17 @@
 --   off         no markers
 --
 -- As NeedRoll's own pin (UI/WorldMapOverlay.lua), the markers sit on a layer
--- of NeedRoll's laid over the game's canvas, and NeedRoll only reads the
--- game's map: hooks on its showing, its map ID and canvas size polled while
--- it shows. A map data provider would run NeedRoll's code inside the map's
--- own refresh and taint it, and the game would then block Shift-clicking its
--- pins into chat.
+-- of NeedRoll's laid over the game's canvas. A map data provider would run
+-- NeedRoll's code inside the map's own refresh and taint it, and the game
+-- would then block Shift-clicking its pins into chat, so NeedRoll only reads
+-- the game's map: hooks on its showing, its map ID and canvas size polled
+-- while it shows. The one thing it puts on the game's canvas is an empty
+-- frame holding an empty anchor frame per marker, each marker centred on its
+-- anchor. The game zooms by scaling its canvas, which moves the anchors, and
+-- so the markers, in the same frame; markers placed from the layer's
+-- OnUpdate would trail the zoom by a frame. That frame is no data provider:
+-- it takes no mouse, draws nothing and runs no NeedRoll code inside the
+-- map's refresh.
 local _, ns = ...
 local Theme = ns.Theme
 local L = ns.L
@@ -341,7 +347,7 @@ local function AddBooks(byMap, showsAll)
     local LibraryBooks = ns.LibraryBooks
     local side = ns.PlayerFaction()
     for _, book in ipairs(LibraryBooks.ForSide(side)) do
-        local status = LibraryBooks.Status(book, side)
+        local status = LibraryBooks.Status(book)
         if status == LibraryBooks.NOT_FOUND then
             AddBookSpots(byMap, book, nil)
         elseif showsAll then
@@ -538,9 +544,14 @@ local function OnMarkerClick(marker)
     ns.UI:ShowFromWorldMap(toTake.instances[1], nil, toTake.quest)
 end
 
-local function CreateMarker(canvas)
+-- A marker on NeedRoll's layer `canvas`, and its anchor in `anchors` (on
+-- the game's canvas, see the top of the file): an empty frame the marker is
+-- centred on.
+local function CreateMarker(canvas, anchors)
     local marker = CreateFrame("Button", nil, canvas)
     marker:SetFrameLevel(canvas:GetFrameLevel() + 1)
+    marker.anchor = CreateFrame("Frame", nil, anchors)
+    marker.anchor:SetSize(1, 1)
     marker.icon = marker:CreateTexture(nil, "ARTWORK")
     marker.icon:SetPoint("CENTER")
     marker:RegisterForClicks("LeftButtonUp")
@@ -558,7 +569,7 @@ end
 -- The pool's `index`th marker, made when the pool is shorter.
 local function PooledMarker(index)
     local pool = layer.markerPool
-    pool[index] = pool[index] or CreateMarker(layer.canvas)
+    pool[index] = pool[index] or CreateMarker(layer.canvas, layer.anchors)
     return pool[index]
 end
 
@@ -573,8 +584,10 @@ local function FollowHoveredMarker()
     HoverMarker(owner)
 end
 
--- Draws the markers of the game's map `mapID` on a canvas `width` by
--- `height` (the game's zoom), each at its own size.
+-- Draws the markers of the game's map `mapID` on the game's canvas, `width`
+-- by `height` in its own units (before its zoom's scale), each at its own
+-- size. Each marker's anchor goes to its place on the game's canvas, so it
+-- follows the zoom; the marker stays on NeedRoll's layer, centred on it.
 local function Draw(mapID, width, height)
     local markers = markerSet.byMap[mapID] or {}
     for index, data in ipairs(markers) do
@@ -583,8 +596,10 @@ local function Draw(mapID, width, height)
         FitIcon(marker, false)
         FadeIcon(marker)
         marker:SetSize(marker.icon:GetSize())
+        marker.anchor:ClearAllPoints()
+        marker.anchor:SetPoint("CENTER", layer.anchors, "TOPLEFT", data.place.x * width, -data.place.y * height)
         marker:ClearAllPoints()
-        marker:SetPoint("CENTER", layer.canvas, "TOPLEFT", data.place.x * width, -data.place.y * height)
+        marker:SetPoint("CENTER", marker.anchor, "CENTER")
         marker:Show()
     end
     for index = #markers + 1, #layer.markerPool do layer.markerPool[index]:Hide() end
@@ -593,11 +608,13 @@ end
 
 -- While the game's map shows: the markers are worked out again once stale
 -- (at most every REBUILD_GAP), and drawn again when the map shown or the
--- canvas's size (its zoom) changed. Nothing while the canvas has no size.
+-- game's canvas's own size changed. Its zoom is a scale, which leaves that
+-- size alone: the anchors follow the zoom by themselves, so zooming redraws
+-- nothing. Nothing while the canvas has no size.
 local function FollowGameMap()
     if markerSet.isStale and GetTime() - markerSet.builtAt >= REBUILD_GAP then BuildMarkers() end
     local mapID = WorldMapFrame:GetMapID()
-    local width, height = layer.canvas:GetSize()
+    local width, height = WorldMapFrame:GetCanvas():GetSize()
     if mapID == layer.placedMap and width == layer.placedWidth and height == layer.placedHeight then return end
     if width <= 0 or height <= 0 then return end
     layer.placedMap, layer.placedWidth, layer.placedHeight = mapID, width, height
@@ -694,6 +711,11 @@ local function CreateLayer()
     newLayer.clip:SetClipsChildren(true)
     newLayer.canvas = CreateFrame("Frame", nil, newLayer.clip)
     ns.WorldMapOverlay.LayOnGameMap(newLayer, MARKER_LEVELS_UP)
+    -- The markers' anchors, on the game's canvas so its zoom moves them (see
+    -- the top of the file). A plain frame: no mouse, nothing drawn.
+    local gameCanvas = WorldMapFrame:GetCanvas()
+    newLayer.anchors = CreateFrame("Frame", nil, gameCanvas)
+    newLayer.anchors:SetAllPoints(gameCanvas)
     newLayer.modeButton = CreateModeButton(newLayer)
     newLayer.markerPool = {}
     newLayer:SetScript("OnUpdate", FollowGameMap)

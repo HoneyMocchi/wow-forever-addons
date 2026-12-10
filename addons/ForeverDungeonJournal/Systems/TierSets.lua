@@ -375,8 +375,8 @@ local function KeepAway(b)
 
 
 
-        local pvp = _G.ForeverDungeonJournalPvPPanel
-        local up = (panel and panel:IsVisible()) or (pvp and pvp:IsVisible())
+
+        local up = panel and panel:IsVisible()
         if up and f and f.currentView == "home" then self:Hide() end
     end
     hooksecurefunc(b, "Show", Again)
@@ -396,6 +396,7 @@ local function ShowTop(f)
     if f.lootFilterButton then f.lootFilterButton:Show() end
     if f.runLogButton then f.runLogButton:SetShown(not (FDJ.IsRunLogButtonHidden and FDJ.IsRunLogButtonHidden())) end
 end
+
 
 function FDJ.HideHomeTop(f)
     for _, b in ipairs(TopParts(f)) do
@@ -541,6 +542,11 @@ local function MakeCell(parent)
             GameTooltip:AddLine(L("TIER_PIECE_TIP"), 0.35, 1.00, 0.35)
         end
         GameTooltip:Show()
+
+
+
+
+        if FDJ.GameTooltipShiftCompare then FDJ.GameTooltipShiftCompare(self) end
     end)
     cell:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     cell:SetScript("OnClick", function(self)
@@ -1320,7 +1326,9 @@ PaintTabs = function()
     Light(f.tierButton, tab == "tier")
     Light(f.onyxiaButton, tab == "onyxia")
     Light(f.sleepingBagButton, tab == "sleepingbag")
+    Light(f.realsButton, tab == "reals")
     Light(f.pvpButton, tab == "pvp")
+    Light(f.foreverRaidButton, tab == "raids")
     if FDJ.PaintForeverEmblem then pcall(FDJ.PaintForeverEmblem) end
 end
 FDJ.PaintHomeTabs = function() PaintTabs() end
@@ -1330,11 +1338,11 @@ FDJ.PaintHomeTabs = function() PaintTabs() end
 
 
 local function Icons(f)
-    return { f.foreverFilterButton, f.foreverRaidButton, f.sleepingBagButton, f.onyxiaButton, f.tierButton, f.pvpButton }
+    return { f.foreverFilterButton, f.foreverRaidButton, f.sleepingBagButton, f.onyxiaButton, f.tierButton, f.pvpButton, f.realsButton }
 end
 local function MoveIcons(f, parent)
     local icons = Icons(f)
-    for i = 1, 6 do
+    for i = 1, 7 do
         local b = icons[i]
         if b and b:GetParent() ~= parent then
             b:SetParent(parent)
@@ -1426,7 +1434,8 @@ ApplyLayout = function()
         SetContentTop(f, CONTENT_TOP)
         pcall(UpdateTierBack, f, false)
     end
-    if f.currentView == "home" and ((panel and panel:IsShown()) or (FDJ.IsPvPPageShown and FDJ.IsPvPPageShown())) then HideList(f) end
+    if f.currentView == "home" and ((panel and panel:IsShown()) or (FDJ.IsPvPPageShown and FDJ.IsPvPPageShown())
+        or (FDJ.IsRealsPageShown and FDJ.IsRealsPageShown())) then HideList(f) end
     PaintTabs()
 end
 

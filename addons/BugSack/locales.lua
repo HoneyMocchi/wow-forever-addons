@@ -56,6 +56,7 @@ L.useMaster = "Use 'Master' sound channel"
 L.useMasterDesc = "Play the chosen error sound over the 'Master' sound channel instead of the default one."
 L.addonCompartment = "Addon compartment icon"
 L.addonCompartment_desc = "Creates a menu entry in the 'Addon Compartment' for BugSack."
+L.highlight = "Highlight"
 
 local locale = GetLocale()
 if locale == "deDE" then
@@ -113,6 +114,7 @@ if locale == "deDE" then
 	--L.useMasterDesc = "Play the chosen error sound over the 'Master' sound channel instead of the default one."
 	--L.addonCompartment = "Addon compartment icon"
 	--L.addonCompartment_desc = "Creates a menu entry in the 'Addon Compartment' for BugSack."
+	--L.highlight = "Highlight"
 elseif locale == "esES" then
 	L["%d bugs have been sent to %s. He must have BugSack to be able to examine them."] = "Enviado %s errores a %s. Él o ella debe tener BugSack para verlos."
 	L.minimapHint = "|cffeda55fClic|r para abrir BugSack con el último error. |cffeda55fMayús clic|r para volver a cargar la interfaz. |cffeda55fRight-Click|r to open options."
@@ -168,6 +170,7 @@ elseif locale == "esES" then
 	--L.useMasterDesc = "Play the chosen error sound over the 'Master' sound channel instead of the default one."
 	--L.addonCompartment = "Addon compartment icon"
 	--L.addonCompartment_desc = "Creates a menu entry in the 'Addon Compartment' for BugSack."
+	--L.highlight = "Highlight"
 elseif locale == "esMX" then
 	L["%d bugs have been sent to %s. He must have BugSack to be able to examine them."] = "Enviado %s errores a %s. Él o ella debe tener BugSack para verlos."
 	L.minimapHint = "|cffeda55fClic|r para abrir BugSack con el último error. |cffeda55fMayús clic|r para volver a cargar la interfaz. |cffeda55fRight-Click|r to open options."
@@ -223,6 +226,7 @@ elseif locale == "esMX" then
 	--L.useMasterDesc = "Play the chosen error sound over the 'Master' sound channel instead of the default one."
 	--L.addonCompartment = "Addon compartment icon"
 	--L.addonCompartment_desc = "Creates a menu entry in the 'Addon Compartment' for BugSack."
+	--L.highlight = "Highlight"
 elseif locale == "frFR" then
 	L["All bugs"] = "Tous les bugs"
 	L["All stored bugs have been exterminated painfully."] = "Tous les bugs enregistrés ont été exterminés douloureusement."
@@ -278,6 +282,7 @@ elseif locale == "frFR" then
 	L.useMasterDesc = "Joue le son d’erreur sélectionné via le canal audio 'Master' au lieu du canal par défaut."
 	L.addonCompartment = "Icône du compartiment d’AddOn"
 	L.addonCompartment_desc = "Ajoute une entrée pour BugSack dans le compartiment d’AddOn."
+	--L.highlight = "Highlight"
 elseif locale == "koKR" then
 	L["%d bugs have been sent to %s. He must have BugSack to be able to examine them."] = "%d개의 버그를 %s님에게 보냈습니다. 버그를 검사하려면 BugSack이 설치되어 있어야 합니다."
 	L.minimapHint = "|cffeda55f클릭|r을 하면 최근 버그가 있는 BugSack을 엽니다. |cffeda55fShift-클릭|r을 하면 사용자 인터페이스를 다시 불러옵니다. |cffeda55f오른쪽-클릭|r을 하면 옵션을 엽니다."
@@ -328,11 +333,12 @@ elseif locale == "koKR" then
 	L["wipeDesc"] = "데이터베이스에 저장된 모든 버그를 박멸합니다."
 	L["X-Large"] = "매우 크게"
 	L["You have no bugs, yay!"] = "버그가 없습니다. 야호!"
-	L["You've received %d bugs from %s."] = "%s님으로부터 %d개의 버그를 받았습니다."
+	L["You've received %d bugs from %s."] = "%2$s님으로부터 %1$d개의 버그를 받았습니다."
 	L.useMaster = "'주' 음성 채널 사용"
 	L.useMasterDesc = "선택한 오류 소리를 기본 음성 채널 대신 '주' 음성 채널을 통해 재생합니다."
 	L.addonCompartment = "애드온 보관함 아이콘"
 	L.addonCompartment_desc = "'애드온 보관함'에 BugSack 메뉴 항목을 생성합니다."
+	--L.highlight = "Highlight"
 elseif locale == "ruRU" then
 	L["%d bugs have been sent to %s. He must have BugSack to be able to examine them."] = "%d багов было отправлено получателю %s. Получатель должен иметь установленный BugSack для просмотра."
 	L.minimapHint = "|cffeda55f[ЛКМ]|r - открыть BugSack с последним пойманным багом.\n|cffeda55f[Shift+ЛКМ]|r - перезагрузить интерфейс.\n|cffeda55f[ПКМ]|r - открыть настройки."
@@ -388,6 +394,7 @@ elseif locale == "ruRU" then
 	L.useMasterDesc = "Воспроизводить выбранный звук ошибки в канале звука 'Master'."
 	L.addonCompartment = "Иконка в отделении для аддонов"
 	L.addonCompartment_desc = "Показывать иконку BugSack в 'Отделении для аддонов'."
+	--L.highlight = "Highlight"
 elseif locale == "zhCN" then
 	L["%d bugs have been sent to %s. He must have BugSack to be able to examine them."] = "%d个错误已经发送给%s。他必须安装 BugSack 插件才能查看错误信息。"
 	L.minimapHint = "|cffeda55f点击|r打开 BugSack 及最后一错误信息。|cffeda55fShift-点击|r重新加载用户界面。|cffeda55f右击|r 打开选项。"
@@ -438,11 +445,12 @@ elseif locale == "zhCN" then
 	L["wipeDesc"] = "清除数据库中所有已保存错误。"
 	L["X-Large"] = "超大"
 	L["You have no bugs, yay!"] = "没有发生错误。\\^o^/"
-	L["You've received %d bugs from %s."] = "你已从%s接收到%d个错误。"
+	L["You've received %d bugs from %s."] = "你已从%2$s接收到%1$d个错误。"
 	L.useMaster = "使用“主”声道"
 	L.useMasterDesc = "通过“主”声道而不是默认声道播放所选的错误音效。"
 	L.addonCompartment = "插件抽屉图标"
 	L.addonCompartment_desc = "在“插件抽屉”中为 BugSack 创建一个菜单。"
+	--L.highlight = "Highlight"
 elseif locale == "zhTW" then
 	L["%d bugs have been sent to %s. He must have BugSack to be able to examine them."] = "%d個錯誤已經傳送給%s。他必須有BugSack來查看錯誤訊息。"
 	L.minimapHint = "|cffeda55f點擊|r開啟BugSack最後錯誤訊息。|cffeda55fShift-點擊|r重新載入使用者介面。 |cffeda55fRight-Click|r to open options."
@@ -493,11 +501,12 @@ elseif locale == "zhTW" then
 	L["wipeDesc"] = "清除資料庫中所有儲存的錯誤。"
 	L["X-Large"] = "超大"
 	L["You have no bugs, yay!"] = "你沒有發生錯誤。\\^o^//"
-	L["You've received %d bugs from %s."] = "從%s收到%d個錯誤。"
+	L["You've received %d bugs from %s."] = "從%2$s收到%1$d個錯誤。"
 	--L.useMaster = "Use 'Master' sound channel"
 	--L.useMasterDesc = "Play the chosen error sound over the 'Master' sound channel instead of the default one."
 	--L.addonCompartment = "Addon compartment icon"
 	--L.addonCompartment_desc = "Creates a menu entry in the 'Addon Compartment' for BugSack."
+	--L.highlight = "Highlight"
 elseif locale == "ptBR" then
 	L["%d bugs have been sent to %s. He must have BugSack to be able to examine them."] = "%d falhas foram enviadas para %s. Ele deve ter o BugSack para poder examiná-las."
 	L.minimapHint = "|cffeda55fClique|r para abrir o BugSack com a última falha. |cffeda55fShift+Clique|r para recarregar a interface de usuário. |cffeda55fRight-Click|r to open options."
@@ -553,6 +562,7 @@ elseif locale == "ptBR" then
 	--L.useMasterDesc = "Play the chosen error sound over the 'Master' sound channel instead of the default one."
 	--L.addonCompartment = "Addon compartment icon"
 	--L.addonCompartment_desc = "Creates a menu entry in the 'Addon Compartment' for BugSack."
+	--L.highlight = "Highlight"
 elseif locale == "itIT" then
 	L["All bugs"] = "Tutti i bug"
 	L["All stored bugs have been exterminated painfully."] = "Tutti i bug registrati sono stati eliminati con dolore."
@@ -608,6 +618,7 @@ elseif locale == "itIT" then
 	L.useMasterDesc = "Riproduci il suono di errore scelto sul canale 'Master' invece che su quello predefinito."
 	L.addonCompartment = "Icona compartimento Addon"
 	L.addonCompartment_desc = "Crea una voce menù nella 'Lista Compartimento Addon' per BugSack."
+	--L.highlight = "Highlight"
 end
 
 addon.L = L

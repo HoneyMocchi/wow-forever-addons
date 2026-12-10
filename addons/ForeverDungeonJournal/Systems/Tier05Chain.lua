@@ -27,16 +27,16 @@ end
 
 do
     local strings = {
-        enUS = { "Tier 0.5 Quest Chain", "The whole Tier 0.5 questline for your class and faction, step by step." },
-        deDE = { "Tier-0.5-Questreihe", "Die ganze Tier-0.5-Questreihe für deine Klasse und Fraktion, Schritt für Schritt." },
-        frFR = { "Suite de quêtes Tier 0.5", "Toute la suite de quêtes Tier 0.5 pour votre classe et votre faction, étape par étape." },
-        esES = { "Cadena de misiones Tier 0.5", "Toda la cadena de misiones Tier 0.5 para tu clase y facción, paso a paso." },
-        itIT = { "Catena di missioni Tier 0.5", "L'intera catena di missioni Tier 0.5 per la tua classe e fazione, passo dopo passo." },
-        ptBR = { "Cadeia de missões Tier 0.5", "Toda a cadeia de missões Tier 0.5 para sua classe e facção, passo a passo." },
-        ruRU = { "Цепочка заданий Tier 0.5", "Вся цепочка заданий Tier 0.5 для вашего класса и фракции, шаг за шагом." },
-        koKR = { "티어 0.5 연계 퀘스트", "직업과 진영에 맞는 티어 0.5 연계 퀘스트 전체를 단계별로 보여 줍니다." },
-        zhCN = { "T0.5 系列任务", "按你的职业和阵营逐步列出完整的T0.5系列任务。" },
-        zhTW = { "T0.5 系列任務", "按你的職業和陣營逐步列出完整的T0.5系列任務。" },
+        enUS = { "Tier 0.5 Quest Chain", "The whole Tier 0.5 questline for your class and faction, step by step.", "You will be given 1 of the following quests:" },
+        deDE = { "Tier-0.5-Questreihe", "Die ganze Tier-0.5-Questreihe für deine Klasse und Fraktion, Schritt für Schritt.", "Du bekommst 1 der folgenden Quests:" },
+        frFR = { "Suite de quêtes Tier 0.5", "Toute la suite de quêtes Tier 0.5 pour votre classe et votre faction, étape par étape.", "Vous recevrez une des quêtes suivantes :" },
+        esES = { "Cadena de misiones Tier 0.5", "Toda la cadena de misiones Tier 0.5 para tu clase y facción, paso a paso.", "Recibirás 1 de estas misiones:" },
+        itIT = { "Catena di missioni Tier 0.5", "L'intera catena di missioni Tier 0.5 per la tua classe e fazione, passo dopo passo.", "Ti verrà data 1 delle seguenti missioni:" },
+        ptBR = { "Cadeia de missões Tier 0.5", "Toda a cadeia de missões Tier 0.5 para sua classe e facção, passo a passo.", "Você receberá 1 destas missões:" },
+        ruRU = { "Цепочка заданий Tier 0.5", "Вся цепочка заданий Tier 0.5 для вашего класса и фракции, шаг за шагом.", "Вам дадут 1 из следующих заданий:" },
+        koKR = { "티어 0.5 연계 퀘스트", "직업과 진영에 맞는 티어 0.5 연계 퀘스트 전체를 단계별로 보여 줍니다.", "다음 퀘스트 중 1개를 받게 됩니다:" },
+        zhCN = { "T0.5 系列任务", "按你的职业和阵营逐步列出完整的T0.5系列任务。", "你将获得以下任务中的1个：" },
+        zhTW = { "T0.5 系列任務", "按你的職業和陣營逐步列出完整的T0.5系列任務。", "你將獲得以下任務中的1個：" },
     }
     strings.esMX = strings.esES
     for locale, pair in pairs(strings) do
@@ -44,9 +44,15 @@ do
         if t then
             if t.TIER05_CHAIN == nil then t.TIER05_CHAIN = pair[1] end
             if t.TIER05_CHAIN_TIP == nil then t.TIER05_CHAIN_TIP = pair[2] end
+            if t.CHAIN_GIVEN_ONE == nil then t.CHAIN_GIVEN_ONE = pair[3] end
         end
     end
 end
+
+
+
+
+FDJ.CHAIN_CHOICE_GIVEN = { t05relic1 = true, t05left = true, t05relic2 = true, t05right = true }
 
 
 local function Spot(mapID, x, y, label, target, detail)
@@ -63,7 +69,12 @@ local BODLEY = Loc(1427, 0.348, 0.840, "Bodley — Blackrock Mountain (needs the
 local VOLCANIC = Loc(1428, 0.591, 0.436, "Volcanic Ash — Burning Steppes", "Ash piles near the lava across the Burning Steppes")
 local SCORCHED = Loc(1451, 0.621, 0.526, "Southwind Village — Silithus", "Tortured Druids and Sentinels: Scorched Ectoplasm")
 local BOKK = Spot(1428, 0.354, 0.578, "Magma Lord Bokk — Burning Steppes", "Magma Lord Bokk", "Magma Lord Bokk: Burning Steppes")
-local VIEL = Spot(1452, 0.589, 0.784, "Vi'el — Darkwhisper Gorge, Winterspring", "Vi'el", "Vi'el: an imp in a cave at the entrance of Darkwhisper Gorge")
+
+local VIEL = Spot(1452, 0.588, 0.784, "Vi'el — Darkwhisper Gorge, Winterspring", "Vi'el", "Vi'el: an imp in a cave at the entrance of Darkwhisper Gorge")
+
+
+FDJ.TEXT_ITEM_MAP = FDJ.TEXT_ITEM_MAP or {}
+FDJ.TEXT_ITEM_MAP[21939] = VIEL
 local ASHARELL = Loc(1428, 0.740, 0.660, "Executor Asharell — Burning Steppes", "In the cave near 74, 66")
 local HIVE = Loc(1451, 0.590, 0.861, "Hive'Regal — Silithus", "Silithid of Hive'Regal: Druidical Remains")
 local FROSTMAUL = Loc(1452, 0.618, 0.686, "Frostmaul giants — Winterspring", "Frostmaul Giants: Starbreeze Village Relic")
@@ -311,7 +322,20 @@ Step(8924, {
         { 21936, "Frozen Ectoplasm", 1, "Suffering and Anguished Highborne, Winterspring (12 needed)" },
         { 21935, "Stable Ectoplasm", 1, "Ghosts in the Eastern Plaguelands (12 needed)" },
     },
-    note = "Bring Goblin Rocket Fuel: the distiller needs it.",
+
+
+
+
+
+
+
+
+
+
+    warning = "Open Mux's Quality Goods in your bags\n\nWhen doing the Winterspring part, buy Fel Elemental Rod for the next steps.",
+
+
+    warningTop = true,
 })
 Step(8925, {
     objective = "Kill Magma Lord Bokk in the Burning Steppes and bring his Magma Core to Mux Manascrambler in Gadgetzan.",
@@ -321,7 +345,13 @@ Step(8925, {
 Step(8928, {
     objective = "Buy a Fel Elemental Rod for 40 gold from Vi'el, an imp in a cave at the entrance of Darkwhisper Gorge in southern Winterspring, and bring it to Mux Manascrambler.",
     pickup = AT_MUX, turnin = AT_MUX, map = MUX, turninMap = MUX, objectiveMap = VIEL,
-    requiredItems = { { 21939, "Fel Elemental Rod", 1, "Sold by Vi'el for 40 gold" } },
+
+
+
+
+
+    requiredItems = { { 21939, "Fel Elemental Rod", 1, "Sold by Vi'el for 40 gold", map = VIEL } },
+    itemHint = { mapItem = 21939 },
 })
 for faction, r in pairs(RETURN) do
     Step(r[1], {
@@ -381,7 +411,10 @@ Step(8961, {
     requiredItems = {
         { 21987, "Incendicite of Incendius", 1, "Dropped by Lord Incendius, Blackrock Depths" },
         { 21988, "Ember of Emberseer", 1, "Dropped by Pyroguard Emberseer, Upper Blackrock Spire" },
-        { 279415, "Ash of Asharell", 1, "Dropped by Executor Asharell, a cave in the Burning Steppes near 74, 66" },
+
+
+
+        { 279415, "Ash of Asharell", 1, "Dropped by Executor Asharell, a cave in the Burning Steppes near 74, 66", map = ASHARELL, noRouteStop = true },
         { 22014, "Hallowed Brazier", 1, "Sold by Argent Dawn quartermasters (Honored)" },
     },
 })
@@ -396,7 +429,19 @@ for id, r in pairs(RELICS) do
     Step(id, {
         objective = "Bring Bodley the " .. r[2] .. ", from " .. r[3] .. ".",
         pickup = AT_BODLEY, turnin = AT_BODLEY, map = BODLEY, turninMap = BODLEY, objectiveMap = r[4],
-        requiredItems = { { r[1], r[2], 1, "From " .. r[3] } },
+        requiredItems = { (function()
+            local item = { r[1], r[2], 1, "From " .. r[3] }
+
+
+
+
+
+
+
+
+            item.noLore, item.map, item.noRouteStop = true, r[4], true
+            return item
+        end)() },
         note = "Bodley gives one of four relics: the one in your quest log is yours.",
     })
 end
@@ -415,12 +460,18 @@ for id, s in pairs(SUMMONS) do
         pickup = AT_BODLEY, turnin = AT_BODLEY, map = BODLEY, turninMap = BODLEY,
         requiredItems = { right and { 22046, "Right Piece of Lord Valthalak's Amulet", 1, "Dropped by " .. s[1] } or { 21984, "Left Piece of Lord Valthalak's Amulet", 1, "Dropped by " .. s[1] } },
         note = "Bodley names one of four summons: the one in your quest log is yours.",
+        objectiveNote = true,
     })
 end
 Step(8970, {
     objective = "Gather 20 Bloodkelp from the Strashaz naga on Alcaz Island in Dustwallow Marsh and bring them to Bodley.",
     pickup = AT_BODLEY, turnin = AT_BODLEY, map = BODLEY, turninMap = BODLEY, objectiveMap = ALCAZ,
-    requiredItems = { { 22094, "Bloodkelp", 1, "From the Strashaz naga on Alcaz Island (20 needed)" } },
+
+
+
+
+
+    requiredItems = { { 22094, "Bloodkelp", 1, "From the Strashaz naga, also pick up on the floor, on Alcaz Island (20 needed)", map = ALCAZ, noRouteStop = true, noLore = true } },
 })
 Step(8994, {
     objective = "Bring Bodley 40 Blackrock Bracers and 1 Flask of Supreme Power.",
@@ -433,6 +484,7 @@ Step(8994, {
 Step(8995, {
     objective = "In Upper Blackrock Spire, clear The Beast's room, use the Brazier of Beckoning to summon Lord Valthalak and kill him. Use Lord Valthalak's Amulet on his corpse, then speak with his spirit before you leave.",
     pickup = AT_BODLEY, turnin = AT_VALTHALAK, map = BODLEY,
+    objectiveNote = true,
 })
 Step(8996, {
     objective = "Return to Bodley and give him the Brazier of Beckoning.",
@@ -466,7 +518,80 @@ do
         return (type(name) == "string" and name ~= "") and name or fallback
     end
     if base then
+
+
+
+        local ECTO_WARN = {
+
+
+            enUS = "Open {goods} in your bags\n\nWhen doing the {zone} part, buy {rod} for the next steps.",
+            deDE = "Öffne {goods} in deinen Taschen\n\nKaufe beim Teil in {zone} {rod} für die nächsten Schritte.",
+            frFR = "Ouvrez {goods} dans vos sacs\n\nPendant la partie en {zone}, achetez {rod} pour les étapes suivantes.",
+            esES = "Abre {goods} en tus bolsas\n\nDurante la parte de {zone}, compra {rod} para los siguientes pasos.",
+            itIT = "Apri {goods} nelle tue borse\n\nDurante la parte a {zone}, compra {rod} per i passi successivi.",
+            ptBR = "Abra {goods} nas suas bolsas\n\nDurante a parte em {zone}, compre {rod} para as próximas etapas.",
+            ruRU = "Откройте {goods} в сумках\n\nВо время части в локации «{zone}» купите {rod} для следующих шагов.",
+            koKR = "가방에서 {goods} 열기\n\n{zone} 단계를 진행할 때 다음 단계를 위해 {rod} 아이템을 구입하세요.",
+            zhCN = "打开背包中的{goods}\n\n进行{zone}部分时，为后续步骤购买{rod}。",
+            zhTW = "打開背包中的{goods}\n\n進行{zone}部分時，為後續步驟購買{rod}。",
+        }
+        ECTO_WARN.esMX = ECTO_WARN.esES
+
+
+
+
+        local function InlineIcon(id)
+            local icon
+            if C_Item and C_Item.GetItemIconByID then
+                local ok, v = pcall(C_Item.GetItemIconByID, id)
+                if ok and (type(v) == "number" or type(v) == "string") then icon = v end
+            end
+            if not icon and GetItemIcon then
+                local ok, v = pcall(GetItemIcon, id)
+                if ok and (type(v) == "number" or type(v) == "string") then icon = v end
+            end
+            if not icon or icon == "" then return "" end
+
+
+
+
+
+            return "|T" .. tostring(icon) .. ":28:28:0:0|t"
+        end
+
+
+        FDJ.InlineItemLink = function(id, name)
+            local icon = InlineIcon(id)
+            return "|Hitem:" .. id .. "|h" .. (icon ~= "" and icon or name) .. "|h"
+        end
+        FDJ.ItemNameByID = ItemName
+        local function EctoWarning()
+            local lang = FDJ.GetLanguage and FDJ.GetLanguage() or "enUS"
+            local text = ECTO_WARN[lang] or ECTO_WARN.enUS
+            local own = FDJ.CanUseClientLocalizedText and FDJ.CanUseClientLocalizedText()
+            local goods, rod, zone = "Mux's Quality Goods", "Fel Elemental Rod", "Winterspring"
+            if own then
+                goods, rod = ItemName(22320, goods), ItemName(21939, rod)
+                if C_Map and C_Map.GetMapInfo then
+                    local ok, info = pcall(C_Map.GetMapInfo, 1452)
+                    local name = ok and type(info) == "table" and info.name
+                    if type(issecretvalue) == "function" and issecretvalue(name) then name = nil end
+                    if type(name) == "string" and name ~= "" then zone = name end
+                end
+            end
+
+
+
+
+            local function Linked(id, name)
+                local icon = InlineIcon(id)
+                return "|Hitem:" .. id .. "|h" .. (icon ~= "" and icon or name) .. "|h"
+            end
+            goods, rod = Linked(22320, goods), Linked(21939, rod)
+            return (text:gsub("{goods}", function() return goods end):gsub("{rod}", function() return rod end):gsub("{zone}", function() return zone end))
+        end
         FDJ.LocalizeQuestField = function(questID, field, fallback, ...)
+            if field == "warning" and questID == 8924 then return EctoWarning() end
             local value = base(questID, field, fallback, ...)
             if field ~= "name" or type(value) ~= "string" then return value end
             local relic, summon = RELICS[questID], SUMMONS[questID]
@@ -605,6 +730,35 @@ function FDJ.OpenTier05Chain()
     end
     local function open() FDJ.OpenQuestChain(PAGE, quest, stepID) end
     if FDJ.OpenFromTierPage then FDJ.OpenFromTierPage(PAGE, open) else open() end
+end
+
+
+
+
+
+
+
+
+
+do
+    local plea = C[8945]
+    if plea == nil then
+        plea = {}
+        C[8945] = plea
+        local function Fill()
+            local faction, class = Character()
+            if not (EP[faction] and EP[faction][class]) then class = "WARRIOR" end
+            for i = #plea, 1, -1 do plea[i] = nil end
+            for _, step in ipairs(Chain(faction, class)) do
+                if step.id == 8945 then break end
+                plea[#plea + 1] = step
+            end
+        end
+        Fill()
+        local f = CreateFrame("Frame")
+        f:RegisterEvent("PLAYER_LOGIN")
+        f:SetScript("OnEvent", function(self) Fill(); self:UnregisterAllEvents() end)
+    end
 end
 
 

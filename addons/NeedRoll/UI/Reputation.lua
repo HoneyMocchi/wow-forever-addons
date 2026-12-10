@@ -1,7 +1,10 @@
 -- The player's reputation with a faction, for the Factions tab: the
 -- standing that marks the reached list ("you"), the bar under the loot
 -- header and each row's standing in the Factions list. Factions the
--- character hasn't met give nothing, so none of them shows.
+-- character hasn't met give nothing, so none of them shows. The met
+-- factions are also what Core/RunReputation.lua follows during a run.
+-- Nothing here is a protected call (opening and closing the list's
+-- headers included), so it all works in combat.
 local _, ns = ...
 
 -- The client answers for any faction ID, met or not (an unmet one reads as
@@ -79,6 +82,16 @@ local function IsMet(factionID)
     if not metFactions[factionID] and hasCollapsedHeader then RecordHiddenFactions() end
     missedFactions[factionID] = not metFactions[factionID] or nil
     return metFactions[factionID] or false
+end
+
+-- Every faction the character has met, as a set { [factionID] = true } (read only): the
+-- visible list's, and with `openHeaders` the ones under collapsed headers too (RecordHiddenFactions,
+-- which leaves them alone while the Reputation window is open). Core/RunReputation.lua follows
+-- these factions' standings.
+function ns.UI.MetFactions(openHeaders)
+    local hasCollapsedHeader = RecordVisibleFactions()
+    if openHeaders and hasCollapsedHeader then RecordHiddenFactions() end
+    return metFactions
 end
 
 -- Standing with a met faction: reaction (4 = Neutral ... 8 = Exalted),

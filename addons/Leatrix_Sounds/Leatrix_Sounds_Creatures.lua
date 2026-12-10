@@ -5,7 +5,7 @@
 
 	local void, Leatrix_Sounds = ...
 
-	-- Mob sounds for 1.60.1.70790 (574 models, 476 sound sets, 1,759 sound kits)
+	-- Mob sounds for 1.60.1.71139 (574 models, 477 sound sets, 1,760 sound kits)
 
 	-- What each sound kit in a sound set is for, in order
 	Leatrix_Sounds["CREATURE_ROLES"] = "soundexertionid,soundexertioncriticalid,soundinjuryid,soundinjurycriticalid,sounddeathid,soundstunid,soundstandid,soundaggroid,soundwingflapid,soundwingglideid,soundalertid,soundjumpstartid,soundjumpendid,soundpetattackid,soundpetorderid,soundpetdismissid,loopsoundid,birthsoundid,windupsoundid,chargesoundid,battleshoutsoundid,battleshoutcriticalsoundid,soundfidget,soundfidget,soundfidget,soundfidget,soundfidget,customattack,customattack,customattack,customattack"
@@ -37,7 +37,7 @@
 |704,,705,706,707,,,708,,,,,,,,,,,,,,,708,708
 |545,,547,548,549,,,550,,,,,,,,,,,,,,,,,553
 |715,,716,717,718,,,719,,,715,,,,,,,,,,,,,,720
-|1117,,1118,1119,1120,,,1122,,,,,,9101,9102,9100,,,,,,,,,1121
+|1117,,1118,1119,1120,,,1122,,,,,,9101,9102,9100,,,,,,,1121,,1121
 |1476,,1477,1478,1479,,,1481,,,1480
 |3032,,3033,3034,3035,,,3032
 |373,,376,377,375,,,1402,,,1237
@@ -397,7 +397,7 @@
 3|,,,,349169,,,,,,,,,,,,,,,,,,1033,,1033
 |349245,,349246,349247,349250,,,349248,,,,,,,,,,,,,,,349486,349487,349485
 |704,,705,706,707,,,708,,,,,,,,,349438,,,,,,708,708
-|349468,349470,349471,349473,349475,,,349480,,,349478,,,349481,349482,349483,,,,,,,1121,191955,1121
+|349468,349470,349471,349473,349475,,,349480,,,349478,,,349481,349482,349483,,,,,,,191955,191955,1121
 4|349751,349751,349752,349753,349754,,349756,349757
 |349778,349778,349780,349781,349782
 7|349918,349918,349919,349919,349920,349921,349922
@@ -488,7 +488,8 @@
 |374932,,374933,374934,374935,,,374937,,,374936,374953,,,,,375101,,,,,,374943,375406
 4|,,375128,375129,375130,,,,,,,375339,375461,,,,,,,,,,375165,375137,375145,375174,,,7374
 |,,375298,,,,,,433,,,375338,375462,,,,,,,,,,375304,375305,375301,375303
-50|,,,,,,,,,,,,,,,,,,,,,,378191
+6|,,,,,,,,,,,,,,,,375593
+44|,,,,,,,,,,,,,,,,,,,,,,378191
 ]==]
 
 	-- One line for each model, sorted by model file ID
@@ -1062,7 +1063,7 @@
 23056|428
 166929|3131
 2|3132
-95967|10777
+95967|10777;10942
 173483|10935
 15|10931;10930
 20201|10936
@@ -1070,7 +1071,7 @@
 4089|7476
 ]==]
 
-	-- Voices (what NPCs say when clicked): 187 voices, 325 sound kits
+	-- Voices (what NPCs say when clicked): 188 voices, 326 sound kits
 
 	-- One line for each voice, sorted by NPCSounds ID
 	-- Each line is how much the ID goes up from the line before (empty means 1), a |, then the greeting, farewell, annoyed and acknowledge sound kits (empty means none), a | and the voice's name, then a | and its type (such as official) if it's a race's voice
@@ -1261,7 +1262,8 @@
 |369274,369274,369275|furbolg
 |369292,369292,369293|ent
 19|375376,,375376|cat
-19|378182,378182,378184|babymurloc
+5|375594,375594,375594|
+14|378182,378182,378184|babymurloc
 ]==]
 
 	-- One line for each model with voices (92 models), sorted by model file ID
@@ -1361,7 +1363,7 @@
 664094|2421
 ]==]
 
-	-- One line for each creature display with a sound set or a voice (13,489 displays), sorted by display ID
+	-- One line for each creature display with a sound set or a voice (13,493 displays), sorted by display ID
 	-- Each line is how much the display ID goes up from the line before (empty means 1), a |, then the display's sound set, then a comma and its voice (empty means none)
 	Leatrix_Sounds["CREATURE_DISPLAYS"] = [==[
 16|16
@@ -12819,7 +12821,8 @@
 |10382
 |92
 22|10571
-40|10570,3776
+22|508
+18|10570,3776
 39|90
 7|50,46
 6|49,49
@@ -14491,8 +14494,10 @@
 4|10777
 14|111,3813
 27|809
-63|3132,107
-82|50
+6|10942,3846
+57|3132,107
+2|55,54
+80|50
 2|56
 |10570
 |53
@@ -14853,6 +14858,7 @@
 |568
 |568
 2|50,46
+584|508
 ]==]
 
 	-- One line for each player race and sex (60 lines)

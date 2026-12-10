@@ -182,15 +182,7 @@ end
 
 -- The list's name as a pill with a chevron: opens the list menu.
 local function CreateListButton(pane, text)
-    local pill = Theme:Pill(pane)
-    pill.arrow = Theme:SortMark(pill)
-    pill.arrow:SetPoint("RIGHT", -9, 0)
-    pill.arrow:SetDescending(true)
-    local SetLabel = pill.SetLabel
-    function pill:SetLabel(label)
-        SetLabel(self, label)
-        self:SetWidth(self:GetWidth() + 14) -- room for the chevron
-    end
+    local pill = Theme:MenuPill(pane)
     AddTooltip(pill, "ANCHOR_BOTTOMRIGHT", nil, nil, text.listsTitle, text.listsTip)
     pill:SetScript("OnClick", function() pane.menu:SetShown(not pane.menu:IsShown()) end)
     return pill

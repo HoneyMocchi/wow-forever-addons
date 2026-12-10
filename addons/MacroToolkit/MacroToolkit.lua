@@ -113,11 +113,13 @@ function MT:eventHandler(this, event, arg1, ...)
             end
         elseif arg1 == "Blizzard_MacroUI" then
             hooksecurefunc('ShowMacroFrame', function()
-                if not MT.db.profile.override then return; end
+                if not MT.db.profile.override or (MT.isForever and InCombatLockdown()) then return end
                 HideUIPanel(MacroFrame);
                 MTF:Show();
             end);
-            if MT.db.profile.override then
+            -- Replacing this global taints Blizzard's macro editor. The ShowMacroFrame
+            -- hook can still open the toolkit using its own edit box on Forever.
+            if MT.db.profile.override and not MT.isForever then
                 MT.origMTText = MT.origMTText or MacroFrameText
                 MacroFrameText = MacroToolkitText or MacroFrameText
             end

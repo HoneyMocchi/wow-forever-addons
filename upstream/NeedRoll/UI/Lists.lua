@@ -509,6 +509,24 @@ local function CurrencyIcon(currencyID)
     local info = C_CurrencyInfo.GetCurrencyInfo(currencyID)
     return info and info.iconFileID or CURRENCY_FALLBACK_ICON
 end
+ns.UI.CurrencyIcon = CurrencyIcon  -- the Undermine Reals a boss gives, after its name (UI/LootGrid.lua)
+
+-- An item named in text (an Overview line, a boss's reward): a link that
+-- shows the game's tooltip on hover, `name` in the item's quality colour
+-- once the client has it (`onLoad` runs when it arrives), else plain text
+-- when there's no item ID.
+function ns.UI.ItemLink(name, itemID, onLoad)
+    if not itemID then return name end
+    local color = Theme:ColorCode(Theme.color.text)
+    if not C_Item.IsItemDataCachedByID(itemID) then
+        ns.Items:Load(itemID, onLoad)
+    else
+        -- Same colors as the loot tables; an item named in text is never shown as junk.
+        local r, g, b = Theme:QualityColor(math.max(ns.Items:Quality(itemID), 1))
+        color = Theme:ColorCode({ r, g, b })
+    end
+    return ("|Hitem:%d|h%s[%s]|r|h"):format(itemID, color, name)
+end
 
 -- The icon shown left of a list's name in the left column, or nil for none.
 local function ListIcon(instance)
@@ -523,7 +541,6 @@ end
 local RECIPE_RING = "Mode-Selection-Ring-Disable-c60"
 local RECIPE_ICON = 24   -- the ring; the item fills its middle
 local RECIPE_GAP = 6     -- between the ring and the name
-local QUESTION_ICON = 134400  -- the question mark icon, for a recipe with nothing to show
 
 function ns.UI.RecipeIcon(parent, size)
     local icon = CreateFrame("Frame", nil, parent)
@@ -558,7 +575,7 @@ function ns.UI.RecipeIcon(parent, size)
         self.itemID, self.spellID = itemID, spellID
         local file = itemID and C_Item.GetItemIconByID(itemID)
             or spellID and C_Spell.GetSpellTexture(spellID)
-        self.tex:SetTexture(file or QUESTION_ICON)
+        self.tex:SetTexture(file or Theme.QUESTION_ICON)  -- a recipe with nothing to show
     end
     function icon:SetDesaturated(on)
         self.tex:SetDesaturated(on)
@@ -616,18 +633,62 @@ local function RaidOrder(a, b)
     return a.name < b.name
 end
 
+-- Dungeons the level order alone would place badly, placed by hand. Kept
+-- here, not in the dungeons' data files, so a data build never undoes it.
+-- One dungeon's wings list together, in the order given, where the first
+-- wing's levels put them: Dire Maul's North and West start at a higher level
+-- than East, which let Blackrock Spire in between. Upper Blackrock Spire, a
+-- 10-player dungeon, closes the list.
+local DUNGEON_WINGS = {
+    { "DM_EAST", "DM_NORTH", "DM_WEST" },
+}
+local DUNGEONS_LAST = { UBRS = true }
+
+-- For each wing in DUNGEON_WINGS, by instance ID: its dungeon's first wing,
+-- and its place among the wings.
+local FIRST_WING_ID, WING_PLACE = {}, {}
+for _, wingIDs in ipairs(DUNGEON_WINGS) do
+    for place, wingID in ipairs(wingIDs) do
+        FIRST_WING_ID[wingID] = wingIDs[1]
+        WING_PLACE[wingID] = place
+    end
+end
+
+-- The dungeon whose levels and name place `instance` in the list: its
+-- dungeon's first wing, or itself.
+local function ListedAs(instance)
+    local firstWingID = FIRST_WING_ID[instance.id]
+    return firstWingID and ns.Data:Get(firstWingID) or instance
+end
+
 -- Dungeons run by level: the lowest first level first, then the lowest top
 -- level, then by name, so dungeons with the same levels read alphabetically.
+-- DUNGEON_WINGS and DUNGEONS_LAST come before that.
 local function DungeonOrder(a, b)
-    local levelsA, levelsB = a.levelRange, b.levelRange
+    local lastA, lastB = DUNGEONS_LAST[a.id] == true, DUNGEONS_LAST[b.id] == true
+    if lastA ~= lastB then return lastB end
+    local placeA, placeB = ListedAs(a), ListedAs(b)
+    if placeA.id == placeB.id then
+        return (WING_PLACE[a.id] or 0) < (WING_PLACE[b.id] or 0)
+    end
+    local levelsA, levelsB = placeA.levelRange, placeB.levelRange
     if levelsA[1] ~= levelsB[1] then return levelsA[1] < levelsB[1] end
     if levelsA[2] ~= levelsB[2] then return levelsA[2] < levelsB[2] end
-    return a.name < b.name
+    return placeA.name < placeB.name
 end
 
 -- How the Dungeons and Raids tabs sort their rows, by category. Other lists
 -- keep the order their tab hands over.
 local ORDER_BY_CATEGORY = { DUNGEON = DungeonOrder, RAID = RaidOrder }
+
+-- Sorts `places` (dungeons and raids) as their tabs list them, the dungeons before the raids:
+-- the run history's place menu (UI/RunHistory.lua) lists them in the order players know.
+function ns.UI.SortPlaces(places)
+    table.sort(places, function(a, b)
+        if a.category ~= b.category then return a.category == "DUNGEON" end
+        return ORDER_BY_CATEGORY[a.category](a, b)
+    end)
+end
 
 -- Professions the character has learned lead the Professions list: their
 -- primary professions (block 1), then their secondary ones (block 2), then
@@ -1326,10 +1387,16 @@ local VENDOR_HEADERS = {
     QUESTS_HEADER,
     { header = true, key = "ENCOUNTERS", name = L["Vendor"], atlas = "Shop-up-c60" },
 }
+-- A set list whose pieces quests reward (the Dungeon Sets' D2 turn-ins):
+-- those quests, then its sets under the Item sets group.
+local SET_LIST_HEADERS = {
+    QUESTS_HEADER,
+    { header = true, key = "ENCOUNTERS", name = L["Item sets"], atlas = "Collections-up-c60" },
+}
 
--- Whether a list has a Quests group: every dungeon, and a collection whose
--- vendor gives quests (the Tarnished Undermine Real's weekly "In Demand"
--- quests, registered under the collection's ID).
+-- Whether a list has a Quests group: every dungeon, and a collection with
+-- quests registered under its ID (the Tarnished Undermine Real's weekly "In
+-- Demand" quests, the Dungeon Sets' D2 turn-ins).
 local function HasQuestsGroup(instance)
     if not instance then return false end
     if instance.category == "DUNGEON" then return true end
@@ -1423,7 +1490,10 @@ end
 -- A quest on a quest chain is folded under its questline's row instead
 -- (UI/DungeonQuestlines.lua: { isFold, questline, foldQuests = its quests'
 -- entries }). Other classes' quests come last, under an "Other classes"
--- marker ({ marker = true }), flagged `other` so counts leave them out.
+-- marker ({ marker = true }), flagged `other` so counts leave them out. A
+-- collection's quests stay plain rows: the Dungeon Sets' turn-ins are four
+-- steps of one chain, a version for each class, so folded they'd pile under
+-- one questline row named after the player's own class's last turn-in.
 -- `professions`: the quests that need a profession (Profession Quests)
 -- instead of the rest (Quests).
 local questLists, questEntry = {}, {}
@@ -1441,7 +1511,10 @@ function ns.UI.DungeonQuests(instance, faction, professions)
     end
     local listKey = professions and "PROFQUESTS" or "QUESTS"
     local FoldRows = ns.UI.DungeonQuestlines.FoldRows
-    list, others = FoldRows(list, instance, faction, listKey), FoldRows(others, instance, faction, listKey .. ":OTHER")
+    if instance.category ~= "COLLECTION" then
+        list = FoldRows(list, instance, faction, listKey)
+        others = FoldRows(others, instance, faction, listKey .. ":OTHER")
+    end
     if #others > 0 then
         table.insert(list, { marker = true, name = L["Other classes"] })
         for _, entry in ipairs(others) do table.insert(list, entry) end
@@ -2052,7 +2125,7 @@ function Folds.GoalNote(instance, key, quest)
 end
 
 -- A goal's row (`note`, Folds.GoalNote) is marked as its questline's page
--- marks the goal: a purple bar down its left, a purple tint, the portal
+-- marks the goal: a bar in `goal` down its left, a `goalFill` tint, the goal's icon
 -- before its name and the note under it in the goal's words colour. A
 -- `note` of nil takes the mark off a row used for another.
 local GOAL_BAR = 3 -- the bar's width
@@ -2071,7 +2144,7 @@ function Folds.ShowGoal(row, note)
     if not note then return end
     row.goalTint:SetColorTexture(unpack(Theme.color.goalFill))
     row.goalBar:SetColorTexture(unpack(Theme.color.goal))
-    row.title:SetText(Theme.portalMark .. " " .. (row.title:GetText() or ""))
+    row.title:SetText(Theme.goalMark .. " " .. (row.title:GetText() or ""))
     row.note:SetText(note)
     Theme:SetTextColor(row.note, Theme.color.goalText)
 end
@@ -2334,6 +2407,8 @@ function ns.UI.CreateEncounterList(parent)
             end
             return NO_ROWS
         end
+        -- A set list folded by class (the Dungeon Sets, under its quests) lists its classes' rows.
+        if key == "ENCOUNTERS" and pane.classFolds then return pane.classFolds end
         if not key:match("^WING:") then return Kept(instance, "ENCOUNTERS", BuildEncounters) end
         for _, wingRow in ipairs(Kept(instance, "WINGS", BuildWingHeaders)) do
             if wingRow.key == key then return wingRow.wingEncounters end
@@ -2342,7 +2417,7 @@ function ns.UI.CreateEncounterList(parent)
     end
 
     -- In a dungeon the Overview row is drawn like a group header, and so is
-    -- This run (UI/RunPage.lua, local checkouts only), which opens a page too.
+    -- This run (UI/RunPage.lua), which opens a page too.
     local function HeaderLike(entry)
         return entry.header or (pane.grouped and (entry.overview or entry.runPage))
     end
@@ -2588,8 +2663,8 @@ function ns.UI.CreateEncounterList(parent)
         row.right:SetText(not InColourSet(encounter) and encounter.skill and encounter.skill[1] or "")
         -- In the character's skill colour while they have the profession.
         Theme:SetTextColor(row.right, ns.RecipeBand:SkillColor(encounter, pane.instance) or Theme.color.muted)
-        -- A boss killed in the run This run shows: a tick and the time (UI/RunPage.lua, local checkouts only).
-        if ns.RunPage then ns.RunPage.ShowKillTime(row, pane.instance, encounter) end
+        -- A boss killed in the run This run shows: a tick and the time (UI/RunPage.lua).
+        ns.RunPage.ShowKillTime(row, pane.instance, encounter)
     end
 
     -- A dot on a series row's variant picker (UI/RecipeBand.lua): the
@@ -2873,8 +2948,8 @@ function ns.UI.CreateEncounterList(parent)
             if encounter.overview then table.insert(list, encounter) end
         end
         local add = Adder(list, RowHeight)
-        -- This run sits just above Encounters (UI/RunPage.lua, local checkouts only).
-        local runEntry = ns.RunPage and ns.RunPage.ListEntry(instance)
+        -- This run sits just above Encounters (UI/RunPage.lua).
+        local runEntry = ns.RunPage.ListEntry(instance)
         for _, header in ipairs(headers) do
             if runEntry and header.key == "ENCOUNTERS" then table.insert(list, runEntry) end
             if ShowsHeader(header, instance) then
@@ -3030,11 +3105,12 @@ function ns.UI.CreateEncounterList(parent)
             for _, entry in ipairs(self.matches) do topRow[entry] = true end
             for _, entry in ipairs(self.matchRows or NO_ROWS) do topRow[entry] = true end
         end
-        local vendorQuests = HasQuestsGroup(instance) and instance.category == "COLLECTION"
+        local collectionQuests = HasQuestsGroup(instance) and instance.category == "COLLECTION"
         self.grouped = instance ~= nil and (instance.category == "DUNGEON" or instance.category == "RAID"
-            or (profession and not self.filter) or self.included ~= nil or vendorQuests)
+            or (profession and not self.filter) or self.included ~= nil or collectionQuests)
         headers = self.included and INCLUDED_HEADERS or profession and PROFESSION_HEADERS
-            or vendorQuests and VENDOR_HEADERS or INSTANCE_HEADERS
+            or collectionQuests and (instance.currencyID and VENDOR_HEADERS or SET_LIST_HEADERS)
+            or INSTANCE_HEADERS
         StopSlide(self)
         LayOutTop(instance, recipes)
         setData(self, Entries())

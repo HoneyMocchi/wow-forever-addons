@@ -1,8 +1,8 @@
 -- Drop sharing: copies of NeedRoll tell each other what dungeon and raid
 -- bosses drop, so loot lists can be checked and filled in from what players
 -- really see (Wowhead can't always be read, and new Forever bosses are
--- missing there). In the open world only Epic items are sent and kept (see
--- Open world below).
+-- missing there). In the open world only Epic items and profession recipes
+-- are sent and kept (see Open world below).
 --
 -- When the player opens a boss's loot inside a dungeon or raid, every item
 -- in the window is saved and sent (a hidden addon message) to the group, or
@@ -56,15 +56,17 @@
 --                 partial = true (heard without the drops the finder's NeedRoll knew,
 --                     see Known drops),
 --                 viaWhisper = true (taken by whisper, by a dev build's pull: kept
---                     out of probe answers, see Catch-up probes) } } } } }
+--                     out of probe answers, see Catch-up probes),
+--                 sender = "1a2b3c4d" (a heard open world kill: the sender's key,
+--                     Drops.SenderKey, see Open world) } } } } }
 --
 -- Message (prefix "NeedRoll"), one boss kill each (see EncodeKill; wrapped here):
 --     D2:<type>:<instanceID>:<difficultyID>:<encounterID>:<npcID>:<kill>:<build>:<itemID>.<count>[g],...
 --         \t<npc name>\t<instance name>\t[c]\t[p]\t<sender version>
--- D2 is the format's version. type is d (dungeon) or r (raid); encounterID
--- is 0 when not known; a g after an item's count marks a guessed drop (see
--- Guessed drops below). Copies before v0.13.0 send one item per message,
--- which is still read:
+-- D2 is the format's version. type is d (dungeon), r (raid) or w (open
+-- world, see Open world below); encounterID is 0 when not known; a g after
+-- an item's count marks a guessed drop (see Guessed drops below). Copies
+-- before v0.13.0 send one item per message, which is still read:
 --     D1:<type>:<instanceID>:<difficultyID>:<encounterID>:<npcID>:<kill>:<itemID>:<count>:<build>[:g]
 --         \t<npc name>\t<instance name>
 --
@@ -74,10 +76,12 @@
 -- And so do class trainers' spells (see Trainer ranks below): what a class
 -- trainer teaches at another level or price than NeedRoll's data says, or
 -- that the data doesn't list, read by Core/Trainers.lua and sent as A1
--- messages, ten a day at most, behind every drop and quest message; and the same
--- for profession trainers' recipes and ranks, hunter pet trainers'
--- abilities and the rogue's poisons (see Trainer services below), read by
--- Core/TrainerShare.lua and sent as P1 messages in the same lane. What vendors
+-- messages, ten a day at most, behind every drop and quest message, with
+-- the class spells a trainer should teach but doesn't show (M1, see Missing
+-- class spells below); and the same for profession trainers' recipes and
+-- ranks, hunter pet trainers' abilities and the rogue's poisons (see Trainer
+-- services below), read by Core/TrainerShare.lua and sent as P1 messages in
+-- the same lane. What vendors
 -- sell goes the same way (see Vendor messages below): a recipe, or another
 -- item only a few vendors sell, that a merchant window offers and NeedRoll
 -- doesn't know that vendor sells, read by Core/Vendors.lua and sent as V1
@@ -131,7 +135,7 @@ local TYPES = { party = "d", raid = "r", world = "w" } -- "world" is never an in
 local TYPE_NAMES = { d = "party", r = "raid", w = "world" }
 
 -- The sender's NeedRoll version, sent as the last tab field of D2 and Q1
--- messages since v0.14.2 and of every T1, A1, P1, V1 and S1 message ("v0.14.2";
+-- messages since v0.14.2 and of every T1, A1, P1, M1, V1 and S1 message ("v0.14.2";
 -- "vdev" from a local checkout), so /nr droptalk shows which version a
 -- message came from. Older copies stop reading before it.
 local versionTag
@@ -145,7 +149,7 @@ end
 
 -- The message kinds that end with the sender's version.
 local CARRIES_VERSION = { ["D2:"] = true, ["Q1:"] = true, ["T1:"] = true, ["A1:"] = true, ["P1:"] = true,
-    ["V1:"] = true, ["S1:"] = true }
+    ["M1:"] = true, ["V1:"] = true, ["S1:"] = true }
 
 -- The version a message's sender ran ("v0.14.2"), or nil when the message
 -- carries none (a copy before v0.14.2).
@@ -176,6 +180,9 @@ local function CurrentInstance()
 end
 
 -- Boss NPCs in NeedRoll's data: NPC ID -> name (Bosses.lua: { name, display, level, rank, NPC ID }).
+-- Every NPC of a boss fought as several (an encounter's killAll) counts, named as the encounter
+-- is: the boss's loot can be on any of their corpses, and the scraper files each one's drops
+-- under that encounter.
 local knownBosses
 local function KnownBosses()
     if knownBosses then return knownBosses end
@@ -191,6 +198,9 @@ local function KnownBosses()
         for _, instance in ipairs(ns.Data:List(category)) do
             for _, encounter in ipairs(instance.encounters) do
                 if encounter.npc then knownBosses[encounter.npc] = knownBosses[encounter.npc] or encounter.name end
+                for _, npcID in ipairs(encounter.killAll or {}) do
+                    knownBosses[npcID] = knownBosses[npcID] or encounter.name
+                end
             end
         end
     end
@@ -272,11 +282,11 @@ local function KnowsEveryBoss(instance)
 end
 
 -- Whether the player's dungeon or raid is one of NeedRoll's: by the game's
--- map ID, else (the instances new in Forever) by name, when NeedRoll knows
--- each of its bosses by NPC ID.
+-- map ID; the instances new in Forever (by map ID or, without one, by name)
+-- only when NeedRoll knows each of their bosses by NPC ID.
 local function IsListedInstance(where)
-    for _, mapID in pairs(ns.Data.instanceMapIDs) do
-        if mapID == where.mapID then return true end
+    for instanceID, mapID in pairs(ns.Data.instanceMapIDs) do
+        if mapID == where.mapID and not ns.Data.newInForever[instanceID] then return true end
     end
     for _, category in ipairs({ "DUNGEON", "RAID" }) do
         for _, instance in ipairs(ns.Data:List(category)) do
@@ -438,7 +448,7 @@ local function Save(drop)
     local kill = boss.kills[drop.kill]
     if not kill then
         kill = { at = time(), difficulty = drop.difficulty, build = drop.build, by = drop.by, items = {},
-            partial = drop.partial, viaWhisper = drop.viaWhisper }
+            partial = drop.partial, viaWhisper = drop.viaWhisper, sender = drop.senderKey }
         boss.kills[drop.kill] = kill
         if not Drops.keepAll then DropOldest(boss.kills, KILLS_MAX) end
     elseif not drop.partial then
@@ -883,7 +893,7 @@ end)
 -- Entries are { text, to = "GROUP_OR_GUILD", "CHANNEL", "GUILD", "WHISPER"
 -- or "BNET", target = <player> for WHISPER, friendSlot and friendTurn for
 -- BNET (see Battle.net friends), id = <key>, relay, lane = "trainer" or
--- "vendor" for an A1, P1, V1 or S1 message (see Lanes) }.
+-- "vendor" for an A1, P1, M1, V1 or S1 message (see Lanes) }.
 -- GROUP_OR_GUILD goes to the group the player is in as it leaves, else to
 -- the guild (see GroupOrGuild). A find is queued for it and for the guild,
 -- so it reaches both, or the guild once outside a group.
@@ -1039,11 +1049,7 @@ ns:On("CHAT_MSG_SYSTEM", function(message)
     if Drops.OnWhisperBounce then Drops.OnWhisperBounce(name) end
 end)
 
-local function GroupChat()
-    if IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
-    if IsInRaid() then return "RAID" end
-    if IsInGroup() then return "PARTY" end
-end
+local GroupChat = AddonMessages.GroupChat
 
 -- Where a GROUP_OR_GUILD entry goes now: the group when in one, else the
 -- guild, else nowhere.
@@ -1072,7 +1078,7 @@ local function WaitBeforeSending(entry)
     return gap - (GetTime() - lastSentAt)
 end
 
--- Lanes: trainer ranks and services (A1, P1) and vendor stock (V1 recipes and S1 rare items)
+-- Lanes: trainer ranks, services and missing spells (A1, P1, M1) and vendor stock (V1 recipes and S1 rare items)
 -- can come many at once, after a single trainer or vendor visit, so they
 -- queue behind every drop and quest message, each in its own lane (both
 -- vendor kinds share one, recipes queued first): at most `daily` of a
@@ -1084,7 +1090,7 @@ end
 -- entry trainer = true instead of lane = "trainer". The vendor lane's ten
 -- leave room for a visit's recipes and its rare stock (a message of each)
 -- at a few vendors a day, still one minute apart like everything else; the
--- trainer lane's ten let the A1 and P1 messages of a few trainer visits
+-- trainer lane's ten let the A1, P1 and M1 messages of a few trainer visits
 -- leave the same day, to the guild and to friends outside it.
 local LANES = {
     trainer = { daily = 10, to = "GROUP_OR_GUILD", toFriends = true },
@@ -1113,7 +1119,7 @@ local function NextSendable(outbox)
     end
 end
 
--- Outdated: message kinds are a letter and a format number (D1, Q1, R1, T1, A1, P1, V1, S1, N1).
+-- Outdated: message kinds are a letter and a format number (D1, Q1, R1, T1, A1, P1, M1, V1, S1, N1).
 -- Hearing one of our letters with a higher number means a newer release
 -- talks in a format this copy doesn't write, so it stops sending (its
 -- messages would be in the old format) and stays quiet, across sessions,
@@ -1122,8 +1128,9 @@ end
 -- The outbox is kept for the update. NeedRollDB.dropNewer = { version =
 -- this copy's version, senders = { [name] = true } }. A letter this copy
 -- doesn't list is ignored, so copies before v1.8.0, which don't list N,
--- read nothing into an N1 (see Referrals).
-local FORMATS = { D = 2, Q = 1, R = 1, T = 1, A = 1, P = 1, V = 1, S = 1, N = 1 }
+-- read nothing into an N1 (see Referrals). The group leader's reset news,
+-- I1 (Core/RunResets.lua), is no drop format and stays out of the list.
+local FORMATS = { D = 2, Q = 1, R = 1, T = 1, A = 1, P = 1, M = 1, V = 1, S = 1, N = 1 }
 local NEWER_SENDERS = 3
 
 local function Outdated()
@@ -1148,14 +1155,23 @@ function Drops:NoteFormat(text, channel, sender)
     end
 end
 
--- Counts a message against today's DAILY_MAX; false when today is full.
-local function CountTowardsDailyMax()
+-- Today's counts, NeedRollDB.dropSent = { day = "2026-12-08", n = messages
+-- sent, [lane] = a lane's messages sent (see Lanes), openWorldKills = open
+-- world kills queued while Share drops was on (see Open world) }, started
+-- afresh on a new day.
+local function SentToday()
     local today = date("%Y-%m-%d")
     local sent = ns.db.dropSent
     if type(sent) ~= "table" or sent.day ~= today then
         sent = { day = today, n = 0 }
         ns.db.dropSent = sent
     end
+    return sent
+end
+
+-- Counts a message against today's DAILY_MAX; false when today is full.
+local function CountTowardsDailyMax()
+    local sent = SentToday()
     if sent.n >= DAILY_MAX then return false end
     sent.n = sent.n + 1
     return true
@@ -1166,8 +1182,8 @@ end
 -- would reach only the guild and group. A Battle.net friend's game takes
 -- addon messages too (C_BattleNet.SendGameData, heard as BN_CHAT_MSG_ADDON),
 -- across realms, rulesets and factions, so the player's own finds (D2
--- kills, Q1 quests, A1 trainer ranks, P1 trainer services, V1 vendor
--- recipes and S1 rare stock; never a probe's or roll call's answer) also go
+-- kills, Q1 quests, A1 trainer ranks, P1 trainer services, M1 missing
+-- class spells, V1 vendor recipes and S1 rare stock; never a probe's or roll call's answer) also go
 -- to their friends playing WoW: Forever in the same region (Mike,
 -- 2026-11-09). Kept as slow as everything else: a find gets one
 -- "BNET" outbox entry per friend, at most FRIENDS_MAX, and each leaves in
@@ -1308,7 +1324,7 @@ local function Pump()
     C_Timer.After(ok and wait or RETRY, Pump)
 end
 
--- `lane` names the lane of an A1, P1, V1 or S1 message (see Lanes), which goes
+-- `lane` names the lane of an A1, P1, M1, V1 or S1 message (see Lanes), which goes
 -- behind every other message; any other goes in front of those. `target`
 -- is the player a WHISPER entry goes to (see Whispers). Returns the queued
 -- entry, or nil when sharing is off.
@@ -1329,7 +1345,7 @@ local function Queue(text, to, id, relay, lane, target)
     return entry
 end
 
--- Queues one of the player's own finds (a D2, Q1, A1, P1, V1 or S1 message) for as many
+-- Queues one of the player's own finds (a D2, Q1, A1, P1, M1, V1 or S1 message) for as many
 -- Battle.net friends as play now, at most FRIENDS_MAX: an entry each, in
 -- the message's lane (see Lanes) when it has one.
 function BattleNet.Queue(text, id, lane)
@@ -1342,7 +1358,7 @@ function BattleNet.Queue(text, id, lane)
     BattleNet.turn = BattleNet.turn + count
 end
 
--- Queues one of the player's own finds (D2, Q1, A1, P1, V1 or S1) for the
+-- Queues one of the player's own finds (D2, Q1, A1, P1, M1, V1 or S1) for the
 -- PROBERS character a push goes to, if any (see Push after a pull). A lane
 -- message's push isn't in its lane: the group's copy already counts
 -- towards the lane's daily messages (see Lanes).
@@ -1399,9 +1415,56 @@ local function NewOnly(npc, items, saved)
     return new, partial
 end
 
+-- Open world kills are sent more sparingly than boss kills (see Open world
+-- for what they carry): a creature can be farmed all day, so an item goes
+-- out only the first time the player loots it from that creature, and at
+-- most KILLS_DAILY open world kills are queued a day
+-- (NeedRollDB.dropSent.openWorldKills); the rest are only saved. With
+-- Share drops off nothing is queued, so those kills don't count towards it.
+-- A kill of that creature heard from someone else doesn't stop the
+-- player's own going out: the scraper wants a second player saying the
+-- same. A table, not locals: this file's main chunk is near the 200 locals
+-- Lua 5.1 allows.
+local OpenWorld = { KILLS_DAILY = 10 }
+
+-- Whether the player looted `itemID` from the kill's creature on another of
+-- its saved kills.
+function OpenWorld.FoundBefore(kill, itemID)
+    local instance = ns.db.drops[kill.instance]
+    local creature = instance and instance.bosses[kill.npc]
+    for killKey, saved in pairs(creature and creature.kills or {}) do
+        if killKey ~= kill.kill and not saved.by and saved.items[itemID] then return true end
+    end
+    return false
+end
+
+-- The items of `items` the player loots from the kill's creature for the first time.
+function OpenWorld.FirstFinds(kill, items)
+    local first = {}
+    for _, item in ipairs(items) do
+        if not OpenWorld.FoundBefore(kill, item.item) then first[#first + 1] = item end
+    end
+    return first
+end
+
+-- Counts an open world kill against today's KILLS_DAILY; false when today is full.
+function OpenWorld.CountTowardsDailyMax()
+    local sent = SentToday()
+    local queued = tonumber(sent.openWorldKills) or 0
+    if queued >= OpenWorld.KILLS_DAILY then return false end
+    sent.openWorldKills = queued + 1
+    return true
+end
+
 local function SendKill(kill, items)
     local new, partial = NewOnly(kill.npc, items, SavedKill(kill))
+    if kill.type == TYPES.world then
+        local firstFinds = OpenWorld.FirstFinds(kill, new)
+        partial = partial or #firstFinds < #new
+        new = firstFinds
+    end
     if #new == 0 then return end
+    if kill.type == TYPES.world and not (Drops:ChannelOn() and OpenWorld.CountTowardsDailyMax()) then return end
     local itemsKey = kill.kill
     for _, item in ipairs(new) do itemsKey = itemsKey .. ":" .. item.item end
     for _, text in ipairs(EncodeKill(kill, new, partial)) do QueueOwnFind(text, itemsKey .. ":" .. text) end
@@ -1517,10 +1580,27 @@ ns:On("START_LOOT_ROLL", function(rollID)
     Guess(itemID, Plain(count) or 1, Plain(bop) and true or nil)
 end)
 
--- Open world: an Epic item looted from any creature outside dungeons and
--- raids is saved and sent like a boss drop, under the zone's map (type w,
--- instance = the zone's uiMapID, the creature as the "boss"). Nothing else
--- from the open world is kept.
+-- Open world: an Epic item, or a recipe that teaches a profession, looted
+-- from any creature outside dungeons and raids is saved and sent like a
+-- boss drop, under the zone's map (type w, instance = the zone's uiMapID,
+-- the creature as the "boss"), more sparingly than a boss kill (see
+-- OpenWorld above). Nothing else from the open world is kept. The recipes
+-- tell the scraper which mobs drop recipes NeedRoll knows no mob for
+-- (Mike, 2026-12-08). Recipes go in the same D2 message as the Epics:
+-- copies from before they were sent keep a heard recipe as they keep a
+-- heard Epic (Wanted takes recipes), so no format number changes (see
+-- Outdated). A heard open world kill keeps its sender's key
+-- (Drops.SenderKey, never the name), so the scraper can tell two players
+-- reporting a mob's recipe from one player reporting it twice.
+
+-- Whether an open world loot slot's item is kept: Epic, or a recipe of the
+-- Recipe class that teaches a profession (its Book subclass teaches class
+-- spells instead).
+function OpenWorld.IsKept(itemID, quality)
+    if quality == Enum.ItemQuality.Epic then return true end
+    local _, _, _, _, _, class, subclass = C_Item.GetItemInfoInstant(itemID)
+    return Plain(class) == Enum.ItemClass.Recipe and Plain(subclass) ~= Enum.ItemRecipeSubclass.Book
+end
 
 -- Companion pets ("Teaches you how to summon this companion", like the Cat
 -- Carriers) are Miscellaneous items: the Companion Pets subclass, or (as in
@@ -1589,7 +1669,7 @@ local function ScanWorld()
     local found = {}
     for slot = 1, GetNumLootItems() do
         local itemID = SlotItemID(slot)
-        if itemID and Plain(select(5, GetLootSlotInfo(slot))) == Enum.ItemQuality.Epic then
+        if itemID and OpenWorld.IsKept(itemID, Plain(select(5, GetLootSlotInfo(slot)))) then
             local sources = { GetLootSourceInfo(slot) }
             for i = 1, #sources, 2 do
                 local guid = Plain(sources[i])
@@ -2310,6 +2390,73 @@ function Drops.TakeTrainerServices(text, sender, isWhispered)
     return text:match("^[^\t]*"), ns.TrainerShare.SaveHeard(decoded)
 end
 
+-- Missing class spells --------------------------------------------------------------
+-- Core/Trainers.lua also keeps, for each class trainer the player reads,
+-- the ranks NeedRoll lists that the trainer should teach them but doesn't
+-- show (see Missing spells there; a starter-zone trainer's window reports
+-- none). A trainer's report no copy has sent yet goes out like trainer
+-- ranks, in the trainer lane:
+--     M1:<class token>:<build>:<npc>:<race>:<top level>:<spellID>,<spellID>,...\t<sender version>
+-- class token, build, npc and race are as in an A1, top level the highest
+-- level the trainer's window lists (only ranks up to it are expected
+-- there) and the spell IDs those of the missing ranks, in order. A report
+-- too long for one message goes as several, each with the same head. M is
+-- a letter copies before it don't know, so they ignore it (see Outdated).
+-- A copy hearing one saves it marked heard, without the sender's name but
+-- with its key (as for an A1), and sends it again only in a probe's answer
+-- (see Catch-up probes); nothing of it is shown in game. The scraper lists
+-- what players report missing for Mike to check at a trainer: anyone can
+-- send one, so nothing is taken out of the data because of it.
+Drops.MISSING_SPELLS_VERSION = "M1"
+Drops.MISSING_SPELLS_FIELDS = 7 -- the ":" fields of an M1 message
+
+-- M1 messages (their texts) for trainer `npcID`'s saved report of class
+-- `classToken`'s missing spells (`report`: build, race, top, spells, as
+-- Core/Trainers.lua saves it), as many spells to a message as fit MESSAGE_MAX.
+function Drops.EncodeMissingSpells(classToken, npcID, report)
+    local head = table.concat({ Drops.MISSING_SPELLS_VERSION, classToken, report.build or 0, npcID,
+        report.race or 0, report.top or 0 }, ":") .. ":"
+    local fields, texts = {}, {}
+    for index, spellID in ipairs(report.spells) do fields[index] = tostring(spellID) end
+    for index, message in ipairs(PackFields(head, fields, "\t" .. VersionTag())) do texts[index] = message.text end
+    return texts
+end
+
+-- A heard M1 message as { class = token, build, npc, race (nil when not
+-- known), top, spells = { spell IDs in order } }; nil when any part is bad,
+-- a spell comes twice, the top level is a starter trainer's (no copy sends
+-- one) or the build is newer than this client's (see
+-- Drops.DecodeTrainerRanks).
+function Drops.DecodeMissingSpells(text)
+    local fields = SplitMessage(text)
+    if fields[1] ~= Drops.MISSING_SPELLS_VERSION or #fields ~= Drops.MISSING_SPELLS_FIELDS then return nil end
+    local race, topLevel = HeardNumber(fields[5], TRAINER_LIMITS.race), HeardNumber(fields[6], TRAINER_LIMITS.level)
+    local decoded = { class = fields[2], build = HeardNumber(fields[3], clientBuild), npc = HeardNumber(fields[4]),
+        race = race ~= 0 and race or nil, top = topLevel, spells = {} }
+    local isKnownClass = decoded.class:match("^%u+$") and ns.Data:ShippedClassSpells(decoded.class)
+    if not (isKnownClass and decoded.build and decoded.npc and race and topLevel) then return nil end
+    if topLevel <= ns.Trainers.STARTER_TOP_LEVEL then return nil end
+    local isHeard = {}
+    for field in (fields[7] .. ","):gmatch("([^,]*),") do
+        local spellID = HeardNumber(field)
+        if not spellID or spellID == 0 or isHeard[spellID] then return nil end
+        isHeard[spellID] = true
+        decoded.spells[#decoded.spells + 1] = spellID
+    end
+    table.sort(decoded.spells)
+    return decoded
+end
+
+-- Saves a heard M1 message's missing spells (Core/Trainers.lua) with its
+-- sender's key; its heard key and what came of it, or nil when it can't be
+-- read. `sender` and `isWhispered` as for Drops.TakeTrainerRanks.
+function Drops.TakeMissingSpells(text, sender, isWhispered)
+    local decoded = Drops.DecodeMissingSpells(text)
+    if not decoded then return nil end
+    decoded.viaWhisper, decoded.senderKey = isWhispered, Drops.SenderKey(sender)
+    return text:match("^[^\t]*"), ns.Trainers.SaveHeardMissing(decoded)
+end
+
 -- Vendor messages -----------------------------------------------------------------
 -- Core/Vendors.lua reads every merchant window the player opens and keeps
 -- the recipes, and the other items only a few vendors sell (rare stock),
@@ -2456,7 +2603,7 @@ end
 -- a name or sender key, so the prober's copy keys the trainer reports a
 -- copy relays to the relaying player (one player relaying two finders
 -- counts once). At most Probe.ANSWER_MAX messages (one per kill), sent as
--- ordinary D2, Q1, A1, P1, V1 and S1 messages by whisper to that character,
+-- ordinary D2, Q1, A1, P1, M1, V1 and S1 messages by whisper to that character,
 -- whose copy saves a find it already has only once: kills by their corpse,
 -- quests by quest ID. They leave through the outbox (see Whispers),
 -- Whispers.GAP seconds apart (Mike, 2026-11-11), after a random wait. A
@@ -2526,17 +2673,17 @@ function Drops.WithoutRealm(name)
     return name:match("^(.*)%-[^%-]*$") or name
 end
 
--- A heard trainer report's or quest's sender as 8 hex digits, saved with the
--- report (Drops.NoteSender) so the scraper can tell two players saying the
--- same from one player saying it twice. It is the first half of the
--- player's prober key: a short hash of the name, which anyone with a list
--- of names to try (a guild roster) could match back to one, and the same on
--- every copy and client language, as the game hands every copy the same
--- name. The realm is left out as for prober keys: a sender carries it or
--- not depending on the way the message came (Battle.net friends' never
--- do), and a namesake on another realm counting as the same player only
--- makes agreeing harder. Nil when the sender isn't known (ANON). Never
--- sent to anyone.
+-- A heard trainer report's, quest's or open world kill's sender as 8 hex
+-- digits, saved with the report (Drops.NoteSender; a kill's `sender`, see
+-- Open world) so the scraper can tell two players saying the same from one
+-- player saying it twice. It is the first half of the player's prober key:
+-- a short hash of the name, which anyone with a list of names to try (a
+-- guild roster) could match back to one, and the same on every copy and
+-- client language, as the game hands every copy the same name. The realm
+-- is left out as for prober keys: a sender carries it or not depending on
+-- the way the message came (Battle.net friends' never do), and a namesake
+-- on another realm counting as the same player only makes agreeing harder.
+-- Nil when the sender isn't known (ANON). Never sent to anyone.
 function Drops.SenderKey(sender)
     if type(sender) ~= "string" or sender == "" or sender == ANON then return nil end
     return Drops:ProberKey(Drops.WithoutRealm(sender)):sub(1, 8)
@@ -2654,7 +2801,8 @@ end
 -- The vendors the player read since then, as V1 and S1 messages of the
 -- items NeedRoll still doesn't know they sell (Core/Vendors.lua), and the
 -- trainer reports the player read or heard since then, as A1 and P1
--- messages of what still differs from NeedRoll's data (Core/Trainers.lua,
+-- messages of what still differs from NeedRoll's data and M1 messages of
+-- the class spells trainers didn't show (Core/Trainers.lua,
 -- Core/TrainerShare.lua).
 local function AddVendorAndTrainerAnswers(answers, since)
     for _, reader in ipairs({ ns.Vendors, ns.Trainers, ns.TrainerShare }) do
@@ -2679,7 +2827,7 @@ end
 -- NeedRoll, and the game gives it few of their names, so copies tell it
 -- whom they heard share finds (Mike, 2026-11-12). While Share drops is on, a
 -- copy keeps the name of each player it heard send a find (D2, Q1, T1, A1,
--- P1, V1 or S1) in its guild or group, as the game gave it ("Ann
+-- P1, M1, V1 or S1) in its guild or group, as the game gave it ("Ann
 -- Smith-Realm"), for Probe.SHARERS_DAYS days, the newest Probe.SHARERS_MAX
 -- of them. Never Battle.net friends (the game may not name their character
 -- and they can play on any realm), never a whisper's sender, never a
@@ -2833,6 +2981,7 @@ local function TakeKill(text, sender, isWhispered)
     for _, drop in ipairs(drops) do
         drop.by = drop.credit and sender or ANON
         drop.viaWhisper = isWhispered
+        if drop.type == TYPES.world then drop.senderKey = Drops.SenderKey(sender) end
         local want = Wanted(drop.item)
         if want then
             isWanted = true
@@ -2883,16 +3032,18 @@ end
 local TAKE = { [KILL_VERSION] = TakeKill, [DROP_VERSION] = TakeOldDrop, [QUEST_VERSION] = TakeQuestReport,
     [TRAINER_VERSION] = Drops.TakeTrainerRanks, T1 = Drops.TakeTrainerRanks,
     [Drops.TRAINER_SERVICES_VERSION] = Drops.TakeTrainerServices,
+    [Drops.MISSING_SPELLS_VERSION] = Drops.TakeMissingSpells,
     [VENDOR_RECIPES_VERSION] = Drops.TakeVendorMessage, [VENDOR_ITEMS_VERSION] = Drops.TakeVendorMessage }
 -- The finds a pull's whispered answers and pushes, and Battle.net friends, carry
 -- (T1 only from copies before v1.8.0).
 local FIND_KINDS = { [KILL_VERSION] = true, [QUEST_VERSION] = true, [TRAINER_VERSION] = true, T1 = true,
-    [Drops.TRAINER_SERVICES_VERSION] = true, [VENDOR_RECIPES_VERSION] = true, [VENDOR_ITEMS_VERSION] = true }
+    [Drops.TRAINER_SERVICES_VERSION] = true, [Drops.MISSING_SPELLS_VERSION] = true, [VENDOR_RECIPES_VERSION] = true,
+    [VENDOR_ITEMS_VERSION] = true }
 
 -- A NeedRoll message heard by whisper. A copy reads one thing that way: a
 -- PROBERS character's probe, answered by whisper (see Catch-up probes). A
 -- dev build's pull (Core/DropPull.lua) also takes the D2, Q1, T1, A1, P1,
--- V1 and S1 answers and pushes (see Push after a pull) of the players it asked
+-- M1, V1 and S1 answers and pushes (see Push after a pull) of the players it asked
 -- (Drops.TakesWhisperFrom), through the same format check and readers as
 -- any heard message, and marks kills, quests and trainer reports viaWhisper,
 -- and their N1 referrals (Drops.OnReferral, see Referrals). Every other
@@ -2922,7 +3073,7 @@ function BattleNet.CharacterName(gameAccountID)
 end
 
 -- A NeedRoll message from a Battle.net friend's game (see Battle.net
--- friends). Only finds, D2 kills, Q1 quests, A1 (and older T1) and P1
+-- friends). Only finds, D2 kills, Q1 quests, A1 (and older T1), P1 and M1
 -- trainer reports and V1 and S1 vendor stock, are
 -- read, through the same format check and readers as any heard message,
 -- and kept as heard in the guild; nothing is answered or passed on. With Share drops off they are

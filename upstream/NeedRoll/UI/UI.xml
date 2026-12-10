@@ -2,6 +2,7 @@
     <Script file="Theme.lua"/>
     <Script file="MainFrame.lua"/>
     <Script file="Settings.lua"/>
+    <Script file="GameSettings.lua"/>
     <Script file="Hotfixes.lua"/>
     <Script file="Reputation.lua"/>
     <Script file="Lists.lua"/>
@@ -45,9 +46,12 @@
     <Script file="DropTalk.lua"/>
     <Script file="LineDump.lua"/>
     <Script file="LevelUp.lua"/>
+    @end-debug@-->
     <Script file="RunPage.lua"/>
     <Script file="RunHistory.lua"/>
     <Script file="RunTracker.lua"/>
+    <!--@debug@
     <Script file="RunDemo.lua"/>
+    <Script file="RunMap.lua"/>
     @end-debug@-->
 </Ui>

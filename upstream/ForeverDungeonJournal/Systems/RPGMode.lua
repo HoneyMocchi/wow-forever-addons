@@ -1688,8 +1688,12 @@ end
 
 local function PlaceRPGModeButton(frame)
     local b = RPGModeButton(frame)
-    b.text:SetText(L("MODE_RPG"))
-    b:SetWidth(math.max(96, math.min(170, math.ceil((b.text:GetStringWidth() or 60) + 44))))
+
+
+
+
+    b.text:SetText("RPG")
+    b:SetWidth(math.max(60, math.ceil((b.text:GetStringWidth() or 28) + 44)))
     b:ClearAllPoints()
     local runLog = frame.runLogButton and frame.runLogButton:IsShown() and frame.runLogButton
     local right = runLog or frame.favouritesButton or frame.lootFilterButton or frame.hideDungeonsButton

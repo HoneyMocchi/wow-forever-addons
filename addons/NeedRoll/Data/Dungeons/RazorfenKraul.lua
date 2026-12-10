@@ -110,7 +110,7 @@ ns.Data:Register({
             { itemID = 6691, dropRate = 0.3343 },   -- Swinetusk Shank
             { itemID = 274160, dropRate = 0.0157 }, -- Quilrager Throwing Axe
             { itemID = 6696 },                      -- Nightstalker Bow
-            { itemID = 262889 },                    -- Sealed Expert's Writ
+            { itemID = 249428 },                    -- Pristine Hide
             { itemID = 6695 },                      -- Stygian Bone Amulet
             { itemID = 253976 },                    -- Pattern: Filigreed Pristine Circlet
             { itemID = 253978 },                    -- Pattern: Filigreed Silky Circlet

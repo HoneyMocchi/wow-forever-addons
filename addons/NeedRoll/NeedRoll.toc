@@ -3,7 +3,7 @@
 ## Notes: Modern loot browser for WoW: Forever dungeons, raids, PvP, factions, collections and professions.
 ## Notes-koKR: 던전·공격대 전리품, 퀘스트, 지도, 제작법과 평판 보상을 확인합니다. /nr
 ## Author: mikebvs
-## Version: v2.0.1
+## Version: v2.5.0
 ## Category: Item
 ## IconTexture: Interface\Icons\INV_Misc_Bag_10
 ## SavedVariables: NeedRollDB
@@ -18,6 +18,8 @@ Libs\LibStub\LibStub.lua
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
 Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
 Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
+# LibDeflate unpacks Nova Instance Tracker's reset messages (Core\RunResets.lua).
+Libs\LibDeflate\LibDeflate.lua
 
 # Text in the player's language (ns.L)
 Locales\Locales.xml
@@ -32,10 +34,18 @@ Core\Wishlist.lua
 Core\LibraryBooks.lua
 Core\LootLog.lua
 Core\Drops.lua
-# Each dungeon and raid run's bosses, drops and rolls, for /nr runs (records only in local checkouts)
+# Each dungeon and raid run's bosses, drops and rolls (the run tracker)
 Core\Runs.lua
+# What each run was worth: coin, vendor and Auctionator prices of what you loot
+Core\RunValue.lua
+# The reputation each run gained or lost, faction by faction
+Core\RunReputation.lua
+# Resets the group leader's addons tell the group about, which close runs as the reset line does
+Core\RunResets.lua
 Core\Trainers.lua
 Core\TrainerShare.lua
+# What the game's own profession window says each recipe takes, makes and turns gray at, over NeedRoll's data
+Core\GameRecipes.lua
 Core\Vendors.lua
 Core\Tooltip.lua
 Core\Talents.lua
@@ -72,6 +82,7 @@ Data\Portals.lua
 Data\Lore.lua
 Data\Attunements.lua
 Data\ItemChains.lua
+Data\SetQuests.lua
 Data\KnownQuests.lua
 Data\KnownDrops.lua
 Data\KnownVendorRecipes.lua

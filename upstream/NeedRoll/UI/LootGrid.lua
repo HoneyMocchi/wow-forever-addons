@@ -23,7 +23,6 @@ local Size = Theme.size
 local L = ns.L
 
 local COLUMNS = 2
-local QUESTION_ICON = 134400  -- the question mark, for an item whose icon the game hasn't sent yet
 local HEADER_HEIGHT = 64
 local REP_HEIGHT = 18 -- the Factions standing bar under the subtitle
 local REP_WIDTH = 220
@@ -46,6 +45,10 @@ local SOURCE_TOP = 2  -- room between the item and its first source line
 local TRAINERS_SHOWN = 3 -- a recipe's nearest trainers listed before "N more trainers"
 local TRAINERS_TOP = 4   -- a trainers-only cell's first line, down from its top (level with an item's name)
 local TRAINERS_ARROW = 10 -- the "N more trainers" arrow, on its longer side
+-- A recipe's drop sources: the first SHOWN under its item, then a "+N more"
+-- chip whose dropdown lists the rest in columns of up to ROWS lines, each
+-- COLUMN wide, PAD inside the dropdown's edge.
+local MORE_DROPS = { SHOWN = 3, ROWS = 20, COLUMN = 270, PAD = 8 }
 local COUNT_SCALE = 1.25 -- a recipe product's or material's "x1", against a drop chance (Mike)
 -- A boss ability is a card in the recipe boxes' style (Theme:CardBackdrop):
 -- icon, name and cast line at the top, then its description lined up with
@@ -501,27 +504,8 @@ local function AddTurnIn(cell, itemID)
     }
     for _, list in ipairs(lists) do
         if list.items then GameTooltip:AddLine(list.heading, unpack(Theme.tip.info)) end
-        for _, rewardID in ipairs(list.items or {}) do
-            local name = C_Item.GetItemNameByID(rewardID)
-            if not name and not C_Item.IsItemDataCachedByID(rewardID) then ns.Items:Load(rewardID, ShowAgain) end
-            local r, g, b = Theme:QualityColor(ns.Items:Quality(rewardID))
-            local icon = C_Item.GetItemIconByID(rewardID)
-            GameTooltip:AddLine(("|T%s:16:16:0:0|t %s"):format(icon or QUESTION_ICON, name or L["Loading..."]), r, g, b)
-        end
+        for _, rewardID in ipairs(list.items or {}) do Theme:AddItemTipLine(rewardID, ShowAgain) end
     end
-end
-
--- Each profession list's skill line ID, which is the same in every language.
--- They match catalog.py's PROFESSIONS skill_line (a scraper test checks);
--- SKINNING is the list Data/Data.lua builds by hand, so it is only here.
-local SKILL_LINE_IDS = {
-    ALCHEMY = 171, BLACKSMITHING = 164, COOKING = 185, ENCHANTING = 333, ENGINEERING = 202, FIRST_AID = 129,
-    FISHING = 356, HERBALISM = 182, LEATHERWORKING = 165, MINING = 186, SKINNING = 393, TAILORING = 197,
-}
-
--- A profession list's skill line ID, or nil for a list with none (Camping).
-local function SkillLineID(profession)
-    return SKILL_LINE_IDS[profession.id] or profession.skillLine
 end
 
 -- The character's rank in a profession list (or a class's own recipes,
@@ -530,7 +514,7 @@ end
 -- it. GetSkillLineInfoByID's table is nilable, and a skill line can list at
 -- rank 0: either way the character hasn't learned the profession.
 local function SkillRanks(profession)
-    local skillLineID = SkillLineID(profession)
+    local skillLineID = ns.Data:SkillLineID(profession)
     local skillLine = skillLineID and C_SkillInfo.GetSkillLineInfoByID(skillLineID)
     if skillLine and skillLine.rank > 0 then return skillLine.rank, skillLine.maxRank end
 end
@@ -539,7 +523,7 @@ ns.UI.SkillRanks = SkillRanks  -- the Professions Overview's heading and boxes, 
 -- Whether a character learns `profession` as a skill at all: false for the
 -- Camping list, which has no skill line, so it is never "Not learned".
 function ns.UI.HasSkillLine(profession)
-    return SkillLineID(profession) ~= nil
+    return ns.Data:SkillLineID(profession) ~= nil
 end
 
 -- The character's rank in a profession list, or nil (SkillRanks).
@@ -814,8 +798,10 @@ local function CreateGoButton(cell)
     return btn
 end
 
--- Small badge on a material's icon corner, shown when the material is
--- itself crafted: hover for its recipe, click to go there.
+-- Small badge on an item's icon corner, shown when another page tells more
+-- about the item: a material's recipe, when the material is itself crafted,
+-- or the set page of the pieces a set box holds, those pieces highlighted.
+-- Hover for what that page shows, click to go there (Back returns).
 local function CreateJumpArrow(cell)
     local arrow = CreateFrame("Button", nil, cell)
     arrow:SetSize(15, 15)
@@ -826,16 +812,21 @@ local function CreateJumpArrow(cell)
     local Tint = DrawGoArrow(arrow, 1, Theme.color.accent)
     arrow:SetScript("OnEnter", function(self)
         Tint(Theme.color.heading)
-        ShowRecipeTooltip(self)
+        if cell.entry.craft then ShowRecipeTooltip(self) else cell:ShowSetBoxTooltip(self) end
     end)
     arrow:SetScript("OnLeave", function()
         Tint(Theme.color.accent)
         GameTooltip:Hide()
     end)
-    arrow:SetScript("OnClick", function(self)
+    arrow:SetScript("OnClick", function()
         GameTooltip:Hide()
-        local craft = self:GetParent().entry.craft
-        ns.UI:SelectRecipe(craft[1], craft[2])
+        local craft, boxID = cell.entry.craft, cell.entry.itemID
+        if craft then
+            ns.UI:SelectRecipe(craft[1], craft[2])
+            return
+        end
+        local instance, encounter = ns.Data:SetContainerPage(boxID)
+        ns.UI:GoToSource(instance, encounter, ns.Data.setContainers[boxID])
     end)
     arrow:Hide()
     return arrow
@@ -1024,21 +1015,30 @@ local function AddSoldByLines(lines, vendors, withZone)
     for _, line in ipairs(shown) do table.insert(lines, line) end
 end
 
--- A recipe item's drops and vendors (Data/RecipeSources.lua), added to `lines`.
-local function AddRecipeSources(lines, entry)
-    local sources = ns.Data.recipeSources[entry.itemID]
-    if not sources then return end
-    if sources.drops then
-        local heading = L["Drops from"]
-        if type(sources.world) == "table" then
-            heading = L["World drop  ·  mobs level %d-%d"]:format(sources.world[1], sources.world[2])
-        elseif sources.world then
-            heading = L["World drop"]
+-- A recipe item's drop lines: each boss or Trash Drops NeedRoll lists it
+-- under, on a tab that is on ("Lord Serpentis  ·  Wailing Caverns", a
+-- click opens that loot), then the mobs Data/RecipeSources.lua names that
+-- aren't one of those bosses (a click pins them). The first
+-- MORE_DROPS.SHOWN, then a "+N more" chip holding the rest for its
+-- dropdown. Nil when nothing drops it.
+local function RecipeDropLines(itemID, mobs)
+    local drops, listedNames = {}, {}
+    for _, source in ipairs(ns.Wishlist:DropSources(itemID)) do
+        if ns.Modules:IsOn(source.inst.category) then
+            listedNames[source.name] = true
+            table.insert(drops, { src = { name = source.name, inside = source.inst.id, rate = source.rate },
+                drop = true, opens = source, withZone = true })
         end
-        table.insert(lines, { heading = heading })
-        for _, drop in ipairs(sources.drops) do table.insert(lines, { src = drop, drop = true }) end
     end
-    AddSoldByLines(lines, sources.vendors)
+    for _, mob in ipairs(mobs or {}) do
+        if not listedNames[mob.name] then table.insert(drops, { src = mob, drop = true }) end
+    end
+    if #drops == 0 then return nil end
+    if #drops <= MORE_DROPS.SHOWN then return drops end
+    local shown, rest = {}, {}
+    for i, drop in ipairs(drops) do table.insert(i <= MORE_DROPS.SHOWN and shown or rest, drop) end
+    table.insert(shown, { moreDrops = rest, text = L["+%d more"]:format(#rest) })
+    return shown
 end
 
 -- Each reagent's vendors this character can buy from (Data/Poisons.lua): their
@@ -1076,10 +1076,11 @@ local function ListedSource(itemID, Matches)
 end
 
 -- The page NeedRoll has for quest `questID`, as a source to open
--- (ns.UI.OpenItemSource): a dungeon's or raid's quest with that ID, else a
--- class's; nil when NeedRoll lists it nowhere.
+-- (ns.UI.OpenItemSource): a dungeon's, raid's or collection's quest with
+-- that ID (a D2 piece's turn-in, under the Dungeon Sets), else a class's;
+-- nil when NeedRoll lists it nowhere.
 local function QuestSource(questID)
-    for _, category in ipairs({ "DUNGEON", "RAID" }) do
+    for _, category in ipairs({ "DUNGEON", "RAID", "COLLECTION" }) do
         for _, instance in ipairs(ns.Data:List(category)) do
             local quest = ns.Data:DungeonQuest(instance.id, questID)
             if quest then return { kind = "Quest", inst = instance, quest = quest, name = quest.name } end
@@ -1112,6 +1113,25 @@ local function AddQuestLines(lines, quests)
             end
         end
     end
+end
+
+-- A recipe item's drops (NeedRoll's own boss lists, then the mobs of
+-- Data/RecipeSources.lua), vendors and the quests giving it, added to `lines`.
+local function AddRecipeSources(lines, entry)
+    local sources = ns.Data.recipeSources[entry.itemID] or {}
+    local drops = RecipeDropLines(entry.itemID, sources.drops)
+    if drops then
+        local heading = L["Drops from"]
+        if type(sources.world) == "table" then
+            heading = L["World drop  ·  mobs level %d-%d"]:format(sources.world[1], sources.world[2])
+        elseif sources.world then
+            heading = L["World drop"]
+        end
+        table.insert(lines, { heading = heading })
+        for _, line in ipairs(drops) do table.insert(lines, line) end
+    end
+    AddSoldByLines(lines, sources.vendors)
+    if sources.quests then AddQuestLines(lines, sources.quests) end
 end
 
 -- A pet's drops: each mob pins its spot (or its dungeon's entrance), but a
@@ -1207,20 +1227,36 @@ end
 -- trainer whose name pins them on the map (vendors and trainers of one side
 -- show its crest first, those anyone can use the quest giver icon; mobs that
 -- drop the recipe show the Horde flight point and its red, like the mobs
--- that drop a quest's starting item), or the gold "N more trainers" that
--- opens a recipe's whole trainer list. A heading or mob that `opens` a
+-- that drop a quest's starting item), the gold "N more trainers" that
+-- opens a recipe's whole trainer list, or a "+N more" chip opening a
+-- dropdown of a recipe's other drop sources. A heading or mob that `opens` a
 -- NeedRoll page (a pet's quest or recipe, a boss's loot) is a link to it;
 -- an item a pet comes out of shows its icon and tooltip. Every icon is
 -- drawn at SOURCE_CREST.
 local DROPPER_ATLAS = "TaxiNode_Continent_Horde"  -- the Overview's DROPPER_ICON atlas
 local ANYONE_ATLAS = "TaxiNode_Continent_Alliance"  -- a vendor both sides can buy from (the quest giver icon)
--- What a line that opens a NeedRoll page says it does, by the page's kind.
-local OPENS_HINTS = { Drop = L["Click to open its loot"], Quest = L["Click to open this quest"],
-                      Crafted = L["Click to open this recipe"] }
+-- How a line or link that opens a NeedRoll page (one of ns.Wishlist:Sources) looks and what its
+-- tooltip says. One table, not three locals: the file's main chunk is a few short of Lua 5.1's 200
+-- locals.
+local OPENS_PAGE = {
+    -- What it says it does, by the page's kind.
+    HINTS = { Drop = L["Click to open its loot"], Quest = L["Click to open this quest"],
+              Crafted = L["Click to open this recipe"] },
+}
 
--- A line that opens a page is in its kind's colour: a quest's in the quest
--- colour, a boss's in the droppers' red, a recipe as a link.
-local function OpensColor(source)
+-- What a click on a link to `source` does, for its tooltip: a set piece's
+-- turn-in opens the quest chain it is a step of (ns.UI.OpenItemSource), any
+-- other page its own.
+function OPENS_PAGE.Hint(source)
+    if source.kind == "Quest" and source.inst and ns.UI.TierSets.UpgradeStep(source.inst, source.quest) then
+        return L["Click to open this quest chain"]
+    end
+    return OPENS_PAGE.HINTS[source.kind] or L["Click to open this page"]
+end
+
+-- Its colour, by the page's kind: a quest's in the quest colour, a boss's in
+-- the droppers' red, anything else as a link.
+function OPENS_PAGE.Color(source)
     if source.kind == "Quest" then return Theme.color.quest end
     if source.kind == "Drop" then return Theme.color.dropper end
     return Theme.color.link
@@ -1239,6 +1275,7 @@ local function CreateSourceLine(cell)
         self.info = info
         self.spot = nil
         if self.arrow then self.arrow:Hide() end
+        if self.chip then self.chip:Hide() end
         local src = info.src
         local icon = info.side and Theme:Insignia(info.side) or info.drop and DROPPER_ATLAS
             or src and ANYONE_ATLAS
@@ -1257,6 +1294,10 @@ local function CreateSourceLine(cell)
             self:ShowToggle(info)
             return
         end
+        if info.moreDrops then
+            self:ShowMoreChip(info)
+            return
+        end
         if info.itemID then
             self:ShowItem(info)
             return
@@ -1264,7 +1305,7 @@ local function CreateSourceLine(cell)
         if not src then
             -- A heading, or "+N more" (its tooltip names the rest).
             self.text:SetText(info.heading or info.text)
-            Theme:SetTextColor(self.text, info.opens and OpensColor(info.opens) or Theme.color.muted)
+            Theme:SetTextColor(self.text, info.opens and OPENS_PAGE.Color(info.opens) or Theme.color.muted)
             self:EnableMouse(info.opens ~= nil or info.more ~= nil)
             return
         end
@@ -1292,6 +1333,25 @@ local function CreateSourceLine(cell)
         self.arrow:SetPoint("LEFT", self.text, "LEFT", math.ceil(self.text:GetStringWidth()) + 4, 0)
         self.arrow:Show()
         self:EnableMouse(true)
+    end
+
+    -- "+15 more" as a chip (Theme:Pill): a click opens, or shuts, the
+    -- dropdown of the recipe's other drop sources under it. Hiding the chip
+    -- (a redraw, the window closing) shuts its dropdown too.
+    function line:ShowMoreChip(info)
+        if not self.chip then
+            self.chip = Theme:Pill(self)
+            self.chip:SetPoint("LEFT", 0, 0)
+            self.chip:SetScript("OnClick", function(chip)
+                cell.pane:ToggleMoreDrops(chip, cell.entry, chip.drops)
+            end)
+            self.chip:SetScript("OnHide", function(chip) cell.pane:CloseMoreDrops(chip) end)
+        end
+        self.chip.drops = info.moreDrops
+        self.chip:SetLabel(info.text)
+        self.chip:Show()
+        self.text:SetText("")
+        self:EnableMouse(false)
     end
 
     -- An item a pet comes out of: its icon, then its name as a link.
@@ -1329,7 +1389,7 @@ local function CreateSourceLine(cell)
             -- Where the page is: its dungeon, or the class whose quest it is.
             local place = opens.classToken and ns.UI.ClassName(opens.classToken) or ns.Data:PlaceName(opens.inst)
             GameTooltip:AddLine(place, unpack(Theme.tip.info))
-            GameTooltip:AddLine(OPENS_HINTS[opens.kind] or L["Click to open this page"], unpack(Theme.tip.hint))
+            GameTooltip:AddLine(OPENS_PAGE.Hint(opens), unpack(Theme.tip.hint))
         end
         GameTooltip:Show()
     end
@@ -1348,7 +1408,7 @@ local function CreateSourceLine(cell)
             local dungeon = ns.Data:Get(src.inside)
             GameTooltip:AddLine(dungeon and L["Inside %s"]:format(dungeon.name) or L["Inside the dungeon"])
             if rate then GameTooltip:AddLine(rate) end
-            local hint = self.info.opens and OPENS_HINTS.Drop or L["Click to pin the entrance on your map"]
+            local hint = self.info.opens and OPENS_PAGE.HINTS.Drop or L["Click to pin the entrance on your map"]
             GameTooltip:AddLine(hint, unpack(Theme.tip.text))
         else
             local where = Theme:JoinDots(SourceZone(src), rate)
@@ -1379,6 +1439,42 @@ local function CreateSourceLine(cell)
         end
     end)
     return line
+end
+
+-- The dropdown a "+N more" chip opens (pane:ToggleMoreDrops): a recipe's
+-- other drop sources, drawn as the lines under a recipe item are
+-- (CreateSourceLine), in columns of up to MORE_DROPS.ROWS lines, top to
+-- bottom then left to right. A boss opens its loot and a mob pins its spot,
+-- as under the item; a click that reaches the line closes the dropdown.
+-- NeedRoll's popup menu (Theme:Menu) also closes on a click elsewhere or
+-- Escape, and it stays on screen however many columns it has.
+local function CreateMoreDropsMenu(pane)
+    local menu = Theme:Menu(pane, MORE_DROPS.COLUMN)
+    menu.pane = pane  -- its lines' pane, as a cell's
+    menu:SetClampedToScreen(true)
+    menu.sourceLines = {}
+    function menu:Fill()
+        local drops = self.drops
+        local columns = math.ceil(#drops / MORE_DROPS.ROWS)
+        local rows = math.ceil(#drops / columns)
+        for i, info in ipairs(drops) do
+            local line = self.sourceLines[i]
+            if not line then
+                line = CreateSourceLine(self)
+                line:HookScript("OnClick", function() self:Hide() end)
+                self.sourceLines[i] = line
+            end
+            local column, row = math.floor((i - 1) / rows), (i - 1) % rows
+            line:ClearAllPoints()
+            line:SetPoint("TOPLEFT", MORE_DROPS.PAD + column * MORE_DROPS.COLUMN, -MORE_DROPS.PAD - row * SOURCE_ROW)
+            line:SetWidth(MORE_DROPS.COLUMN - MORE_DROPS.PAD)
+            line:Set(info)
+            line:Show()
+        end
+        for i = #drops + 1, #self.sourceLines do self.sourceLines[i]:Hide() end
+        self:SetSize(columns * MORE_DROPS.COLUMN + MORE_DROPS.PAD, rows * SOURCE_ROW + 2 * MORE_DROPS.PAD)
+    end
+    return menu
 end
 
 -- A search result's boss portrait, scaled so its ring roughly fills the
@@ -1426,16 +1522,12 @@ local function AbilityText(entry)
 end
 
 -- An item's source under its name (entry.from, one of ns.Wishlist:Sources;
--- the Classes tab's set pieces): a boss in the droppers' red, a quest in its
--- colour, anything else as a link. A button over the name alone takes the
--- click, which opens it as the Wishlist's rows do.
-local SOURCE_LINK_COLORS = { Drop = "dropper", Quest = "quest" }
-local SOURCE_LINK_HINTS = { Drop = L["Click to open its loot"], Quest = L["Click to open this quest"],
-                            Crafted = L["Click to open this recipe"] }
-
+-- the Classes tab's set pieces), in its kind's colour (OPENS_PAGE.Color). A
+-- button over the name alone takes the click, which opens it as the
+-- Wishlist's rows do.
 local function SourceLinkText(source)
     if not source then return nil end
-    return Theme:ColorCode(Theme.color[SOURCE_LINK_COLORS[source.kind] or "link"]) .. source.name .. "|r"
+    return Theme:ColorCode(OPENS_PAGE.Color(source)) .. source.name .. "|r"
 end
 
 local function CreateSourceLink(cell)
@@ -1447,7 +1539,7 @@ local function CreateSourceLink(cell)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT", 4, 0)
         GameTooltip:AddLine(source.name, unpack(Theme.tip.title))
         GameTooltip:AddLine(ns.Data:PlaceName(source.inst), unpack(Theme.tip.info))
-        GameTooltip:AddLine(SOURCE_LINK_HINTS[source.kind] or L["Click to open this page"], unpack(Theme.tip.hint))
+        GameTooltip:AddLine(OPENS_PAGE.Hint(source), unpack(Theme.tip.hint))
         GameTooltip:Show()
     end)
     link:SetScript("OnLeave", function()
@@ -1822,7 +1914,7 @@ end
 -- (Core/LibraryBooks.lua's words), then its zone and the place it sits.
 function Cell:SetBook(entry)
     local book = entry.book
-    self.icon:SetTexture(C_Item.GetItemIconByID(book.item) or QUESTION_ICON)
+    self.icon:SetTexture(C_Item.GetItemIconByID(book.item) or Theme.QUESTION_ICON)
     Theme:CropIcon(self.icon) -- a dungeon's swirl may have used it
     local r, g, b = Theme:QualityColor(ns.Items:Quality(book.item))
     self:SetBorderColor(r, g, b, 0.9)
@@ -1891,6 +1983,32 @@ function Cell:UpdateStar()
     return shown
 end
 
+-- Whether the cell's item is a set box whose set page can open: a D2
+-- turn-in's "Feline Gloves and Belt Set", the set its pieces belong to
+-- listed, and the Collections tab that lists it on.
+function Cell:OpensSetBox()
+    return ns.Data:SetContainerPage(self.entry.itemID) ~= nil and ns.Modules:IsOn("COLLECTION")
+end
+
+-- Tooltip for a set box's jump arrow: the set its pieces belong to, where
+-- that set is listed, and the pieces in the box.
+function Cell:ShowSetBoxTooltip(arrow)
+    local boxID = self.entry.itemID
+    local instance, encounter = ns.Data:SetContainerPage(boxID)
+    local function ShowAgain()
+        if GameTooltip:IsOwned(arrow) and self.entry.itemID == boxID then self:ShowSetBoxTooltip(arrow) end
+    end
+    GameTooltip:SetOwner(arrow, "ANCHOR_RIGHT", 4, 0)
+    GameTooltip:AddLine(encounter.name, unpack(Theme.tip.title))
+    GameTooltip:AddLine(Theme:JoinDots(ns.Data:PlaceName(instance), encounter.note), unpack(Theme.tip.info))
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(L["Contains:"], unpack(Theme.tip.info))
+    for _, pieceID in ipairs(ns.Data.setContainers[boxID]) do Theme:AddItemTipLine(pieceID, ShowAgain) end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(L["Click to open this set"], unpack(Theme.tip.hint))
+    GameTooltip:Show()
+end
+
 -- Greys the cell out (an item "Items I can use" greys: see FilterLoot), or
 -- shows it as usual: faded, its icon in grey.
 local GREYED_ITEM_ALPHA = 0.4
@@ -1907,7 +2025,7 @@ function Cell:Prepare(entry, showSource)
     self.tickRoom = 0
     self.name:SetPoint("RIGHT", self.rate, "LEFT", -8, 0)
     self.searchRow = showSource and (entry.inst ~= nil or entry.book ~= nil)
-    self.jump:SetShown(entry.craft ~= nil)
+    self.jump:SetShown(entry.craft ~= nil or self:OpensSetBox())
     -- Search results make room on the right for their go-to button.
     local hasGoTo = self.searchRow
     self.go:SetShown(hasGoTo)
@@ -2349,14 +2467,17 @@ local function KeySet(list)
     for key in list:gmatch("%S+") do set[key] = true end
     return set
 end
--- What each class can ever use (Classic proficiencies, those learned later included).
+-- What each class can ever use (Classic proficiencies, those learned later
+-- included), plus what WoW: Forever added: rogues use one-handed axes
+-- (Mike, 2026-11-29; two-handed axes stay out, as nothing says Forever
+-- gave them those).
 local CAN_USE = {
     WARRIOR = KeySet("cloth leather mail plate shield axe1 axe2 mace1 mace2 sword1 sword2 dagger fist polearm"
         .. " staff bow gun crossbow thrown"),
     PALADIN = KeySet("cloth leather mail plate shield axe1 axe2 mace1 mace2 sword1 sword2 polearm"),
     HUNTER = KeySet("cloth leather mail axe1 axe2 sword1 sword2 dagger fist polearm staff bow gun crossbow"
         .. " thrown"),
-    ROGUE = KeySet("cloth leather mace1 sword1 dagger fist bow gun crossbow thrown"),
+    ROGUE = KeySet("cloth leather axe1 mace1 sword1 dagger fist bow gun crossbow thrown"),
     PRIEST = KeySet("cloth mace1 dagger staff wand"),
     SHAMAN = KeySet("cloth leather mail shield axe1 axe2 mace1 mace2 dagger fist staff"),
     MAGE = KeySet("cloth sword1 dagger staff wand"),
@@ -2650,9 +2771,10 @@ local function FromPool(pool, index, create)
     return widget
 end
 
--- A boss's quests (pane:SetRelatedQuests), under the subtitle: links that
--- open each one.
-local function CreateRelatedQuests(pane)
+-- The line of links under the subtitle (pane:SetRelatedLinks): a boss's
+-- quests, or the quest chain a set's page names. Each link is { text,
+-- hint, open }: a click runs its open, and its hint shows at the cursor.
+local function CreateRelatedLinks(pane)
     local related = CreateFrame("Frame", nil, pane)
     related:SetPoint("TOPLEFT", pane.subtitle, "BOTTOMLEFT", 0, -6)
     related:SetPoint("RIGHT", -Size.pad, 0)
@@ -2662,15 +2784,21 @@ local function CreateRelatedQuests(pane)
     related.text:SetPoint("RIGHT")
     related.text:SetJustifyH("LEFT")
     related:SetHyperlinksEnabled(true)
-    related:SetScript("OnHyperlinkClick", function(self, link)
-        local i = tonumber(link:match("^needroll:related:(%d+)"))
-        local quest = i and self.quests and self.quests[i]
-        if not quest then return end
+    -- The link of the line that hyperlink `link` ("needroll:related:2") stands for.
+    local function LinkOf(link)
+        local index = tonumber(link:match("^needroll:related:(%d+)"))
+        return index and related.links and related.links[index]
+    end
+    related:SetScript("OnHyperlinkClick", function(_, link)
+        local relatedLink = LinkOf(link)
+        if not relatedLink then return end
         GameTooltip:Hide()
-        ns.UI:PushBack(ns.UI:Place())
-        ns.UI:SelectQuest(quest)
+        relatedLink.open()
     end)
-    related:SetScript("OnHyperlinkEnter", function(self) ShowHintAtCursor(self, L["Click to open this quest"]) end)
+    related:SetScript("OnHyperlinkEnter", function(self, link)
+        local relatedLink = LinkOf(link)
+        if relatedLink then ShowHintAtCursor(self, relatedLink.hint) end
+    end)
     related:SetScript("OnHyperlinkLeave", GameTooltip_Hide)
     related:Hide()
     return related
@@ -2756,6 +2884,144 @@ local function CreateSpoiler(pane)
     end)
     spoiler:Hide()
     return spoiler
+end
+
+-- A boss's notes (pane:SetBossNotes, Data.lua's bossNotes): one frame
+-- holding them all, each an icon and its words, side by side, then what
+-- killing the boss rewards (Data.lua's BossReward: its Tarnished Undermine
+-- Reals) as the currency's icon and "Rewards: [item link] x3". They sit on
+-- the name's line, right after the name, when the whole name and the notes
+-- fit there short of where the loot filters start; else on a line of their
+-- own under the name, above the subtitle. The filters' room counts on the
+-- Abilities page too (it has no filters), so switching between the Loot
+-- and Abilities pills doesn't move the notes. Only the item link takes the
+-- mouse; a right-click on it is left to the window's Back (BACK_CLICKS in
+-- UI/MainFrame.lua). Its sizes are locals in here, not the file's: the
+-- file's main chunk can hold only 200 locals and is a few short of that.
+local function CreateBossNotes(pane)
+    local ICON = 18      -- the atlas's longer side, about the name's line height
+    local ICON_GAP = 4   -- between the icon and its words
+    local NOTE_GAP = 8   -- after the name's last letter, and between two notes
+    local bossNotes = CreateFrame("Frame", nil, pane)
+    bossNotes:SetHeight(ICON)
+    bossNotes.parts = {}
+    bossNotes.ownLine = false
+    local function CreatePart()
+        local icon = bossNotes:CreateTexture(nil, "ARTWORK")
+        local text = Theme:Text(bossNotes, Theme.font.body)
+        text:SetPoint("LEFT", icon, "RIGHT", ICON_GAP, 0)
+        Theme:SetTextColor(text, Theme.color.heading)
+        return { icon = icon, text = text }
+    end
+
+    -- The reward's part: the currency's icon, cut round as on the
+    -- Collections tab's list (Theme:ShapeIcon), and its words. Its own part,
+    -- so the round cut never lands on a note's atlas.
+    local function CreateRewardPart()
+        local part = CreatePart()
+        part.icon:SetSize(ICON, ICON)
+        Theme:CropIcon(part.icon)
+        Theme:ShapeIcon(bossNotes, part.icon)
+        return part
+    end
+
+    local function HidePart(part)
+        part.icon:Hide()
+        part.text:Hide()
+    end
+
+    -- Shows `part` at `x` across the frame; returns where the next one starts.
+    local function PlacePart(part, x)
+        part.icon:ClearAllPoints()
+        part.icon:SetPoint("LEFT", x, 0)
+        part.icon:Show()
+        part.text:Show()
+        return x + part.icon:GetWidth() + ICON_GAP + part.text:GetUnboundedStringWidth() + NOTE_GAP
+    end
+
+    -- The notes and reward shown again, once the reward's item has loaded.
+    local function Refill()
+        if bossNotes:IsShown() and bossNotes.reward then pane:SetBossNotes(bossNotes.notes, bossNotes.reward) end
+    end
+
+    -- The reward's item as the game links it, in the client's language.
+    -- Until the client has the item, a link named after the currency (whose
+    -- name it always has), and the notes are filled again once it loads.
+    local function RewardLink(reward)
+        local link = select(2, C_Item.GetItemInfo(reward.itemID))
+        if link then return link end
+        local currency = C_CurrencyInfo.GetCurrencyInfo(reward.currencyID)
+        local name = currency and currency.name or L["Item %d"]:format(reward.itemID)
+        return ns.UI.ItemLink(name, reward.itemID, Refill)
+    end
+
+    -- Shows `notes` ({ atlas, text } each) and `reward` (nil for none) and
+    -- makes the frame as wide as they are.
+    function bossNotes:Fill(notes, reward)
+        local x = 0
+        for i, note in ipairs(notes) do
+            local part = FromPool(self.parts, i, CreatePart)
+            Theme:FitAtlas(part.icon, note.atlas, ICON)
+            part.text:SetText(note.text)
+            x = PlacePart(part, x)
+        end
+        for i = #notes + 1, #self.parts do HidePart(self.parts[i]) end
+        if reward then
+            self.rewardPart = self.rewardPart or CreateRewardPart()
+            self.rewardPart.icon:SetTexture(ns.UI.CurrencyIcon(reward.currencyID))
+            self.rewardPart.text:SetText(L["Rewards: %s x%d"]:format(RewardLink(reward), reward.count))
+            x = PlacePart(self.rewardPart, x)
+        elseif self.rewardPart then
+            HidePart(self.rewardPart)
+        end
+        self:SetWidth(math.max(1, x - NOTE_GAP))
+    end
+
+    -- The reward's link: its tooltip at the mouse, and a left click does what
+    -- one on an item link in chat does (Shift puts it in the chat box).
+    bossNotes:SetHyperlinksEnabled(true)
+    bossNotes:SetScript("OnHyperlinkEnter", function(self, link)
+        GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+        GameTooltip:SetHyperlink(link)
+        GameTooltip:Show()
+    end)
+    bossNotes:SetScript("OnHyperlinkLeave", GameTooltip_Hide)
+    bossNotes:SetScript("OnHyperlinkClick", function(_, link, text, button)
+        if button == "LeftButton" then SetItemRef(link, text, button) end
+    end)
+
+    -- Whether the whole name and the notes after it end short of the filters.
+    local function FitsBesideName()
+        local filters = pane.filterBar
+        local filtersLeft = pane:GetWidth() - Size.pad - filters:GetWidth() - filters.titleGap
+        local notesEnd = pane.titleX + pane.title:GetUnboundedStringWidth() + NOTE_GAP
+            + bossNotes:GetWidth()
+        return notesEnd <= filtersLeft
+    end
+
+    -- Puts the notes after the name (centred on its line) or on their own
+    -- line under it, and hangs the subtitle under whichever is lower. Their
+    -- own line sits under the name as the subtitle does (pane.subtitleGap).
+    -- Returns true when their own line came or went, moving what lies under it.
+    function bossNotes:Layout()
+        local title, hadOwnLine = pane.title, self.ownLine
+        self.ownLine = self:IsShown() and not FitsBesideName()
+        self:ClearAllPoints()
+        if self.ownLine then
+            self:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -pane.subtitleGap)
+        else
+            self:SetPoint("LEFT", title, "LEFT", title:GetUnboundedStringWidth() + NOTE_GAP, 0)
+        end
+        pane.subtitle:SetPoint("TOPLEFT", self.ownLine and self or title, "BOTTOMLEFT", 0, -pane.subtitleGap)
+        return self.ownLine ~= hadOwnLine
+    end
+
+    -- How much lower the subtitle sits for the notes' own line: none without one.
+    function bossNotes:HeightUnderName()
+        return self.ownLine and ICON + pane.subtitleGap or 0
+    end
+    bossNotes:Hide()
+    return bossNotes
 end
 
 -- A filter button's list: a solid rounded card of check buttons under it,
@@ -2867,6 +3133,7 @@ local function CreateFilterBar(pane)
     local bar = CreateFrame("Frame", nil, pane)
     bar:SetSize(300, 24)
     bar:SetPoint("TOPRIGHT", -Size.pad, -12)
+    bar.titleGap = 8 -- the title stops this far short of the filters
     bar.types = Theme:Pill(bar)
     bar.types:SetLabel(L["Types"])
     bar.types:SetPoint("RIGHT")
@@ -2953,7 +3220,7 @@ local function CreateFilterBar(pane)
         for _, check in ipairs(classList.checks) do check:SetChecked(filter.class == check.key) end
         bar.class:SetLabel(filter.class and ns.UI.ClassName(filter.class) or L["Class"])
         -- The title stops short of the filters.
-        self.title:SetPoint("RIGHT", bar, "LEFT", -8, 0)
+        self.title:SetPoint("RIGHT", bar, "LEFT", -bar.titleGap, 0)
     end
     return bar
 end
@@ -2986,6 +3253,7 @@ function ns.UI.CreateLootGrid(parent)
     pane.boxLabels = {}
     pane.toggles = {}
     pane.boxes = {}
+    pane.highlighted = {}  -- item ID -> true: the items a go-to marks (ShowItems)
     -- Loot sections shut or opened (section key -> true or false, read
     -- through IsSectionShut), and boss folds and PvP class folds opened or
     -- shut (see FoldMemory), kept as Settings' "Remember sections" says
@@ -3002,17 +3270,26 @@ function ns.UI.CreateLootGrid(parent)
     end)
     pane.entries = {}
 
+    -- The title's inset with no boss portrait left of it, its place now
+    -- (LayoutBosses moves it beside a portrait), and the gap down to the
+    -- subtitle under it. Fields, not locals: CreateLootGrid is near the 60
+    -- upvalues a Lua 5.1 function may have, and the file's main chunk a few
+    -- short of its 200 locals.
+    pane.titleInset = Size.pad + 4
+    pane.titleX, pane.titleY = pane.titleInset, TITLE_Y
+    pane.subtitleGap = 6
     pane.title = Theme:Text(pane, Theme.font.heading)
-    pane.title:SetPoint("TOPLEFT", Size.pad + 4, -TITLE_Y)
+    pane.title:SetPoint("TOPLEFT", pane.titleX, -pane.titleY)
     pane.title:SetJustifyH("LEFT")
     pane.subtitle = Theme:Text(pane, Theme.font.small)
-    pane.subtitle:SetPoint("TOPLEFT", pane.title, "BOTTOMLEFT", 0, -6)
+    pane.subtitle:SetPoint("TOPLEFT", pane.title, "BOTTOMLEFT", 0, -pane.subtitleGap)
     pane.top = HEADER_HEIGHT
     pane.header = HEADER_HEIGHT
     pane.rep = CreateRepBar(pane)
-    pane.related = CreateRelatedQuests(pane)
+    pane.related = CreateRelatedLinks(pane)
     pane.spoiler = CreateSpoiler(pane)
     pane.filterBar = CreateFilterBar(pane)
+    pane.bossNotes = CreateBossNotes(pane)
     pane.portraits = {}
     pane.portraitNames = {}
     -- The grid is drawn on a canvas clipped below the header, so lines
@@ -3492,8 +3769,8 @@ function ns.UI.CreateLootGrid(parent)
                         cell.stamp = stamp
                         cell:SetEntry(entry, self.showSource)
                         cell:ShowSources((not self.showSource or entry.buyFrom or entry.quests) and entry or {})
-                        -- The item a search result led here stands out.
-                        cell:SetSelected(self.highlight ~= nil and entry.itemID == self.highlight)
+                        -- The items a go-to led here for stand out (a search result, a set box's pieces).
+                        cell:SetSelected(self.highlighted[entry.itemID] == true)
                         cell:SetGreyed(greyed ~= nil and greyed[entry] == true)
                     end
                     cell:Show()
@@ -3558,6 +3835,25 @@ function ns.UI.CreateLootGrid(parent)
         self:Refresh()
     end
 
+    -- Opens the dropdown of a recipe item's (`entry`) other drop sources
+    -- (`drops`, source lines' infos) under its "+N more" chip, or shuts it
+    -- when that chip's is open.
+    function pane:ToggleMoreDrops(chip, entry, drops)
+        self.moreDrops = self.moreDrops or CreateMoreDropsMenu(self)
+        local menu = self.moreDrops
+        if menu:IsShown() and menu.anchor == chip then return menu:Hide() end
+        menu:Hide()
+        menu.anchor, menu.entry, menu.drops = chip, entry, drops
+        menu:ClearAllPoints()
+        menu:SetPoint("TOPLEFT", chip, "BOTTOMLEFT", 0, -4)
+        menu:Show()
+    end
+
+    -- Shuts the dropdown when `chip` opened it.
+    function pane:CloseMoreDrops(chip)
+        if self.moreDrops and self.moreDrops.anchor == chip then self.moreDrops:Hide() end
+    end
+
     -- Opens or shuts a loot section by its key ("WEAPONS"), here and for every boss.
     function pane:ToggleSection(sectionKey)
         SetSectionShut(self.shutSections, sectionKey, not IsSectionShut(self.shutSections, sectionKey))
@@ -3606,15 +3902,16 @@ function ns.UI.CreateLootGrid(parent)
     end
 
     -- How far down from the pane's top the subtitle ends: the title's place
-    -- (LayoutBosses) and the two texts' heights.
+    -- (LayoutBosses), the two texts' heights and a line of boss notes between them.
     function pane:SubtitleBottom()
-        return (self.titleY or TITLE_Y) + self.title:GetStringHeight() + 6 + self.subtitle:GetStringHeight()
+        return self.titleY + self.title:GetStringHeight() + self.bossNotes:HeightUnderName() + self.subtitleGap
+            + self.subtitle:GetStringHeight()
     end
 
     -- Where the grid starts: under the header, its portraits and the standing bar.
     function pane:UpdateTop()
         local top = self.header + (self.rep:IsShown() and REP_HEIGHT or 0)
-        if self.related:IsShown() or self.spoiler:IsShown() then
+        if self.related:IsShown() or self.spoiler:IsShown() or self.bossNotes:HeightUnderName() > 0 then
             -- Under the subtitle, below the header's portrait when that's lower.
             local bottom = self:SubtitleBottom() + 6 + 8
             if self.related:IsShown() then bottom = bottom + 16 + 4 end
@@ -3651,7 +3948,7 @@ function ns.UI.CreateLootGrid(parent)
             self.portraits[i]:Hide()
             self.portraitNames[i]:Hide()
         end
-        local x, y = Size.pad + 4, TITLE_Y
+        local x, y = self.titleInset, TITLE_Y
         if count == 1 then
             local portrait, name = Portrait(1)
             portrait:SetBoss(bosses[1])
@@ -3697,6 +3994,7 @@ function ns.UI.CreateLootGrid(parent)
         end
         self.title:SetPoint("TOPLEFT", x, -y)
         self.titleX, self.titleY = x, y
+        self.bossNotes:Layout()
         self:UpdateTop()
     end
 
@@ -3754,25 +4052,41 @@ function ns.UI.CreateLootGrid(parent)
         end
     end
 
-    -- Quests whose map markers are on this boss: "Related Quests: [A]  ·  [B]"
-    -- under the subtitle, or nothing (nil or none).
-    function pane:SetRelatedQuests(quests)
-        local show = quests ~= nil and #quests > 0 and ns.Modules:IsOn("QUESTS")
+    -- The line of links under the subtitle (CreateRelatedLinks), or nothing
+    -- (nil or no links): "Heading:  [A]  ·  [B]" with `heading`, else the
+    -- links alone.
+    function pane:SetRelatedLinks(heading, links)
+        local show = links ~= nil and #links > 0
         if show then
-            local links = {}
-            local questColor = Theme:ColorCode(Theme.color.quest)
-            for i, quest in ipairs(quests) do
-                table.insert(links, ("|Hneedroll:related:%d|h%s[%s]|r|h"):format(i, questColor, quest.name))
+            local texts = {}
+            for i, link in ipairs(links) do
+                table.insert(texts, ("|Hneedroll:related:%d|h%s|h"):format(i, link.text))
             end
-            self.related.quests = quests
-            self.related.text:SetText(("%s%s:|r  %s"):format(Theme:ColorCode(Theme.color.heading), L["Related Quests"],
-                table.concat(links, Theme.DOTS)))
+            local line = table.concat(texts, Theme.DOTS)
+            if heading then line = ("%s%s:|r  %s"):format(Theme:ColorCode(Theme.color.heading), heading, line) end
+            self.related.links = links
+            self.related.text:SetText(line)
         end
         if show ~= self.related:IsShown() then
             self.related:SetShown(show)
             self:UpdateTop()
             self:Refresh()
         end
+    end
+
+    -- Quests whose map markers are on this boss: "Related Quests: [A]  ·  [B]"
+    -- under the subtitle, each opening its quest, or nothing (nil or none).
+    function pane:SetRelatedQuests(quests)
+        local links, questColor = {}, Theme:ColorCode(Theme.color.quest)
+        for _, quest in ipairs(ns.Modules:IsOn("QUESTS") and quests or {}) do
+            local function OpenQuest()
+                ns.UI:PushBack(ns.UI:Place())
+                ns.UI:SelectQuest(quest)
+            end
+            table.insert(links, { text = ("%s[%s]|r"):format(questColor, quest.name),
+                hint = L["Click to open this quest"], open = OpenQuest })
+        end
+        self:SetRelatedLinks(L["Related Quests"], links)
     end
 
     -- A boss's secret ({ text, item, itemName }, Data.lua's bossSpoilers) or
@@ -3829,7 +4143,7 @@ function ns.UI.CreateLootGrid(parent)
             local related = self.related
             local top = self:SubtitleBottom() + (related:IsShown() and 6 + related:GetHeight() or 0) + 4
             spoiler:ClearAllPoints()
-            spoiler:SetPoint("TOPLEFT", self.titleX or Size.pad + 4, -top)
+            spoiler:SetPoint("TOPLEFT", self.titleX, -top)
             spoiler:SetPoint("RIGHT", -Size.pad, 0)
             local shutText = ("%s%s|r"):format(Theme:ColorCode(Theme.color.muted), L["How to summon (spoiler)"])
             spoiler.text:SetText(spoiler.open and OpenSpoilerText(spoiler.data) or shutText)
@@ -3839,7 +4153,20 @@ function ns.UI.CreateLootGrid(parent)
         self:Refresh()
     end
 
-    -- Shows a list. `highlight`: an item ID to mark and scroll to. `keep`:
+    -- A boss's notes (Data.lua's bossNotes: { atlas, text } each, or nil)
+    -- and what killing it rewards (Data.lua's BossReward, or nil) after its name.
+    function pane:SetBossNotes(notes, reward)
+        local bossNotes = self.bossNotes
+        notes = notes or {}
+        bossNotes.notes, bossNotes.reward = notes, reward
+        local shown = #notes > 0 or reward ~= nil
+        if shown then bossNotes:Fill(notes, reward) end
+        bossNotes:SetShown(shown)
+        if bossNotes:Layout() then self:DrawSpoiler() end
+    end
+
+    -- Shows a list. `highlight`: an item ID to mark and scroll to, or a
+    -- list of them (a set box's pieces) all marked, scrolled to the first. `keep`:
     -- stay scrolled where the list was (the same search, redrawn as names
     -- load). `rep`: the standing bar's { reaction, value, max }, on Factions
     -- pages. `bosses`: the encounter's boss portraits (ns.Data:Bosses).
@@ -3849,24 +4176,29 @@ function ns.UI.CreateLootGrid(parent)
         self.title:SetText(Theme:WithIds(title or "", BossIds(npc or nil)))
         self.title:SetPoint("RIGHT", -Size.pad, 0)
         self.subtitle:SetText(subtitle or "")
-        -- A new list's trainers are put in order from where the player now stands.
+        -- A new list's trainers are put in order from where the player now
+        -- stands, and a recipe's open drops dropdown shuts.
         if entries ~= self.entries then
             wipe(trainerOrder)
             wipe(vendorOrder)
+            if self.moreDrops then self.moreDrops:Hide() end
         end
         self.hasFolds = entries[1] ~= nil and entries[1].fold == true
         self.bosses = bosses
         self.related:Hide()  -- a boss page sets its quests again after
         self.spoiler:Hide()  -- and its secret
+        self.bossNotes:Hide()  -- and its notes
         self:ShowFilters(false)  -- and its loot filters
         self:LayoutBosses()
         self:SetReputation(rep)
         self.entries = entries
-        if highlight then OpenFoldOf(highlight) end
+        local highlighted = type(highlight) == "table" and highlight or { highlight }
+        if highlighted[1] then OpenFoldOf(highlighted[1]) end
         self.showSource = showSource
-        self.highlight = highlight
-        if highlight then
-            self.offset = OffsetFor(highlight)
+        self.highlighted = {}
+        for _, itemID in ipairs(highlighted) do self.highlighted[itemID] = true end
+        if highlighted[1] then
+            self.offset = OffsetFor(highlighted[1])
         elseif keep then
             self.offset = math.min(self.offset or 0, MaxOffset())
         else
@@ -3886,7 +4218,11 @@ function ns.UI.CreateLootGrid(parent)
     pane:SetScript("OnSizeChanged", function(self)
         -- A council's portraits rewrap to the new width.
         if self.bosses and #self.bosses > 1 then self:LayoutBosses() end
-        self:Refresh()
+        -- Boss notes can move to a line of their own, or back beside the
+        -- name, and a spoiler's words wrap anew: DrawSpoiler places it again,
+        -- moves the grid's top to fit and redraws the grid.
+        self.bossNotes:Layout()
+        self:DrawSpoiler()
     end)
     return pane
 end

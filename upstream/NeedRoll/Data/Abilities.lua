@@ -277,8 +277,8 @@ ns.Data:RegisterObserved({
         [9433] = { hit = { 205, 215, 12 } }, -- Arcane Explosion
     },
     [3975] = { -- Herod
-        [15496] = { hit = { 431, 515, 4 } }, -- Cleave
-        [8989] = { hit = { 498, 597, 7 } }, -- Whirlwind
+        [15496] = { hit = { 431, 515, 6 } }, -- Cleave
+        [8989] = { hit = { 498, 597, 12 } }, -- Whirlwind
     },
     [3976] = { -- Scarlet Commander Mograine
         [9257] = { heal = { 9657, 9657, 1 } }, -- Lay on Hands
@@ -340,14 +340,14 @@ ns.Data:RegisterObserved({
         [12471] = { hit = { 568, 579, 2 } }, -- Shadow Bolt
     },
     [5719] = { -- Morphaz
-        [12884] = { hit = { 270, 270, 2 }, tick = { 35, 70, 12 } }, -- Acid Breath
+        [12884] = { hit = { 270, 270, 4 }, tick = { 17, 70, 25 } }, -- Acid Breath
     },
     [5722] = { -- Hazzas
         [12884] = { hit = { 275, 275, 2 } }, -- Acid Breath
     },
     [5709] = { -- Shade of Eranikus
-        [11876] = { hit = { 129, 151, 5 } }, -- War Stomp
-        [12891] = { hit = { 559, 559, 5 }, tick = { 42, 85, 18 } }, -- Acid Breath
+        [11876] = { hit = { 126, 151, 7 } }, -- War Stomp
+        [12891] = { hit = { 559, 560, 7 }, tick = { 42, 85, 32 } }, -- Acid Breath
     },
     [9025] = { -- Lord Roccor
         [13729] = { hit = { 169, 169, 2 }, tick = { 43, 43, 5 } }, -- Flame Shock
@@ -356,9 +356,16 @@ ns.Data:RegisterObserved({
     [9018] = { -- High Interrogator Gerstahn
         [14032] = { tick = { 119, 119, 18 } }, -- Shadow Word: Pain
     },
+    [9027] = { -- Gorosh the Dervish
+        [15708] = { hit = { 2104, 2104, 1 } }, -- Mortal Strike
+        [13736] = { hit = { 1347, 1470, 2 } }, -- Whirlwind
+    },
+    [9028] = { -- Grizzle
+        [15579] = { hit = { 1191, 1378, 3 } }, -- Cleave
+    },
     [9029] = { -- Eviscerator
         [14331] = { tick = { 112, 224, 15 } }, -- Vicious Rend
-        [15245] = { hit = { 503, 637, 9 } }, -- Shadow Bolt Volley
+        [15245] = { hit = { 503, 688, 13 } }, -- Shadow Bolt Volley
     },
     [9031] = { -- Anub'shiah
         [15472] = { hit = { 1098, 1217, 3 } }, -- Shadow Bolt
@@ -371,9 +378,9 @@ ns.Data:RegisterObserved({
         [13895] = { hit = { 1491, 1558, 3 } }, -- Summon Spawn of Bael'Gar
     },
     [9017] = { -- Lord Incendius
-        [13900] = { hit = { 535, 673, 9 } }, -- Fiery Burst
-        [14099] = { hit = { 703, 861, 4 } }, -- Mighty Blow
-        [13899] = { hit = { 330, 364, 3 }, tick = { 185, 214, 17 } }, -- Fire Storm
+        [13900] = { hit = { 511, 673, 36 } }, -- Fiery Burst
+        [14099] = { hit = { 703, 912, 9 } }, -- Mighty Blow
+        [13899] = { hit = { 327, 374, 13 }, tick = { 184, 214, 93 } }, -- Fire Storm
     },
     [9056] = { -- Fineous Darkvire
         [13953] = { hit = { 740, 886, 2 } }, -- Holy Strike
@@ -381,8 +388,8 @@ ns.Data:RegisterObserved({
         [15493] = { heal = { 1890, 1890, 1 } }, -- Holy Light
     },
     [9041] = { -- Warder Stilgiss
-        [12674] = { hit = { 383, 437, 3 } }, -- Frost Nova
-        [12675] = { hit = { 662, 662, 1 } }, -- Frostbolt
+        [12674] = { hit = { 383, 456, 8 } }, -- Frost Nova
+        [12675] = { hit = { 593, 714, 7 } }, -- Frostbolt
     },
     [9024] = { -- Pyromancer Loregrain
         [15095] = { hit = { 478, 518, 3 } }, -- Molten Blast
@@ -430,44 +437,55 @@ ns.Data:RegisterObserved({
         [15573] = { hit = { 912, 981, 5 } }, -- Fire Blast
     },
     [9938] = { -- Magmus
-        [15593] = { hit = { 202, 236, 8 } }, -- War Stomp
-        [15668] = { hit = { 1021, 1277, 10 } }, -- Fiery Burst
+        [15593] = { hit = { 200, 253, 23 } }, -- War Stomp
+        [15668] = { hit = { 1021, 1490, 36 } }, -- Fiery Burst
     },
     [9019] = { -- Emperor Dagran Thaurissan
-        [17492] = { hit = { 997, 997, 1 } }, -- Hand of Thaurissan
+        [17492] = { hit = { 997, 1097, 38 } }, -- Hand of Thaurissan
     },
     [8929] = { -- Princess Moira Bronzebeard
-        [15587] = { hit = { 596, 629, 5 } }, -- Mind Blast
-        [15654] = { tick = { 154, 154, 4 } }, -- Shadow Word: Pain
-        [15586] = { heal = { 3751, 3894, 2 } }, -- Heal
+        [15587] = { hit = { 596, 662, 6 } }, -- Mind Blast
+        [15654] = { tick = { 154, 170, 68 } }, -- Shadow Word: Pain
+        [15586] = { heal = { 3751, 4171, 4 } }, -- Heal
     },
     [9196] = { -- Highlord Omokk
-        [10101] = { hit = { 778, 1431, 17 } }, -- Knock Away
+        [10101] = { hit = { 778, 1431, 29 } }, -- Knock Away
     },
     [9237] = { -- War Master Voone
         [10966] = { hit = { 800, 957, 2 } }, -- Uppercut
         [15754] = { hit = { 1110, 1385, 7 } }, -- Cleave
         [15618] = { hit = { 191, 191, 1 } }, -- Snap Kick
-        [16075] = { hit = { 1750, 1750, 16 } }, -- Throw Axe
+        [16075] = { hit = { 1749, 1750, 28 } }, -- Throw Axe
     },
     [10584] = { -- Urok Doomhowl
-        [16509] = { tick = { 99, 99, 79 } }, -- Rend
-        [15580] = { hit = { 1002, 1512, 17 } }, -- Strike
+        [16509] = { tick = { 99, 99, 109 } }, -- Rend
+        [15580] = { hit = { 1002, 1512, 24 } }, -- Strike
     },
     [9736] = { -- Quartermaster Zigris
-        [15504] = { heal = { 2492, 2817, 8 } }, -- Drink Healing Potion
-        [16497] = { hit = { 170, 206, 20 } }, -- Stun Bomb
-        [15609] = { hit = { 578, 666, 40 } }, -- Hooked Net
-        [16496] = { hit = { 914, 1188, 12 } }, -- Shoot
+        [15504] = { heal = { 2492, 2817, 13 } }, -- Drink Healing Potion
+        [16497] = { hit = { 169, 207, 30 } }, -- Stun Bomb
+        [15609] = { hit = { 578, 668, 57 } }, -- Hooked Net
+        [16496] = { hit = { 914, 1188, 13 } }, -- Shoot
     },
     [10220] = { -- Halycon
-        [13738] = { tick = { 96, 96, 61 } }, -- Rend
+        [13738] = { tick = { 96, 96, 86 } }, -- Rend
     },
     [10268] = { -- Gizrul the Slavener
-        [16128] = { tick = { 165, 165, 3 } }, -- Infected Bite
+        [16128] = { tick = { 165, 165, 9 } }, -- Infected Bite
     },
     [9568] = { -- Overlord Wyrmthalak
-        [20691] = { hit = { 799, 1253, 40 } }, -- Cleave
+        [20691] = { hit = { 799, 1261, 51 } }, -- Cleave
+    },
+    [16080] = { -- Mor Grayhoof
+        [27737] = { hit = { 444, 560, 16 }, tick = { 150, 150, 45 } }, -- Moonfire
+        [27527] = { heal = { 8164, 8164, 1 } }, -- Healing Touch
+        [27532] = { heal = { 1000, 1000, 8 } }, -- Rejuvenation
+        [27530] = { tick = { 500, 500, 4 } }, -- Hurricane
+        [27554] = { hit = { 903, 1058, 4 } }, -- Swipe
+        [27553] = { hit = { 832, 930, 2 } }, -- Maul
+        [27557] = { hit = { 1914, 2040, 2 } }, -- Ferocious Bite
+        [27564] = { hit = { 19, 692, 6 } }, -- Reflection
+        [27567] = { hit = { 887, 962, 2 } }, -- Chain Lightning
     },
     [9217] = { -- Spirestone Lord Magus
         [15230] = { hit = { 610, 756, 6 } }, -- Arcane Bolt
@@ -479,66 +497,129 @@ ns.Data:RegisterObserved({
         [15580] = { hit = { 971, 971, 1 } }, -- Strike
     },
     [9816] = { -- Pyroguard Emberseer
-        [13377] = { hit = { 72, 73, 263 } }, -- Fire Shield
-        [23462] = { hit = { 1877, 2166, 47 } }, -- Fire Nova
-        [23341] = { hit = { 118, 122, 11 } }, -- Flame Buffet
+        [13377] = { hit = { 72, 73, 617 } }, -- Fire Shield
+        [23462] = { hit = { 1877, 2383, 131 } }, -- Fire Nova
+        [23341] = { hit = { 118, 122, 26 } }, -- Flame Buffet
     },
     [10264] = { -- Solakar Flamewreath
-        [16727] = { hit = { 233, 291, 30 } }, -- War Stomp
+        [16727] = { hit = { 233, 308, 84 } }, -- War Stomp
     },
     [10509] = { -- Jed Runewatcher
-        [15749] = { hit = { 316, 327, 3 } }, -- Shield Charge
+        [15749] = { hit = { 293, 338, 6 } }, -- Shield Charge
         [11972] = { hit = { 62, 62, 3 } }, -- Shield Bash
         [14516] = { hit = { 947, 947, 1 } }, -- Strike
     },
     [10899] = { -- Goraluk Anvilcrack
-        [15580] = { hit = { 940, 1295, 6 } }, -- Strike
+        [15580] = { hit = { 893, 1295, 12 } }, -- Strike
     },
     [10429] = { -- Warchief Rend Blackhand
-        [13736] = { hit = { 1959, 2679, 62 } }, -- Whirlwind
-        [15708] = { hit = { 3958, 5974, 10 } }, -- Mortal Strike
-        [15754] = { hit = { 1531, 2164, 25 } }, -- Cleave
+        [13736] = { hit = { 1959, 2881, 133 } }, -- Whirlwind
+        [15708] = { hit = { 3958, 6152, 18 } }, -- Mortal Strike
+        [15754] = { hit = { 1518, 2201, 44 } }, -- Cleave
     },
     [10339] = { -- Gyth
-        [16359] = { hit = { 793, 793, 29 }, tick = { 83, 166, 157 } }, -- Corrosive Acid Breath
-        [16350] = { hit = { 740, 854, 18 }, tick = { 140, 161, 27 } }, -- Freeze
-        [16390] = { hit = { 1260, 1260, 19 } }, -- Flame Breath
-        [10101] = { hit = { 876, 1094, 10 } }, -- Knock Away
+        [16359] = { hit = { 793, 872, 48 }, tick = { 83, 166, 256 } }, -- Corrosive Acid Breath
+        [16350] = { hit = { 740, 854, 38 }, tick = { 140, 161, 34 } }, -- Freeze
+        [16390] = { hit = { 1260, 1260, 37 } }, -- Flame Breath
+        [10101] = { hit = { 876, 1268, 16 } }, -- Knock Away
     },
     [10430] = { -- The Beast
-        [15570] = { hit = { 951, 951, 51 }, tick = { 231, 231, 158 } }, -- Immolate
-        [16785] = { hit = { 1537, 1769, 119 } }, -- Flamebreak
-        [16636] = { hit = { 429, 489, 64 } }, -- Berserker Charge
-        [16788] = { hit = { 1280, 1687, 46 } }, -- Fireball
-        [16144] = { hit = { 2378, 2378, 57 } }, -- Fire Blast
+        [15570] = { hit = { 951, 1046, 119 }, tick = { 231, 255, 524 } }, -- Immolate
+        [16785] = { hit = { 1537, 1947, 314 } }, -- Flamebreak
+        [16636] = { hit = { 426, 507, 146 } }, -- Berserker Charge
+        [16788] = { hit = { 1280, 1879, 106 } }, -- Fireball
+        [16144] = { hit = { 2378, 2615, 128 } }, -- Fire Blast
     },
     [10363] = { -- General Drakkisath
-        [16805] = { tick = { 300, 300, 390 } }, -- Conflagration
-        [15588] = { hit = { 257, 265, 172 } }, -- Thunderclap
-        [16419] = { hit = { 2275, 2612, 40 }, tick = { 476, 476, 84 } }, -- Flamestrike
-        [15754] = { hit = { 1874, 2901, 84 } }, -- Cleave
+        [16805] = { tick = { 300, 300, 640 } }, -- Conflagration
+        [15588] = { hit = { 257, 2286, 342 } }, -- Thunderclap
+        [16419] = { hit = { 2275, 2854, 85 }, tick = { 476, 523, 211 } }, -- Flamestrike
+        [15754] = { hit = { 1874, 3206, 174 } }, -- Cleave
+    },
+    [16042] = { -- Lord Valthalak
+        [27382] = { hit = { 860, 1268, 642 } }, -- Shadow Bolt Volley
+        [27286] = { hit = { 499, 8542, 534 } }, -- Shadow Wrath
     },
     [14354] = { -- Pusillin
-        [22424] = { hit = { 1008, 1119, 4 } }, -- Blast Wave
-        [15228] = { hit = { 813, 838, 2 } }, -- Fireball
+        [22424] = { hit = { 1008, 1119, 6 } }, -- Blast Wave
+        [15228] = { hit = { 813, 916, 3 } }, -- Fireball
     },
     [11490] = { -- Zevrim Thornhoof
-        [22478] = { tick = { 199, 200, 11 } }, -- Intense Pain
-        [22651] = { tick = { 299, 299, 16 }, heal = { 244, 299, 8 } }, -- Sacrifice
+        [22478] = { tick = { 199, 200, 80 } }, -- Intense Pain
+        [22651] = { tick = { 299, 299, 40 }, heal = { 244, 299, 24 } }, -- Sacrifice
     },
     [13280] = { -- Hydrospawn
-        [22419] = { hit = { 86, 115, 6 } }, -- Riptide
+        [22419] = { hit = { 86, 115, 9 } }, -- Riptide
     },
     [14327] = { -- Lethtendris
         [22709] = { hit = { 1003, 1003, 1 } }, -- Void Bolt
         [12742] = { hit = { 383, 383, 2 }, tick = { 104, 104, 7 } }, -- Immolate
+        [17228] = { hit = { 566, 731, 4 } }, -- Shadow Bolt Volley
     },
     [11492] = { -- Alzzin the Wildshaper
-        [22662] = { hit = { 797, 832, 2 } }, -- Wither
-        [7948] = { heal = { 187, 206, 2 } }, -- Wild Regeneration
-        [19319] = { hit = { 596, 596, 1 } }, -- Vicious Bite
-        [22689] = { tick = { 200, 300, 10 } }, -- Mangle
-        [10101] = { hit = { 538, 538, 1 } }, -- Knock Away
+        [22662] = { hit = { 741, 860, 8 }, tick = { 142, 157, 7 } }, -- Wither
+        [7948] = { heal = { 187, 206, 14 } }, -- Wild Regeneration
+        [19319] = { hit = { 499, 596, 3 } }, -- Vicious Bite
+        [22689] = { tick = { 200, 300, 22 } }, -- Mangle
+        [10101] = { hit = { 538, 645, 3 } }, -- Knock Away
+    },
+    [16097] = { -- Isalien
+        [27636] = { tick = { 500, 500, 1 } }, -- Starshards
+        [22907] = { hit = { 1016, 1016, 1 } }, -- Shoot
+    },
+    [11489] = { -- Tendris Warpwood
+        [22994] = { tick = { 94, 103, 8 } }, -- Entangle
+        [22916] = { hit = { 1082, 1365, 6 } }, -- Uppercut
+        [5568] = { hit = { 1072, 1505, 30 } }, -- Trample
+        [22924] = { hit = { 527, 664, 8 } }, -- Grasping Vines
+    },
+    [11488] = { -- Illyanna Ravenoak
+        [22908] = { tick = { 300, 300, 77 } }, -- Volley
+        [22910] = { tick = { 138, 138, 25 } }, -- Immolation Trap
+        [20735] = { hit = { 982, 1018, 35 } }, -- Multi-Shot
+    },
+    [11487] = { -- Magister Kalendris
+        [22919] = { tick = { 240, 336, 33 } }, -- Mind Flay
+        [17146] = { tick = { 271, 417, 27 } }, -- Shadow Word: Pain
+        [17287] = { hit = { 1676, 2644, 14 } }, -- Mind Blast
+    },
+    [11496] = { -- Immol'thar
+        [5568] = { hit = { 1085, 1637, 69 } }, -- Trample
+        [16128] = { tick = { 185, 185, 1 } }, -- Infected Bite
+    },
+    [11486] = { -- Prince Tortheldrin
+        [15589] = { hit = { 1514, 1936, 16 } }, -- Whirlwind
+        [22920] = { hit = { 1891, 2521, 6 } }, -- Arcane Blast
+    },
+    [11467] = { -- Tsu'zee
+        [15581] = { hit = { 1106, 1287, 4 } }, -- Sinister Strike
+        [12540] = { hit = { 19, 19, 5 } }, -- Gouge
+    },
+    [14326] = { -- Guard Mol'dar
+        [15749] = { hit = { 240, 432, 6 } }, -- Shield Charge
+        [15580] = { hit = { 1138, 1471, 5 } }, -- Strike
+        [11972] = { hit = { 42, 210, 5 } }, -- Shield Bash
+        [10101] = { hit = { 899, 1276, 5 } }, -- Knock Away
+    },
+    [14323] = { -- Guard Slip'kik
+        [15749] = { hit = { 250, 426, 2 } }, -- Shield Charge
+        [15580] = { hit = { 1148, 1386, 3 } }, -- Strike
+        [11972] = { hit = { 42, 42, 1 } }, -- Shield Bash
+        [10101] = { hit = { 956, 956, 1 } }, -- Knock Away
+    },
+    [14325] = { -- Captain Kromcrush
+        [22859] = { hit = { 1240, 1742, 7 } }, -- Mortal Cleave
+        [22857] = { hit = { 787, 1106, 23 } }, -- Retaliation
+    },
+    [14324] = { -- Cho'Rush the Observer
+        [15234] = { hit = { 756, 756, 1 } }, -- Lightning Bolt
+        [17290] = { hit = { 1088, 1102, 2 } }, -- Fireball
+        [17194] = { hit = { 782, 848, 3 } }, -- Mind Blast
+    },
+    [11501] = { -- King Gordok
+        [22886] = { hit = { 385, 422, 4 } }, -- Berserker Charge
+        [15708] = { hit = { 1890, 3027, 8 } }, -- Mortal Strike
+        [16727] = { hit = { 197, 238, 13 } }, -- War Stomp
     },
     [11622] = { -- Rattlegore
         [10101] = { hit = { 689, 1052, 6 } }, -- Knock Away
@@ -546,87 +627,90 @@ ns.Data:RegisterObserved({
         [16727] = { hit = { 199, 225, 7 } }, -- War Stomp
     },
     [10508] = { -- Ras Frostwhisper
-        [18099] = { hit = { 621, 704, 3 } }, -- Chill Nova
+        [18099] = { hit = { 621, 708, 6 } }, -- Chill Nova
     },
     [10505] = { -- Instructor Malicia
-        [17831] = { tick = { 2135, 2135, 6 } }, -- Call of the Grave
+        [17831] = { tick = { 2135, 2135, 9 } }, -- Call of the Grave
+        [18376] = { tick = { 240, 240, 16 } }, -- Corruption
         [17843] = { heal = { 1789, 1789, 1 } }, -- Flash Heal
     },
     [11261] = { -- Doctor Theolen Krastinov
         [16509] = { tick = { 108, 108, 10 } }, -- Rend
     },
     [10507] = { -- The Ravenian
-        [18670] = { hit = { 921, 1074, 2 } }, -- Knock Away
-        [15550] = { hit = { 717, 1123, 16 } }, -- Trample
+        [18670] = { hit = { 921, 1074, 3 } }, -- Knock Away
+        [15550] = { hit = { 717, 1139, 21 } }, -- Trample
         [15584] = { hit = { 1111, 1235, 7 } }, -- Cleave
     },
     [10504] = { -- Lord Alexei Barov
-        [17467] = { hit = { 150, 150, 147 } }, -- Unholy Aura
-        [15506] = { hit = { 611, 611, 3 }, tick = { 168, 168, 11 } }, -- Immolate
+        [17467] = { hit = { 150, 150, 220 } }, -- Unholy Aura
+        [15506] = { hit = { 611, 611, 4 }, tick = { 168, 168, 18 } }, -- Immolate
     },
     [10502] = { -- Lady Illucia Barov
-        [17289] = { hit = { 1391, 1475, 2 } }, -- Shadow Shock
+        [17289] = { hit = { 1391, 1542, 4 } }, -- Shadow Shock
         [18671] = { tick = { 204, 204, 80 } }, -- Curse of Agony
     },
     [1853] = { -- Darkmaster Gandling
-        [15790] = { hit = { 483, 483, 44 } }, -- Arcane Missiles
+        [15790] = { hit = { 483, 483, 64 } }, -- Arcane Missiles
     },
     [10516] = { -- The Unforgiven
-        [14907] = { hit = { 111, 126, 17 } }, -- Frost Nova
+        [14907] = { hit = { 111, 133, 36 } }, -- Frost Nova
     },
     [10808] = { -- Timmy the Cruel
-        [17470] = { hit = { 1000, 1038, 5 }, heal = { 899, 933, 5 } }, -- Ravenous Claw
+        [17470] = { hit = { 930, 1064, 12 }, heal = { 835, 956, 12 } }, -- Ravenous Claw
     },
     [11032] = { -- Malor the Zealous
-        [12734] = { hit = { 411, 538, 31 } }, -- Ground Smash
-        [17233] = { heal = { 30555, 30555, 2 } }, -- Lay on Hands
+        [12734] = { hit = { 407, 542, 63 } }, -- Ground Smash
+        [17233] = { heal = { 30555, 30555, 4 } }, -- Lay on Hands
+        [15493] = { heal = { 2236, 2261, 2 } }, -- Holy Light
     },
     [10997] = { -- Cannon Master Willey
-        [15615] = { hit = { 45, 45, 4 } }, -- Pummel
-        [10101] = { hit = { 834, 1140, 8 } }, -- Knock Away
-        [16496] = { hit = { 993, 993, 1 } }, -- Shoot
+        [15615] = { hit = { 45, 45, 6 } }, -- Pummel
+        [10101] = { hit = { 740, 1140, 18 } }, -- Knock Away
+        [16496] = { hit = { 993, 1161, 3 } }, -- Shoot
     },
     [10811] = { -- Archivist Galford
-        [17366] = { hit = { 840, 961, 31 } }, -- Fire Nova
-        [17293] = { tick = { 200, 200, 7 } }, -- Burning Winds
-        [17274] = { hit = { 2778, 2778, 1 }, tick = { 230, 230, 4 } }, -- Pyroblast
+        [17366] = { hit = { 838, 1055, 63 } }, -- Fire Nova
+        [17293] = { tick = { 200, 200, 10 } }, -- Burning Winds
+        [17274] = { hit = { 2778, 3124, 2 }, tick = { 230, 230, 8 } }, -- Pyroblast
     },
     [16101] = { -- Jarien
-        [15284] = { hit = { 806, 846, 4 } }, -- Cleave
-        [22575] = { hit = { 908, 924, 3 } }, -- Shadow Shock
-        [16856] = { hit = { 1261, 1261, 1 } }, -- Mortal Strike
+        [15284] = { hit = { 725, 1947, 22 } }, -- Cleave
+        [22575] = { hit = { 894, 1681, 13 } }, -- Shadow Shock
+        [16856] = { hit = { 1261, 3130, 6 } }, -- Mortal Strike
     },
     [16102] = { -- Sothos
-        [27646] = { hit = { 600, 1200, 38 } }, -- Shadow Bolt Volley
-        [15749] = { hit = { 250, 558, 6 } }, -- Shield Charge
-        [15655] = { hit = { 160, 320, 5 } }, -- Shield Slam
+        [27646] = { hit = { 600, 1200, 53 } }, -- Shadow Bolt Volley
+        [15749] = { hit = { 249, 558, 8 } }, -- Shield Charge
+        [15655] = { hit = { 160, 320, 6 } }, -- Shield Slam
     },
     [10558] = { -- Hearthsinger Forresten
-        [16100] = { hit = { 701, 752, 3 } }, -- Shoot
+        [14443] = { hit = { 283, 296, 4 } }, -- Multi-Shot
+        [16100] = { hit = { 578, 811, 10 } }, -- Shoot
     },
     [10435] = { -- Magistrate Barthilas
-        [16793] = { hit = { 250, 250, 58 }, heal = { 156, 249, 58 } }, -- Draining Blow
-        [10887] = { hit = { 903, 1497, 23 } }, -- Crowd Pummel
-        [14099] = { hit = { 1209, 1543, 12 } }, -- Mighty Blow
+        [16793] = { hit = { 249, 250, 105 }, heal = { 156, 249, 105 } }, -- Draining Blow
+        [10887] = { hit = { 903, 1509, 42 } }, -- Crowd Pummel
+        [14099] = { hit = { 1137, 1543, 19 } }, -- Mighty Blow
     },
     [10436] = { -- Baroness Anastari
-        [16565] = { hit = { 888, 1190, 136 } }, -- Banshee Wail
+        [16565] = { hit = { 885, 1288, 314 } }, -- Banshee Wail
     },
     [10438] = { -- Maleki the Pallid
-        [17503] = { hit = { 736, 971, 21 } }, -- Frostbolt
-        [17238] = { tick = { 681, 681, 35 }, heal = { 351, 681, 35 } }, -- Drain Life
+        [17503] = { hit = { 734, 971, 72 } }, -- Frostbolt
+        [17238] = { tick = { 680, 681, 92 }, heal = { 76, 681, 92 } }, -- Drain Life
     },
     [10439] = { -- Ramstein the Gorger
-        [5568] = { hit = { 1186, 1962, 44 } }, -- Trample
-        [17307] = { hit = { 1635, 2006, 6 } }, -- Knockout
+        [5568] = { hit = { 1186, 1962, 82 } }, -- Trample
+        [17307] = { hit = { 1401, 2186, 21 } }, -- Knockout
     },
     [10440] = { -- Baron Rivendare
-        [17467] = { hit = { 150, 150, 1149 } }, -- Unholy Aura
-        [15708] = { hit = { 2257, 3664, 16 } }, -- Mortal Strike
-        [15754] = { hit = { 951, 1478, 38 } }, -- Cleave
-        [17393] = { hit = { 1272, 1692, 21 } }, -- Shadow Bolt
+        [17467] = { hit = { 149, 150, 2057 } }, -- Unholy Aura
+        [15708] = { hit = { 2257, 3664, 26 } }, -- Mortal Strike
+        [15754] = { hit = { 951, 1478, 66 } }, -- Cleave
+        [17393] = { hit = { 1272, 1692, 39 } }, -- Shadow Bolt
     },
     [10809] = { -- Stonespine
-        [14331] = { tick = { 130, 390, 10 } }, -- Vicious Rend
+        [14331] = { tick = { 130, 390, 22 } }, -- Vicious Rend
     },
 })

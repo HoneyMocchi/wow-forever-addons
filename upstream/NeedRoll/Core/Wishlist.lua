@@ -210,16 +210,15 @@ local function BuildSources()
             end
         end
     end
-    -- Dungeon and raid quest rewards. Quests listed under a wing's or half's
-    -- own ID that the data merged into another instance are left out.
+    -- Quest rewards (dungeons', raids' and the Dungeon Sets' D2 turn-ins), a
+    -- set container's pieces among them. Quests listed under a wing's or
+    -- half's own ID that the data merged into another instance are left out.
     for instanceID, quests in pairs(ns.Data.quests) do
         local instance = ns.Data:Get(instanceID)
         if instance and instance.id == instanceID then
             for _, quest in ipairs(quests) do
-                for _, field in ipairs({ "choice", "rewards" }) do
-                    for _, itemID in ipairs(quest[field] or {}) do
-                        AddSource(itemID, { kind = "Quest", inst = instance, quest = quest, name = quest.name })
-                    end
+                for _, itemID in ipairs(ns.Data:ItemsFromQuest(quest)) do
+                    AddSource(itemID, { kind = "Quest", inst = instance, quest = quest, name = quest.name })
                 end
             end
         end
@@ -228,19 +227,22 @@ end
 
 local NO_SOURCES = {}
 
+-- Builds the sources again when next asked: a recipe now makes another item
+-- (Core/GameRecipes.lua).
+function WL:ForgetSources()
+    sourcesByItem = nil
+end
+
 function WL:Sources(itemID)
     if not sourcesByItem then BuildSources() end
     return sourcesByItem[itemID] or NO_SOURCES
 end
 
--- The kind an item is filed under: "Drop" when any dungeon or raid drops
--- it, else its first source's kind, else "Unknown".
+-- The kind an item is filed under: its best source's (WL:BestSource), so
+-- "Drop" when any dungeon or raid drops it; "Unknown" when NeedRoll has none.
 function WL:Kind(itemID)
-    local sources = self:Sources(itemID)
-    for _, source in ipairs(sources) do
-        if source.kind == "Drop" then return "Drop" end
-    end
-    return sources[1] and sources[1].kind or "Unknown"
+    local best = self:BestSource(itemID)
+    return best and best.kind or "Unknown"
 end
 
 -- The chance an item drops in one clear of `instance`: any of its bosses there
@@ -268,8 +270,49 @@ function WL:BestChance(itemID)
     return best
 end
 
+-- Whether the player's side can use `source`: anything but a quest only
+-- the other side can take (each side has its own Dungeon Set 2 turn-ins).
+local function IsForPlayerSide(source)
+    local side = source.quest and source.quest.side
+    return side == nil or side == ns.PlayerFaction()
+end
+
+-- An item's first source that isn't a collection's list (the Dungeon Sets
+-- list holds the pieces its quests reward), the player's side's first; else
+-- its first source; nil when NeedRoll has none.
+local function FirstSource(sources)
+    local otherSide
+    for _, source in ipairs(sources) do
+        if source.kind ~= "Collection" then
+            if IsForPlayerSide(source) then return source end
+            otherSide = otherSide or source
+        end
+    end
+    return otherSide or sources[1]
+end
+
+-- Every dungeon and raid boss, and Trash Drops, an item is listed under
+-- (its "Drop" sources): the lowest-level place first, each place's in its
+-- list's order. A recipe's drop lines name them (UI/LootGrid.lua).
+function WL:DropSources(itemID)
+    local found = {}
+    for index, source in ipairs(self:Sources(itemID)) do
+        if source.kind == "Drop" then
+            local levels = source.inst.levelRange
+            table.insert(found, { source = source, level = levels and levels[1] or 0, index = index })
+        end
+    end
+    table.sort(found, function(a, b)
+        if a.level ~= b.level then return a.level < b.level end
+        return a.index < b.index
+    end)
+    for i, entry in ipairs(found) do found[i] = entry.source end
+    return found
+end
+
 -- An item's best source: the dungeon or raid it likeliest drops in (its
--- likeliest boss there), else its first source; nil when NeedRoll has none.
+-- likeliest boss there), else where else it comes from (FirstSource); nil
+-- when NeedRoll has none.
 function WL:BestSource(itemID)
     local best, bestChance
     for _, source in ipairs(self:Sources(itemID)) do
@@ -281,7 +324,7 @@ function WL:BestSource(itemID)
             end
         end
     end
-    return best or self:Sources(itemID)[1]
+    return best or FirstSource(self:Sources(itemID))
 end
 
 -- Whether this character has it: worn, in the bags or in the bank.

@@ -679,6 +679,35 @@ local function RepStandingLabel(n)
     return (type(g) == "string" and g ~= "") and g or REP_STANDING_EN[n] or "?"
 end
 
+
+
+
+
+
+
+
+local function LogRep(run)
+    if not ShowsGold(run) then return nil end
+    local best, gain
+    for name, n in pairs((type(run.rep) == "table" and run.rep) or {}) do
+        n = tonumber(n)
+        if type(name) == "string" and n and n > 0 and (not gain or n > gain) then best, gain = name, n end
+    end
+    return best, gain
+end
+local function LogRepLines(run, name, gain)
+    local lines = {}
+    local standing, low, high, value = FDJ.RunLogRepStanding(run, name)
+    if standing then
+        local line = RepStandingLabel(standing)
+        if high and low and high > low then line = line .. "  " .. Thousands(value - low) .. " / " .. Thousands(high - low) end
+        lines[#lines + 1] = { line, 1, 1, 1 }
+    end
+    lines[#lines + 1] = { L("RUNLOG_REP_RUN", Thousands(gain)), 0.35, 1.00, 0.35 }
+    lines[#lines + 1] = { L("RUNLOG_REP_TIP"), 0.8, 0.8, 0.8 }
+    return lines
+end
+
 local function TrashText(run)
     local api = FDJ.RunLog
     if not api then return "-" end
@@ -979,7 +1008,11 @@ local function BossList(run)
             elseif b.trackerOnlyIfKilled and not killed[b.name] then
 
             else
-                local e = { boss = b, kill = killed[b.name], seen = run.rareSeen and run.rareSeen[b.name] }
+
+
+                local seen = run.rareSeen and run.rareSeen[b.name]
+                if FDJ.RunLogRareLive then seen = FDJ.RunLogRareLive(run, b.name) end
+                local e = { boss = b, kill = killed[b.name], seen = seen }
 
                 if b.rare then rares[#rares + 1] = e else list[#list + 1] = e end
             end
@@ -1161,6 +1194,17 @@ local function RollSwitch(owner, line)
         b:SetBackdrop(BACKDROP)
         b:SetBackdropColor(0.16, 0.13, 0.09, 1)
         b:SetBackdropBorderColor(0.55, 0.44, 0.24, 1)
+
+
+
+
+
+
+        b:SetScript("OnSizeChanged", function(self)
+            local w, h = self:GetSize()
+            if type(issecretvalue) == "function" and (issecretvalue(w) or issecretvalue(h)) then return end
+            if self.OnBackdropSizeChanged then self:OnBackdropSizeChanged() end
+        end)
         b.label = b:CreateFontString(nil, "OVERLAY", "ForeverDJ_GameFontNormalSmall")
         b.label:SetPoint("CENTER", 0, 0)
         b.label:SetTextColor(1.0, 0.82, 0.0)
@@ -1191,7 +1235,19 @@ local function RollSwitch(owner, line)
             rollTip.out = (rollTip.out or 0) + elapsed
             if rollTip.out > 0.2 then self:Hide() tip:Hide() end
         end)
-        local function Off() cover:Hide() end
+
+
+
+
+
+
+
+        local function Off()
+            cover:Hide()
+            b:ClearAllPoints()
+            b:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+            b:SetSize(1, 1)
+        end
         tip:HookScript("OnHide", Off)
         pcall(tip.HookScript, tip, "OnTooltipCleared", Off)
         rollTip.cover, rollTip.button = cover, b
@@ -1373,7 +1429,11 @@ local function RefreshDetail(win)
     else
         win.money:SetPoint("TOPRIGHT", content, "TOPRIGHT", -4, -12)
     end
-    if run.money ~= nil or run.itemValue ~= nil then
+    local repName, repGain = LogRep(run)
+    if repName then
+        win.money:SetText("|cffa59b8b" .. L("RUNLOG_REP") .. "|r  +" .. Thousands(repGain))
+        win.money:Show()
+    elseif run.money ~= nil or run.itemValue ~= nil then
         win.money:SetText(FDJ.LocalizeFreeText("|cffa59b8b" .. (GoldName()) .. "|r  " .. GoldText(RunGold(run))))
         win.money:Show()
     else
@@ -1389,6 +1449,14 @@ local function RefreshDetail(win)
         tip:SetScript("OnEnter", function(self)
             local shown = win.selected
             if not shown then return end
+            local rName, rGain = LogRep(shown)
+            if rName then
+                GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+                GameTooltip:SetText(rName, 1, 0.82, 0)
+                for _, line in ipairs(LogRepLines(shown, rName, rGain)) do GameTooltip:AddLine(line[1], line[2], line[3], line[4], true) end
+                GameTooltip:Show()
+                return
+            end
             local name, what = GoldName()
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
 
@@ -1420,7 +1488,8 @@ local function RefreshDetail(win)
         { L("RUNLOG_TIME"), secs and Duration(secs) or "-", running and L("RUNLOG_RUNNING") or nil, L("RUNLOG_TIME"), { L("RUNLOG_TIME_TIP") } },
         { L("RUNLOG_DEATHS"), tostring(run.deaths or 0), nil, nil, nil },
         { L("RUNLOG_TRASH"), trashPct or "-", trashOf, L("RUNLOG_TRASH"), { L("RUNLOG_TRASH_TIP") } },
-        ShowsGold(run) and { (GoldName()), GoldText(RunGold(run)), nil, GoldName(),
+        (repName and { L("RUNLOG_REP"), "+" .. Thousands(repGain), nil, repName, LogRepLines(run, repName, repGain) })
+            or ShowsGold(run) and { (GoldName()), GoldText(RunGold(run)), nil, GoldName(),
             { (select(2, GoldName())), L("RUNLOG_GOLD_LOOTED", GoldText(tonumber(run.money) or 0)) } }
             or { L("RUNLOG_XP"), Thousands(MobXP(run)), nil, nil, nil, "xp" },
     }
@@ -2168,7 +2237,11 @@ local function CreateWindow()
         if acc < 1 then return end
         acc = 0
         local run = win.selected
-        if run and not run.closed and not run.completed then
+
+
+
+
+        if run and not win.statsOn and not run.closed and not run.completed then
             RefreshDetail(win)
         end
     end)
@@ -3501,18 +3574,28 @@ function FDJ.TrackerGroupEntry(run, d, group)
 
 
 
-    if type(group.deadWith) == "string" then
+
+
+
+    local with = {}
+    if type(group.deadWith) == "string" then with[group.deadWith] = true end
+    for _, name in ipairs(type(group.deadWithAlso) == "table" and group.deadWithAlso or {}) do
+        if type(name) == "string" then with[name] = true end
+    end
+    if next(with) then
+        local first
         for _, k in ipairs(run.kills or {}) do
-            if type(k) == "table" and k.b == group.deadWith then
-                for _, c in ipairs(e.children) do
-                    if not c.kill then
-                        c.kill = { t = k.t, m = c.boss.name, n = c.boss.npcID }
-                        e.dead = e.dead + 1
-                    end
+            if type(k) == "table" and k.b and with[k.b] and (not first or (tonumber(k.t) or 0) < (tonumber(first.t) or 0)) then first = k end
+        end
+        if first then
+            local k = first
+            for _, c in ipairs(e.children) do
+                if not c.kill then
+                    c.kill = { t = k.t, m = c.boss.name, n = c.boss.npcID }
+                    e.dead = e.dead + 1
                 end
-                if not last or (tonumber(k.t) or 0) > (tonumber(last.t) or 0) then last = k end
-                break
             end
+            if not last or (tonumber(k.t) or 0) > (tonumber(last.t) or 0) then last = k end
         end
     end
     if #e.children > 0 and e.dead == #e.children then
@@ -3600,7 +3683,10 @@ local function TrackerLists(run)
     for _, b in ipairs((d and d.bosses) or {}) do
         if type(b) == "table" and (b.rare or (test and not b.trash and not b.recipeTab))
             and type(b.name) == "string" and TrackerBossAllowed(b, faction) then
-            rares[#rares + 1] = { boss = b, kill = killed[b.name], seen = run.rareSeen and run.rareSeen[b.name],
+
+            local seen = FDJ.RunLogRareLive and FDJ.RunLogRareLive(run, b.name)
+            if not FDJ.RunLogRareLive then seen = run.rareSeen and run.rareSeen[b.name] end
+            rares[#rares + 1] = { boss = b, kill = killed[b.name], seen = seen,
                 ack = run.rareAck and run.rareAck[b.name] }
         end
     end
@@ -3935,6 +4021,62 @@ function FDJ.TrackerGroupRow(t, run, frames, y)
     return (tonumber(y) or 0) + 2 + h + GAP
 end
 
+
+
+
+
+
+
+
+
+
+
+FDJ.TRACKER_REAL = { x = -1, y = 35, size = 14 }
+
+
+
+function FDJ.TrackerRealLooted(kill)
+    return type(kill) == "table" and kill.real == true
+end
+function FDJ.TrackerRealMark(f, kill)
+    local c = f.fdjReal
+    if not FDJ.TrackerRealLooted(kill) then
+        if c then c:Hide() end
+        return
+    end
+    if not c then
+        c = CreateFrame("Frame", nil, f)
+        c.rim = c:CreateTexture(nil, "BACKGROUND")
+        c.rim:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask")
+        c.rim:SetVertexColor(0, 0, 0, 0.9)
+        c.rim:SetPoint("TOPLEFT", -2, 2)
+        c.rim:SetPoint("BOTTOMRIGHT", 2, -2)
+        c.icon = c:CreateTexture(nil, "ARTWORK")
+        c.icon:SetTexture("Interface\\Icons\\INV_Misc_Coin_16")
+        c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        c.icon:SetAllPoints()
+        if c.CreateMaskTexture then
+            local ok, mask = pcall(c.CreateMaskTexture, c)
+            if ok and mask then
+                mask:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+                mask:SetAllPoints(c.icon)
+                pcall(c.icon.AddMaskTexture, c.icon, mask)
+            end
+        end
+        c:EnableMouse(false)
+        f.fdjReal = c
+        if FDJ.TrackerRealDev then FDJ.TrackerRealDev(c) end
+    end
+    local p = (FDJ.TrackerRealPlace and FDJ.TrackerRealPlace()) or FDJ.TRACKER_REAL
+    c:SetFrameLevel(f:GetFrameLevel() + 10)
+    if not c.fdjDragging then
+        c:SetSize(p.size, p.size)
+        c:ClearAllPoints()
+        c:SetPoint("CENTER", f, "BOTTOM", p.x, p.y)
+    end
+    c:Show()
+end
+
 local function PortraitButton(parent)
     local f = Portrait(parent, SIZE)
     f:EnableMouse(true)
@@ -4137,6 +4279,15 @@ local function ShouldShow(run)
         if FDJ.RefreshSettingsChecks then pcall(FDJ.RefreshSettingsChecks) end
     end
     if db.dismissedRun == run.id then return false end
+
+
+
+
+
+    if type(IsInInstance) == "function" then
+        local ok, inInstance, kind = pcall(IsInInstance)
+        if ok and inInstance and kind == "raid" and not (FDJ.RunLog.IsInside and FDJ.RunLog.IsInside()) then return false end
+    end
     if db.on then return true end
 
     if not (InGroup() or FDJ.TrackerOption("solo")) or not FDJ.RunLog then return false end
@@ -4264,6 +4415,7 @@ function FDJ.UpdateRunTracker()
                 f.glowAnim:Stop()
             end
             f:Show()
+            if FDJ.TrackerRealMark then FDJ.TrackerRealMark(f, e.kill) end
             frames[#frames + 1] = f
         end
         if #list > 0 then y = y + math.ceil(#list / PER_ROW) * (SIZE + GAP) end
@@ -4334,6 +4486,46 @@ function FDJ.ToggleRunTracker(on)
         db.dismissedUntilEnter = nil
     end
     FDJ.UpdateRunTracker()
+end
+
+
+
+
+
+
+function ForeverDungeonJournal_ToggleTracker()
+    if FDJ.IsRunTrackerOn() then
+        FDJ.ToggleRunTracker(false)
+        if FDJ.trackerHint then FDJ.trackerHint:Hide() end
+        FDJ.SetTrackerHidden(true)
+        if FDJ.RefreshRunLog then FDJ.RefreshRunLog() end
+        return
+    end
+    local slash = SlashCmdList and SlashCmdList.FOREVERDUNGEONJOURNAL
+    if slash then slash("tracker") end
+end
+do
+    local strings = {
+        enUS = { OPT_TRACK_BIND = "Close/Open Tracker Bind", OPT_TRACK_MUTE_RARE = "Mute Rare Ping Sound", OPT_TRACK_MUTE_RARE_TIP = "The tracker no longer plays its ping when a rare is found. Its portrait still glows." },
+        deDE = { OPT_TRACK_BIND = "Taste: Tracker schließen/öffnen", OPT_TRACK_MUTE_RARE = "Rare-Ping-Ton stummschalten", OPT_TRACK_MUTE_RARE_TIP = "Der Tracker spielt keinen Ping mehr, wenn ein Rare gefunden wird. Sein Porträt leuchtet weiterhin." },
+        frFR = { OPT_TRACK_BIND = "Raccourci : fermer/ouvrir le suivi", OPT_TRACK_MUTE_RARE = "Couper le son du ping des rares", OPT_TRACK_MUTE_RARE_TIP = "Le suivi ne joue plus son ping quand un rare est trouvé. Son portrait brille toujours." },
+        esES = { OPT_TRACK_BIND = "Tecla: cerrar/abrir el seguimiento", OPT_TRACK_MUTE_RARE = "Silenciar el aviso sonoro de raros", OPT_TRACK_MUTE_RARE_TIP = "El seguimiento ya no reproduce su aviso cuando se encuentra un raro. Su retrato sigue brillando." },
+        itIT = { OPT_TRACK_BIND = "Tasto: chiudi/apri il tracker", OPT_TRACK_MUTE_RARE = "Silenzia il ping dei rari", OPT_TRACK_MUTE_RARE_TIP = "Il tracker non suona più il ping quando viene trovato un raro. Il suo ritratto continua a brillare." },
+        ptBR = { OPT_TRACK_BIND = "Tecla: fechar/abrir o rastreador", OPT_TRACK_MUTE_RARE = "Silenciar o ping de raros", OPT_TRACK_MUTE_RARE_TIP = "O rastreador não toca mais o ping quando um raro é encontrado. O retrato dele continua brilhando." },
+        ruRU = { OPT_TRACK_BIND = "Клавиша: закрыть/открыть трекер", OPT_TRACK_MUTE_RARE = "Отключить звук сигнала о редких", OPT_TRACK_MUTE_RARE_TIP = "Трекер больше не издаёт сигнал, когда найден редкий. Его портрет по-прежнему светится." },
+        koKR = { OPT_TRACK_BIND = "단축키: 추적기 닫기/열기", OPT_TRACK_MUTE_RARE = "희귀 몬스터 알림음 끄기", OPT_TRACK_MUTE_RARE_TIP = "희귀 몬스터를 찾아도 추적기가 알림음을 내지 않습니다. 초상화는 계속 빛납니다." },
+        zhCN = { OPT_TRACK_BIND = "快捷键：关闭/打开追踪器", OPT_TRACK_MUTE_RARE = "静音稀有提示音", OPT_TRACK_MUTE_RARE_TIP = "发现稀有怪时追踪器不再播放提示音。头像仍会发光。" },
+        zhTW = { OPT_TRACK_BIND = "快捷鍵：關閉/開啟追蹤器", OPT_TRACK_MUTE_RARE = "靜音稀有提示音", OPT_TRACK_MUTE_RARE_TIP = "發現稀有怪時追蹤器不再播放提示音。頭像仍會發光。" },
+    }
+    strings.esMX = strings.esES
+    for locale, entries in pairs(strings) do
+        local t = FDJ.Locales and FDJ.Locales[locale]
+        if t then
+            for key, value in pairs(entries) do
+                if t[key] == nil then t[key] = value end
+            end
+        end
+    end
 end
 
 
@@ -4687,6 +4879,9 @@ end
 
 local nextChime, chimeGap = 0, 4
 local function Chime()
+
+
+    if FDJ.TrackerOption("muteRare") then return end
     local id = (SOUNDKIT and SOUNDKIT.MAP_PING) or 3175
     if PlaySound then pcall(PlaySound, id, "Master") end
 end

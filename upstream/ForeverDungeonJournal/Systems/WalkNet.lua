@@ -40,10 +40,36 @@ do
 
 
     local zoneCache, zoneCount = {}, 0
+
+
+
+
+
+
+
+
+
+
+    local placeZones, placeCount = {}, 0
+    local function CellKey(c, x, y)
+        return c * 100000000 + (math.floor(x / 12) + 3000) * 10000 + math.floor(y / 12) + 3000
+    end
+    function FDJ.WalkNetPlaceZone(c, x, y, mapID)
+        local continentMap = CONTINENT_MAP[c]
+        if not (continentMap and Number(x) and Number(y) and Number(mapID)) then return end
+        if not (C_Map and type(C_Map.GetMapInfo) == "function") then return end
+        local ok, info = pcall(C_Map.GetMapInfo, mapID)
+
+        if not (ok and type(info) == "table" and Number(info.mapType) == 3 and Number(info.parentMapID) == continentMap) then return end
+        if placeCount > 2000 then placeZones, placeCount = {}, 0 end
+        local key = CellKey(c, x, y)
+        if placeZones[key] == nil then placeCount = placeCount + 1 end
+        placeZones[key] = mapID
+    end
     local function ZoneAt(c, x, y)
         local continentMap = CONTINENT_MAP[c]
         if not continentMap or not (C_Map and type(C_Map.GetMapInfoAtPosition) == "function" and type(C_Map.GetMapPosFromWorldPos) == "function") then return nil end
-        local key = c * 100000000 + (math.floor(x / 12) + 3000) * 10000 + math.floor(y / 12) + 3000
+        local key = CellKey(c, x, y)
         local hit = zoneCache[key]
         if hit ~= nil then return hit or nil end
         local vector = (type(CreateVector2D) == "function" and CreateVector2D(x, y)) or { x = x, y = y }
@@ -81,10 +107,20 @@ do
         local A, B, L, C, F, m = {}, {}, {}, {}, {}, 0
         local at = {}
         local buckets = {}
+
+
+        local closed = {}
+        for _, pair in ipairs((FDJ.WALKNET_CLOSED and FDJ.WALKNET_CLOSED[c]) or {}) do
+            local a, b = string.match(pair, "(%d+) (%d+)")
+            if a then
+                closed[tonumber(a) * 100000 + tonumber(b)] = true
+                closed[tonumber(b) * 100000 + tonumber(a)] = true
+            end
+        end
         for _, chunk in ipairs(data.edges) do
             for a, b, l, cost, f in string.gmatch(chunk, "(%d+) (%d+) (%d+) (%d+) (%d+) ") do
                 a, b = tonumber(a), tonumber(b)
-                if X[a] and X[b] then
+                if X[a] and X[b] and not closed[a * 100000 + b] then
                     m = m + 1
                     A[m], B[m], L[m], C[m], F[m] = a, b, tonumber(l), tonumber(cost), tonumber(f)
                     at[a] = at[a] or {}
@@ -157,7 +193,7 @@ do
 
 
 
-    local CORRIDOR = 30.2
+    local CORRIDOR = 30
     local function InCorridor(net, side, x, y)
         local X, Y, A, B, F = net.X, net.Y, net.A, net.B, net.F
         local bx0, bx1 = math.floor((x - CORRIDOR) / BUCKET), math.floor((x + CORRIDOR) / BUCKET)
@@ -187,6 +223,8 @@ do
 
     local function Joins(net, c, side, x, y, reach)
         local zone = ZoneAt(c, x, y)
+        local also = placeZones[CellKey(c, x, y)]
+        if also == zone then also = nil end
 
 
 
@@ -224,10 +262,20 @@ do
         for i = 1, #found do
             local j = found[i]
             if limit and j.d > limit then break end
-            if not zone or ZoneAt(c, j.x, j.y) == zone then
+            local z = zone and ZoneAt(c, j.x, j.y)
+            if not zone or z == zone or (also and z == also) then
                 if not limit then limit = j.d * 1.3 + 40 end
                 out[#out + 1] = j
                 if #out >= 12 then break end
+            end
+        end
+
+
+        if #out == 0 and #found > 0 and also then
+            limit = found[1].d * 1.3 + 40
+            for i = 1, math.min(#found, 12) do
+                if found[i].d > limit then break end
+                out[#out + 1] = found[i]
             end
         end
         return out
@@ -376,6 +424,18 @@ do
 
 
 
+
+
+
+
+
+
+    local function RidgeBlock(c, px, py, tx, ty)
+        if not (FDJ.WalkNetRidge and FDJ.WalkNetClear) then return false end
+        if FDJ.WalkNetClear(c, px, py, tx, ty) then return false end
+        return FDJ.WalkNetRidge(c, px, py, tx, ty) >= 100 or FDJ.WalkNetRidge(c, px, py, tx, ty, true) >= 150
+    end
+
     local function Aim(memo, tx, ty, px, py, c)
         if not (Number(tx) and Number(ty) and Number(px) and Number(py)) or not CONTINENT_MAP[c] then return nil end
         local state = memo.walknet
@@ -394,8 +454,9 @@ do
         end
         if straight < 40 then return Off(true) end
 
+
         if state.done then
-            if straight < state.done + 150 then return nil end
+            if straight < state.done + 150 and not RidgeBlock(c, px, py, tx, ty) then return nil end
             state.done = nil
         end
         local net = Net(c)
@@ -433,7 +494,9 @@ do
                     if not short or w < short then short = w end
                 end
             end
-            if short and short < straight * 1.2 + 60 then return Off(true) end
+
+
+            if short and short < straight * 1.2 + 60 and not RidgeBlock(c, px, py, tx, ty) then return Off(true) end
         end
         if node then
 
@@ -522,11 +585,45 @@ do
 
 
 
-            if way > straight * 6 + 600 then
+
+
+
+
+
+            if way > straight * 6 + 600 and not memo.netTrust then
                 state.node, state.field = nil, nil
                 return nil
             end
-            if sameZone and not onRoad and not crossing and way < straight * LONGER + 60 then
+
+
+
+
+
+
+
+
+            if sameZone and not onRoad and not crossing and FDJ.WalkNetClear and FDJ.WalkNetClear(c, px, py, tx, ty)
+                and not (FDJ.WalkNetHostile and FDJ.WalkNetHostile(c, Side(), px, py, tx, ty)) then
+                state.node, state.field = nil, nil
+                return nil
+            end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            if sameZone and not onRoad and not crossing and way < straight * LONGER + 60
+                and not (FDJ.WalkNetRidge and FDJ.WalkNetRidge(c, px, py, tx, ty) >= 200)
+                and not RidgeBlock(c, px, py, tx, ty) then
                 state.node, state.field = nil, nil
                 return nil
             end
@@ -575,6 +672,12 @@ do
         local okPull, pulled = pcall(PullAhead, net, field, far, px, py)
         if okPull and pulled and field.walk[pulled] then far = pulled end
         if far ~= node then
+
+
+
+
+
+            state.node, state.closest = far, Yards(px, py, X[far], Y[far])
             state.aim, state.rest = { X[far], Y[far] }, field.walk[far]
             return state.aim, state.rest
         end
@@ -961,11 +1064,177 @@ do
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    local function Barred(c, side, ax, ay, bx, by)
+        if Crosses(c, side, ax, ay, bx, by) then return true end
+        return (FDJ.WalkNetHostile and FDJ.WalkNetHostile(c, side, ax, ay, bx, by)) and true or false
+    end
+    local function CoarseAim(memo, tx, ty, px, py, c)
+        if not (FDJ.WalkNetPath and FDJ.WalkNetClear and CONTINENT_MAP[c]) then return false end
+        if not (Number(tx) and Number(ty) and Number(px) and Number(py)) then return false end
+        local straight = Yards(px, py, tx, ty)
+        if straight < 60 or straight > 1500 then memo.coarse = nil return false end
+
+
+
+        if not (FDJ.WalkNetSolid and FDJ.WalkNetSolid(c, tx, ty)) then return false end
+
+
+
+
+
+
+
+        local hold = false
+        if not FDJ.WalkNetSolid(c, px, py) then
+            local held = memo.coarse
+            if not (held and held.on and held.path and held.tx == tx and held.ty == ty and held.c == c
+                and held.x and Yards(px, py, held.x, held.y) < 60) then return false end
+            hold = true
+        end
+
+
+
+
+
+
+
+
+
+        local side = Side()
+        do
+            local okNet, net = pcall(Net, c)
+            if okNet and net and InCorridor(net, side, px, py) then return false end
+        end
+        local st = memo.coarse
+        if not (st and st.tx == tx and st.ty == ty and st.c == c) then
+            st = { tx = tx, ty = ty, c = c }
+            memo.coarse = st
+        end
+        if not hold and (not st.x or Yards(px, py, st.x, st.y) >= 20) then
+            st.x, st.y, st.ax = px, py, nil
+            st.path = nil
+            st.clear = (FDJ.WalkNetClear(c, px, py, tx, ty) and not Barred(c, side, px, py, tx, ty)) and true or false
+            if not st.clear then
+                local corners, yards = FDJ.WalkNetPath(c, px, py, tx, ty,
+                    function(x, y) return Barred(c, side, x, y, x, y) end,
+                    function(ax, ay, bx, by) return Barred(c, side, ax, ay, bx, by) end)
+                if corners then
+                    local way = FDJ.WalkNetYards(px, py, tx, ty, c)
+
+                    if not way or yards <= way * (st.on and 1.15 or 1) then st.path = corners end
+                end
+            end
+            st.on = st.path ~= nil
+        end
+        if st.clear then return true, nil, nil end
+        local path = st.path
+        if not path then return false end
+        if hold then
+
+
+            local k = st.k
+            if k and st.aim and k < #path and Yards(px, py, st.aim[1], st.aim[2]) <= 12 then
+                k = k + 1
+                st.k = k
+                if k == #path then
+                    st.aim, st.rest = nil, nil
+                else
+                    local rest = 0
+                    for i = k, #path - 1 do rest = rest + Yards(path[i][1], path[i][2], path[i + 1][1], path[i + 1][2]) end
+                    st.aim, st.rest = { path[k][1], path[k][2] }, rest
+                end
+            end
+            return true, st.aim, st.rest
+        end
+        if not st.ax or Yards(px, py, st.ax, st.ay) >= 5 then
+            st.ax, st.ay = px, py
+            local k = 1
+            for i = #path, 1, -1 do
+                if FDJ.WalkNetClear(c, px, py, path[i][1], path[i][2]) and not Barred(c, side, px, py, path[i][1], path[i][2]) then k = i break end
+            end
+            st.k = k
+            if k == #path then
+                st.aim, st.rest = nil, nil
+            else
+                local rest = 0
+                for i = k, #path - 1 do rest = rest + Yards(path[i][1], path[i][2], path[i + 1][1], path[i + 1][2]) end
+                st.aim, st.rest = { path[k][1], path[k][2] }, rest
+            end
+        end
+        return true, st.aim, st.rest
+    end
+
+
+
+
+
+
+
+
+
+
+
+
+
+    local function SwimLine(memo, tx, ty, px, py, c)
+        if not (FDJ.WalkNetWater and CONTINENT_MAP[c]) then return false end
+        if not (Number(tx) and Number(ty) and Number(px) and Number(py)) then return false end
+        local straight = Yards(px, py, tx, ty)
+        if straight < 60 or straight > 1000 then memo.swim = nil return false end
+        local st = memo.swim
+        if not (st and st.tx == tx and st.ty == ty and st.c == c) then
+            st = { tx = tx, ty = ty, c = c }
+            memo.swim = st
+        end
+        if not st.x or Yards(px, py, st.x, st.y) >= 20 then
+            st.x, st.y, st.go = px, py, false
+            local wet = FDJ.WalkNetWater(c, px, py, tx, ty)
+            local side = Side()
+            local okNet, net = pcall(Net, c)
+
+            if wet >= 30 and not (FDJ.WalkNetRidge and FDJ.WalkNetRidge(c, px, py, tx, ty) >= 100)
+                and not Barred(c, side, px, py, tx, ty) and not (okNet and net and InCorridor(net, side, px, py)) then
+                local dry = FDJ.WalkNetYards(px, py, tx, ty, c)
+                if FDJ.WalkNetPath and FDJ.WalkNetSolid and FDJ.WalkNetSolid(c, px, py) and FDJ.WalkNetSolid(c, tx, ty) then
+                    local _, yards = FDJ.WalkNetPath(c, px, py, tx, ty,
+                        function(x, y) return Barred(c, side, x, y, x, y) end,
+                        function(ax, ay, bx, by) return Barred(c, side, ax, ay, bx, by) end)
+                    if yards and (not dry or yards < dry) then dry = yards end
+                end
+
+                if dry and (straight - wet) / 7 + wet / 4.67 < dry / 11.2 * (st.on and 1.25 or 1) then st.go = true end
+            end
+            st.on = st.go
+        end
+        return st.go == true
+    end
+
     function FDJ.WalkNetAim(memo, tx, ty, px, py, continent, gridOnly)
         if type(memo) ~= "table" then return nil end
         local okGrid, handled, aim, rest = pcall(GridAim, memo, tx, ty, px, py, continent)
         if okGrid and handled then return aim, rest end
         if gridOnly then return nil end
+        local okSwim, swim = pcall(SwimLine, memo, tx, ty, px, py, continent)
+        if okSwim and swim then return nil end
+        local okCoarse, used, coarseAim, coarseRest = pcall(CoarseAim, memo, tx, ty, px, py, continent)
+        if okCoarse and used then return coarseAim, coarseRest end
         local ok, netAim, netRest = pcall(Aim, memo, tx, ty, px, py, continent)
         if ok and netAim then return netAim, netRest end
         return nil

@@ -218,6 +218,12 @@ FDJ.RUNLOG_ENCOUNTERS = {
     [2755] = { "Shadowfang Keep", "Archmage Arugal" },
 
     [3498] = { "Shaper's Terrace", "Titanosaur" },
+
+
+
+
+
+    [3499] = { "Shaper's Terrace", "Izha'Rel and Tor'Rel" },
     [3500] = { "Shaper's Terrace", "Thunderhoof" },
     [3501] = { "Shaper's Terrace", "Venomridge" },
     [3502] = { "Shaper's Terrace", "Nanaya" },
@@ -250,6 +256,17 @@ FDJ.RUNLOG_ENCOUNTERS = {
     [491] = { "Sunken Temple", "Morphaz & Hazzas" },
     [492] = { "Sunken Temple", "Avatar of Hakkar" },
     [493] = { "Sunken Temple", "Shade of Eranikus" },
+
+
+
+
+    [3582] = { "Sunken Temple", "Atal'alarion" },
+    [3583] = { "Sunken Temple", "Avatar of Hakkar" },
+    [3584] = { "Sunken Temple", "Shade of Eranikus" },
+    [3586] = { "Sunken Temple", "Morphaz & Hazzas" },
+    [3587] = { "Sunken Temple", "Dreamscythe & Weaver", partner = "Weaver" },
+    [3588] = { "Sunken Temple", "Dreamscythe & Weaver" },
+    [3589] = { "Sunken Temple", "Jammal'an the Prophet" },
 
     [161] = { "The Deadmines", "Rhahk'Zor" },
     [162] = { "The Deadmines", "Sneed" },

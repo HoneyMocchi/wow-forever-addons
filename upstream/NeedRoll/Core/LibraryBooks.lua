@@ -12,6 +12,17 @@
 -- character of the side and the game still says per character whether it
 -- is done. Dev builds print what they learn, for Mike to add to the data.
 --
+-- A book counts as handed in once any quest known for it is done, the
+-- other side's included. Where the data knows a book's quest for one side
+-- only, that quest ID may be the other side's hand-in too, as most books
+-- share one (Undead Potatoes is listed with the Alliance's 84395 alone). A
+-- character can only ever complete its own side's quests, so if the game
+-- says this one completed 84395, it was this side's hand-in as well: the
+-- book is handed in. That way a book handed in before NeedRoll was
+-- installed, or while it was off, shows as handed in even where its own
+-- side's quest isn't known yet (the Horde's eight series books): the game
+-- remembers the hand-in, and NeedRoll needn't have seen it.
+--
 -- The bank's contents are only known while the bank is open, so "In bank"
 -- comes from Core/Shopping.lua's count from the character's last bank
 -- visit (ns.Shopping:BankCount).
@@ -29,6 +40,8 @@ LibraryBooks.STATUS_TEXT = {
     [LibraryBooks.HANDED_IN] = L["Handed in"], [LibraryBooks.IN_BAGS] = L["In bags"],
     [LibraryBooks.IN_BANK] = L["In bank"], [LibraryBooks.NOT_FOUND] = L["Not found"],
 }
+
+local SIDES = { "Alliance", "Horde" }
 
 local function Data()
     return ns.Data.libraryBooks
@@ -48,9 +61,18 @@ function LibraryBooks.QuestOf(book, side)
     return bySide or LearnedQuests(side)[book.item]
 end
 
--- Where `book` stands for this character, of side `side` (LibraryBooks.HANDED_IN ...).
-function LibraryBooks.Status(book, side)
-    if ns.IsQuestDone(LibraryBooks.QuestOf(book, side)) then return LibraryBooks.HANDED_IN end
+-- Whether this character has handed `book` in: its quest done, for
+-- either side (see the top of this file).
+local function IsHandedIn(book)
+    for _, side in ipairs(SIDES) do
+        if ns.IsQuestDone(LibraryBooks.QuestOf(book, side)) then return true end
+    end
+    return false
+end
+
+-- Where `book` stands for this character (LibraryBooks.HANDED_IN ...).
+function LibraryBooks.Status(book)
+    if IsHandedIn(book) then return LibraryBooks.HANDED_IN end
     if (C_Item.GetItemCount(book.item) or 0) > 0 then return LibraryBooks.IN_BAGS end
     if ns.Shopping:BankCount(book.item) > 0 then return LibraryBooks.IN_BANK end
     return LibraryBooks.NOT_FOUND

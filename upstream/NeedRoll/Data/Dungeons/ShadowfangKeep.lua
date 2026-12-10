@@ -39,6 +39,7 @@ ns.Data:Register({
             { itemID = 1292, dropRate = 0.0952 },   -- Butcher's Cleaver
             { itemID = 273096, dropRate = 0.0024 }, -- Blueprint: Tanning Rack
             { itemID = 6341 },                      -- Eerie Stable Lantern
+            { itemID = 932 },                       -- Fel Steed Saddlebags
             { itemID = 253938 },                    -- Pattern: Filigreed Pristine Leggings
             { itemID = 253940 },                    -- Pattern: Filigreed Silky Leggings
             { itemID = 253942 },                    -- Pattern: Filigreed Flame Leggings

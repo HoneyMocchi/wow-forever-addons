@@ -46,6 +46,13 @@ function ns.Items:HandleModifiedClick(itemID, fallbackLink)
     if link then HandleModifiedItemClick(link) end
 end
 
+-- How an item binds (Enum.ItemBind: OnAcquire for bind on pickup, OnEquip for
+-- bind on equip), C_Item.GetItemInfo's 14th value; nil while the item isn't
+-- cached (ns.Items:Load first).
+function ns.Items.BindType(itemID)
+    return (select(14, C_Item.GetItemInfo(itemID)))
+end
+
 -- An item's quality. Forever's C_Item.GetItemQualityByID can return nil for
 -- Common items even once their name is cached, so fall back to GetItemInfo's
 -- quality, and treat a cached item with no quality at all as Common. Quest

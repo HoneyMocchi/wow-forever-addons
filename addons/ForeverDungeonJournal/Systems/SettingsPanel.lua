@@ -58,7 +58,7 @@ local function AllQuestsDone(dungeon)
     if not FDJ.QuestTurnedIn then return false end
     local faction, class = PlayerFaction(), PlayerClass()
     if not faction then return false end
-    local count = 0
+    local count, any = 0, 0
     for _, quest in ipairs(dungeon.quests or {}) do
         local forFaction = quest.faction == nil or quest.faction == "Both"
             or quest.faction == "Neutral" or quest.faction == faction
@@ -68,12 +68,23 @@ local function AllQuestsDone(dungeon)
             or (class and FDJ.QuestClassMatches(quest.classOnly, class))
         local forProfession = not quest.profession
             or not FDJ.PlayerHasProfession or FDJ.PlayerHasProfession(quest.profession)
-        if forFaction and forClass and forProfession and not quest.hideFromMainList and not quest.repeatable and quest.id
+        if forFaction and forClass and forProfession and not quest.hideFromMainList and not quest.repeatable
             and not (FDJ.IsQuestLost and FDJ.IsQuestLost(quest)) then
-            count = count + 1
-            if not FDJ.QuestTurnedIn(quest.id) then return false end
+            any = any + 1
+            if quest.id then
+                count = count + 1
+                if not FDJ.QuestTurnedIn(quest.id) then return false end
+            end
         end
     end
+
+
+
+
+
+
+
+    if any == 0 then return not dungeon.raidPage and not dungeon.questChainPage end
     return count > 0
 end
 
@@ -315,6 +326,15 @@ local OPTIONS = {
         set = function(on) if FDJ.SetDarkMode then FDJ.SetDarkMode(on) end end,
     },
     {
+
+
+
+        label = "OPT_ALWAYS_PLACES",
+        tip = "OPT_ALWAYS_PLACES_TIP",
+        get = function() return (FDJ.MapMarkers and FDJ.MapMarkers.AllPlacesOn and FDJ.MapMarkers.AllPlacesOn()) and true or false end,
+        set = function(on) if FDJ.MapMarkers and FDJ.MapMarkers.SetAllPlaces then FDJ.MapMarkers.SetAllPlaces(on) end end,
+    },
+    {
         label = "OPT_HIDE_ITEM_LINE",
         tip = "OPT_HIDE_ITEM_LINE_TIP",
         get = function() return Store().itemSourceStrip == false end,
@@ -361,14 +381,13 @@ local OPTIONS = {
         set = function(on) if FDJ.SetExportButtonHidden then FDJ.SetExportButtonHidden(on) end end,
     },
     {
-        label = "OPT_HIDE_DUNGEON_MAP",
-        tip = "OPT_HIDE_DUNGEON_MAP_TIP",
-        get = function() return Store().worldMapOverlay == false end,
-        set = function(on)
-            if on then Store().worldMapOverlay = false else Store().worldMapOverlay = nil end
-            if FDJ.RefreshWorldMapOverlay and WorldMapFrame and WorldMapFrame:IsShown() then pcall(FDJ.RefreshWorldMapOverlay) end
-        end,
+
+        label = "OPT_HIDE_POST_QUESTS",
+        tip = "OPT_HIDE_POST_QUESTS_TIP",
+        get = function() return FDJ.IsQuestPostHidden and FDJ.IsQuestPostHidden() or false end,
+        set = function(on) if FDJ.SetQuestPostHidden then FDJ.SetQuestPostHidden(on) end end,
     },
+
 
 
 
@@ -402,6 +421,15 @@ local OPTIONS = {
         tip = "OPT_SHOW_TIER_TIP",
         get = function() return not (FDJ.IsTierIconHidden and FDJ.IsTierIconHidden()) end,
         set = function(on) if FDJ.SetTierIconHidden then FDJ.SetTierIconHidden(not on) end end,
+        refreshHome = true,
+    },
+    {
+
+
+        label = "OPT_SHOW_REALS",
+        tip = "OPT_SHOW_REALS_TIP",
+        get = function() return not (FDJ.IsRealsIconHidden and FDJ.IsRealsIconHidden()) end,
+        set = function(on) if FDJ.SetRealsIconHidden then FDJ.SetRealsIconHidden(not on) end end,
         refreshHome = true,
     },
     {
@@ -486,6 +514,45 @@ local OPTIONS = {
         get = function() return Store().hideDoneTick == true end,
         set = function(on) Store().hideDoneTick = on or nil end,
         refreshHome = true,
+    },
+
+
+
+
+    { header = "OPT_MAPS" },
+    {
+        label = "OPT_HIDE_DUNGEON_MAP",
+        tip = "OPT_HIDE_DUNGEON_MAP_TIP",
+        get = function() return Store().worldMapOverlay == false end,
+        set = function(on)
+            if on then Store().worldMapOverlay = false else Store().worldMapOverlay = nil end
+            if FDJ.RefreshWorldMapOverlay and WorldMapFrame and WorldMapFrame:IsShown() then pcall(FDJ.RefreshWorldMapOverlay) end
+        end,
+    },
+    {
+        label = "OPT_HIDE_MAP_BOSS_BUTTON",
+        tip = "OPT_HIDE_MAP_BOSS_BUTTON_TIP",
+        get = function() return FDJ.IsMapButtonHidden and FDJ.IsMapButtonHidden("boss") or false end,
+        set = function(on) if FDJ.SetMapButtonHidden then FDJ.SetMapButtonHidden("boss", on) end end,
+    },
+    {
+        label = "OPT_HIDE_MAP_QUESTS_BUTTON",
+        tip = "OPT_HIDE_MAP_QUESTS_BUTTON_TIP",
+        get = function() return FDJ.IsMapButtonHidden and FDJ.IsMapButtonHidden("quests") or false end,
+        set = function(on) if FDJ.SetMapButtonHidden then FDJ.SetMapButtonHidden("quests", on) end end,
+    },
+
+
+
+
+    {
+        label = "OPT_LIVE_POSITION_OFF",
+        tip = "OPT_LIVE_POSITION_OFF_TIP",
+        get = function() return Store().livePositionOff == true end,
+        set = function(on)
+            Store().livePositionOff = on or nil
+            if FDJ.DungeonPosLiveChanged then pcall(FDJ.DungeonPosLiveChanged) end
+        end,
     },
 
 
@@ -588,6 +655,10 @@ local OPTIONS = {
 
 
     { header = "OPT_TRACKER" },
+
+
+
+    { keybind = true, label = "OPT_TRACK_BIND", binding = "FOREVERDUNGEONJOURNAL_TOGGLETRACKER" },
     {
 
 
@@ -646,6 +717,13 @@ local OPTIONS = {
         tip = "OPT_TRACK_HIDE_BOSSES_TIP",
         get = function() return FDJ.TrackerOption and FDJ.TrackerOption("hideBosses") or false end,
         set = function(on) if FDJ.SetTrackerOption then FDJ.SetTrackerOption("hideBosses", on) end end,
+    },
+    {
+
+        label = "OPT_TRACK_MUTE_RARE",
+        tip = "OPT_TRACK_MUTE_RARE_TIP",
+        get = function() return FDJ.TrackerOption and FDJ.TrackerOption("muteRare") or false end,
+        set = function(on) if FDJ.SetTrackerOption then FDJ.SetTrackerOption("muteRare", on) end end,
     },
 
     { header = "OPT_RPG_PAGE" },
@@ -736,9 +814,9 @@ local function PrettyKey(key)
     return table.concat(out, "-")
 end
 
-local function BindingText()
+local function BindingText(binding)
     if not GetBindingKey then return nil end
-    local key1, key2 = GetBindingKey(BINDING)
+    local key1, key2 = GetBindingKey(binding or BINDING)
     if key1 and key2 then return PrettyKey(key1) .. ", " .. PrettyKey(key2) end
     return PrettyKey(key1)
 end
@@ -747,14 +825,16 @@ local function SaveBindingSet()
     if SaveBindings and GetCurrentBindingSet then SaveBindings(GetCurrentBindingSet()) end
 end
 
-local function ClearJournalKeys()
+local function ClearJournalKeys(binding)
     if not GetBindingKey or not SetBinding then return end
-    local key1, key2 = GetBindingKey(BINDING)
+    local key1, key2 = GetBindingKey(binding or BINDING)
     if key1 then SetBinding(key1) end
     if key2 then SetBinding(key2) end
 end
 
 local function CreateKeybindRow(parent, option, y)
+
+    local binding = option.binding or BINDING
     local label = parent:CreateFontString(nil, "OVERLAY", "ForeverDJ_GameFontNormal")
     label:SetPoint("TOPLEFT", 34, y - 4)
     label:SetText(FDJ.LocalizeFreeText(L(option.label)))
@@ -788,7 +868,7 @@ local function CreateKeybindRow(parent, option, y)
     local capturing = false
     local pending
     local function Refresh()
-        local bound = BindingText()
+        local bound = BindingText(binding)
         local text = capturing and L("OPT_PRESS_KEY") or bound or L("OPT_NOT_BOUND")
         button.text:SetText(FDJ.LocalizeFreeText(text))
         if capturing then
@@ -816,7 +896,7 @@ local function CreateKeybindRow(parent, option, y)
             return
         end
         if mouse == "RightButton" then
-            ClearJournalKeys()
+            ClearJournalKeys(binding)
             SaveBindingSet()
             Stop()
             return
@@ -839,7 +919,7 @@ local function CreateKeybindRow(parent, option, y)
 
 
         local current = GetBindingAction and GetBindingAction(combo)
-        if current and current ~= "" and current ~= BINDING then
+        if current and current ~= "" and current ~= binding then
             Say(L("OPT_KEY_TAKEN", PrettyKey(combo)))
             Stop()
             return
@@ -851,8 +931,8 @@ local function CreateKeybindRow(parent, option, y)
     button:SetScript("OnKeyUp", function(_, key)
         if not capturing or not pending or key ~= pending.key then return end
         local combo = pending.combo
-        ClearJournalKeys()
-        if SetBinding then SetBinding(combo, BINDING) SaveBindingSet() end
+        ClearJournalKeys(binding)
+        if SetBinding then SetBinding(combo, binding) SaveBindingSet() end
         Stop()
     end)
     button:SetScript("OnEnter", function(self)
@@ -2396,6 +2476,77 @@ do
             OPT_HIDE_QUEST_DROPS = "隐藏任务物品掉落", OPT_HIDE_QUEST_DROPS_TIP = "首领掉落页面不列出首领掉落的任务物品。" },
         zhTW = { OPT_LOOT = "掉落",
             OPT_HIDE_QUEST_DROPS = "隱藏任務物品掉落", OPT_HIDE_QUEST_DROPS_TIP = "首領掉落頁面不列出首領掉落的任務物品。" },
+    }
+    strings.esMX = strings.esES
+    for locale, entries in pairs(strings) do
+        local t = FDJ.Locales and FDJ.Locales[locale]
+        if t then
+            for key, value in pairs(entries) do
+                if t[key] == nil then t[key] = value end
+            end
+        end
+    end
+end
+
+
+
+do
+    local strings = {
+        enUS = { OPT_MAPS = "Maps",
+            OPT_HIDE_MAP_BOSS_BUTTON = "Hide Boss icons button", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "Hides the Boss icons box (- and +) at the bottom left of the dungeon maps. The boss icons keep the size you set.",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "Hide quests button", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "Hides the Hide quests box on the dungeon maps. The quests stay shown or hidden as you left them." },
+        deDE = { OPT_MAPS = "Karten",
+            OPT_HIDE_MAP_BOSS_BUTTON = "Schaltfläche „Boss-Symbole“ ausblenden", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "Blendet das Feld „Boss-Symbole“ (- und +) unten links auf den Dungeonkarten aus. Die Boss-Symbole behalten die eingestellte Größe.",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "Schaltfläche „Quests ausblenden“ ausblenden", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "Blendet das Feld „Quests ausblenden“ auf den Dungeonkarten aus. Die Quests bleiben so angezeigt oder ausgeblendet, wie du sie gelassen hast." },
+        frFR = { OPT_MAPS = "Cartes",
+            OPT_HIDE_MAP_BOSS_BUTTON = "Masquer le bouton « Icônes des boss »", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "Masque le cadre « Icônes des boss » (- et +) en bas à gauche des cartes de donjon. Les icônes des boss gardent la taille choisie.",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "Masquer le bouton « Masquer les quêtes »", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "Masque le cadre « Masquer les quêtes » sur les cartes de donjon. Les quêtes restent affichées ou masquées comme vous les avez laissées." },
+        esES = { OPT_MAPS = "Mapas",
+            OPT_HIDE_MAP_BOSS_BUTTON = "Ocultar el botón «Iconos de jefes»", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "Oculta el recuadro «Iconos de jefes» (- y +) abajo a la izquierda de los mapas de mazmorra. Los iconos de jefes mantienen el tamaño elegido.",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "Ocultar el botón «Ocultar misiones»", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "Oculta el recuadro «Ocultar misiones» de los mapas de mazmorra. Las misiones siguen mostradas u ocultas como las dejaste." },
+        itIT = { OPT_MAPS = "Mappe",
+            OPT_HIDE_MAP_BOSS_BUTTON = "Nascondi il pulsante «Icone dei boss»", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "Nasconde il riquadro «Icone dei boss» (- e +) in basso a sinistra sulle mappe delle spedizioni. Le icone dei boss mantengono la dimensione scelta.",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "Nascondi il pulsante «Nascondi missioni»", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "Nasconde il riquadro «Nascondi missioni» sulle mappe delle spedizioni. Le missioni restano mostrate o nascoste come le hai lasciate." },
+        ptBR = { OPT_MAPS = "Mapas",
+            OPT_HIDE_MAP_BOSS_BUTTON = "Ocultar o botão “Ícones de chefes”", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "Oculta a caixa “Ícones de chefes” (- e +) no canto inferior esquerdo dos mapas de masmorra. Os ícones dos chefes mantêm o tamanho escolhido.",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "Ocultar o botão “Ocultar missões”", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "Oculta a caixa “Ocultar missões” nos mapas de masmorra. As missões continuam mostradas ou ocultas como você deixou." },
+        ruRU = { OPT_MAPS = "Карты",
+            OPT_HIDE_MAP_BOSS_BUTTON = "Скрыть кнопку «Значки боссов»", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "Скрывает поле «Значки боссов» (- и +) в левом нижнем углу карт подземелий. Значки боссов сохраняют выбранный размер.",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "Скрыть кнопку «Скрыть задания»", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "Скрывает поле «Скрыть задания» на картах подземелий. Задания остаются показанными или скрытыми, как вы их оставили." },
+        koKR = { OPT_MAPS = "지도",
+            OPT_HIDE_MAP_BOSS_BUTTON = "'우두머리 아이콘' 버튼 숨기기", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "던전 지도 왼쪽 아래의 '우두머리 아이콘' 상자(- 및 +)를 숨깁니다. 우두머리 아이콘은 설정한 크기를 유지합니다.",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "'퀘스트 숨기기' 버튼 숨기기", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "던전 지도의 '퀘스트 숨기기' 상자를 숨깁니다. 퀘스트는 마지막으로 둔 대로 표시되거나 숨겨집니다." },
+        zhCN = { OPT_MAPS = "地图",
+            OPT_HIDE_MAP_BOSS_BUTTON = "隐藏“首领图标”按钮", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "隐藏地下城地图左下角的“首领图标”框（- 和 +）。首领图标保持你设置的大小。",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "隐藏“隐藏任务”按钮", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "隐藏地下城地图上的“隐藏任务”框。任务保持你上次设置的显示或隐藏状态。" },
+        zhTW = { OPT_MAPS = "地圖",
+            OPT_HIDE_MAP_BOSS_BUTTON = "隱藏「首領圖示」按鈕", OPT_HIDE_MAP_BOSS_BUTTON_TIP = "隱藏地城地圖左下角的「首領圖示」框（- 和 +）。首領圖示保持你設定的大小。",
+            OPT_HIDE_MAP_QUESTS_BUTTON = "隱藏「隱藏任務」按鈕", OPT_HIDE_MAP_QUESTS_BUTTON_TIP = "隱藏地城地圖上的「隱藏任務」框。任務保持你上次設定的顯示或隱藏狀態。" },
+    }
+    strings.esMX = strings.esES
+    for locale, entries in pairs(strings) do
+        local t = FDJ.Locales and FDJ.Locales[locale]
+        if t then
+            for key, value in pairs(entries) do
+                if t[key] == nil then t[key] = value end
+            end
+        end
+    end
+end
+
+
+do
+    local strings = {
+        enUS = { OPT_LIVE_POSITION_OFF = "Disable Live Position", OPT_LIVE_POSITION_OFF_TIP = "Your position is no longer shown on the dungeon maps." },
+        deDE = { OPT_LIVE_POSITION_OFF = "Live-Position deaktivieren", OPT_LIVE_POSITION_OFF_TIP = "Deine Position wird auf den Dungeonkarten nicht mehr angezeigt." },
+        frFR = { OPT_LIVE_POSITION_OFF = "Désactiver la position en direct", OPT_LIVE_POSITION_OFF_TIP = "Votre position n'est plus affichée sur les cartes de donjon." },
+        esES = { OPT_LIVE_POSITION_OFF = "Desactivar la posición en directo", OPT_LIVE_POSITION_OFF_TIP = "Tu posición ya no se muestra en los mapas de mazmorra." },
+        itIT = { OPT_LIVE_POSITION_OFF = "Disattiva la posizione in tempo reale", OPT_LIVE_POSITION_OFF_TIP = "La tua posizione non viene più mostrata sulle mappe delle spedizioni." },
+        ptBR = { OPT_LIVE_POSITION_OFF = "Desativar a posição ao vivo", OPT_LIVE_POSITION_OFF_TIP = "Sua posição não é mais mostrada nos mapas de masmorra." },
+        ruRU = { OPT_LIVE_POSITION_OFF = "Отключить позицию в реальном времени", OPT_LIVE_POSITION_OFF_TIP = "Ваше положение больше не отображается на картах подземелий." },
+        koKR = { OPT_LIVE_POSITION_OFF = "실시간 위치 끄기", OPT_LIVE_POSITION_OFF_TIP = "던전 지도에 내 위치가 더 이상 표시되지 않습니다." },
+        zhCN = { OPT_LIVE_POSITION_OFF = "禁用实时位置", OPT_LIVE_POSITION_OFF_TIP = "地下城地图上不再显示你的位置。" },
+        zhTW = { OPT_LIVE_POSITION_OFF = "停用即時位置", OPT_LIVE_POSITION_OFF_TIP = "地城地圖上不再顯示你的位置。" },
     }
     strings.esMX = strings.esES
     for locale, entries in pairs(strings) do

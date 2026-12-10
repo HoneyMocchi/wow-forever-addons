@@ -36,6 +36,7 @@ ns.Data:Register({
             { itemID = 11625, dropRate = 0.25 },    -- Enthralled Sphere
             { itemID = 11624, dropRate = 0.25 },    -- Kentic Amice
             { itemID = 22240, dropRate = 0.1241 },  -- Greaves of Withering Despair
+            { itemID = 254100 },                    -- Pattern: Fiery Gloves
             { itemID = 254106 },                    -- Pattern: Radiant Gloves
             { itemID = 11140 },                     -- Prison Cell Key
             { itemID = 251403 },                    -- Plans: Officer's Gloves
@@ -68,6 +69,7 @@ ns.Data:Register({
             { itemID = 22271, dropRate = 0.35, boss = 1 },-- Leggings of Frenzied Magic
             { itemID = 22266, dropRate = 0.15, boss = 1 },-- Flarethorn
             { itemID = 11726, dropRate = 0.1232, boss = 1 },-- Savage Gladiator Chain
+            { itemID = 18945, dropRate = 1, boss = 2 },-- Dark Iron Residue
             { itemID = 11610, dropRate = 0.927, boss = 2 },-- Plans: Dark Iron Pulverizer
             { itemID = 11702, dropRate = 0.35, boss = 2 },-- Grizzle's Skinner
             { itemID = 11703, dropRate = 0.35, boss = 2 },-- Stonewall Girdle
@@ -91,6 +93,11 @@ ns.Data:Register({
             { itemID = 11633, dropRate = 0.3321, boss = 6 },-- Spiderfang Carapace
             { itemID = 11635, dropRate = 0.15, boss = 6 },-- Hookfang Shanker
             { itemID = 11729, dropRate = 0.1072, boss = 6 },-- Savage Gladiator Helm
+            { itemID = 22047, dropRate = 1, boss = 7 },-- Top Piece of Lord Valthalak's Amulet
+            { itemID = 22305, boss = 7 },           -- Ironweave Mantle
+            { itemID = 22317, boss = 7 },           -- Lefty's Brass Knuckle
+            { itemID = 22318, boss = 7 },           -- Malgen's Long Bow
+            { itemID = 22330, boss = 7 },           -- Shroud of Arcane Mastery
             { itemID = 251403, boss = 2 },          -- Plans: Officer's Gloves
             { itemID = 251404, boss = 2 },          -- Plans: Sentinel's Gloves
             { itemID = 251405, boss = 2 },          -- Plans: Warder's Gloves
@@ -154,6 +161,8 @@ ns.Data:Register({
             { itemID = 252921 },                    -- Pattern: Mender's Mail Gauntlets
         } },
         { id = "LORD_INCENDIUS", name = "Lord Incendius", loot = {
+            { itemID = 19268, dropRate = 1 },       -- Ace of Elementals
+            { itemID = 18945, dropRate = 1 },       -- Dark Iron Residue
             { itemID = 21987, dropRate = 1 },       -- Incendicite of Incendius
             { itemID = 11126, dropRate = 1 },       -- Tablet of Kurniya
             { itemID = 226404, dropRate = 1 },      -- Tarnished Undermine Real
@@ -218,6 +227,12 @@ ns.Data:Register({
             { itemID = 252919 },                    -- Pattern: Skycaller's Mail Gauntlets
             { itemID = 252920 },                    -- Pattern: Skirmisher's Mail Gauntlets
             { itemID = 252921 },                    -- Pattern: Mender's Mail Gauntlets
+        } },
+        { id = "SECRET_SAFE", name = "Secret Safe", loot = {
+            { itemID = 22255, dropRate = 0.2816 },  -- Magma Forged Band
+            { itemID = 22256, dropRate = 0.2612 },  -- Mana Shaping Handwraps
+            { itemID = 22254, dropRate = 0.2449 },  -- Wand of Eternal Light
+            { itemID = 22205, dropRate = 0.2122 },  -- Black Steel Bindings
         } },
         { id = "PYROMANCER_LOREGRAIN", name = "Pyromancer Loregrain", loot = {
             { itemID = 11207, dropRate = 0.4146 },  -- Formula: Enchant Weapon - Fiery Weapon
@@ -342,9 +357,11 @@ ns.Data:Register({
             { itemID = 11809, dropRate = 0.2 },     -- Flame Wrath
             { itemID = 11832, dropRate = 0.17 },    -- Burst of Knowledge
             { itemID = 11808, dropRate = 0.01 },    -- Circle of Flame
+            { itemID = 273122 },                    -- Blueprint: Molten Foundry
             { itemID = 11787 },                     -- Shalehusk Boots
         } },
         { id = "MAGMUS", name = "Magmus", loot = {
+            { itemID = 18945, dropRate = 1 },       -- Dark Iron Residue
             { itemID = 226404, dropRate = 1 },      -- Tarnished Undermine Real
             { itemID = 11746, dropRate = 0.2081 },  -- Golem Skull Helm
             { itemID = 22208, dropRate = 0.2 },     -- Lavastone Hammer
@@ -385,13 +402,10 @@ ns.Data:Register({
         { id = "TRASH", name = "Trash Drops", note = "Zone-wide", loot = {
             { itemID = 12546 },                     -- Aristocratic Cuffs
             { itemID = 12555 },                     -- Battlechaser's Greaves
-            { itemID = 22205 },                     -- Black Steel Bindings
             { itemID = 12552 },                     -- Blisterbane Wrap
             { itemID = 12549 },                     -- Braincage
             { itemID = 12535 },                     -- Doomforged Straightedge
             { itemID = 12542 },                     -- Funeral Pyre Vestment
-            { itemID = 22255 },                     -- Magma Forged Band
-            { itemID = 22256 },                     -- Mana Shaping Handwraps
             { itemID = 12547 },                     -- Mar Alom's Grip
             { itemID = 15781 },                     -- Pattern: Black Dragonscale Leggings
             { itemID = 15770 },                     -- Pattern: Black Dragonscale Shoulders
@@ -407,7 +421,6 @@ ns.Data:Register({
             { itemID = 12532 },                     -- Spire of the Stoneshaper
             { itemID = 12551 },                     -- Stoneshield Cloak
             { itemID = 12528 },                     -- The Judge's Gavel
-            { itemID = 22254 },                     -- Wand of Eternal Light
             { itemID = 11468 },                     -- Dark Iron Fanny Pack
             { itemID = 11269 },                     -- Intact Elemental Core
         } },

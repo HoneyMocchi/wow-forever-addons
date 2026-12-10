@@ -31,8 +31,14 @@
 -- spells, Data/ClassSpells.lua's race), so the player's race is saved and
 -- sent with each rank too: a spell NeedRoll doesn't list could be one race's
 -- or every race's, and only the races that report it can tell (see Races).
--- A trainer not showing a spell is never reported: another race's racial
--- spell isn't there for this player, and an unchanged rank isn't saved.
+-- An unchanged rank isn't saved.
+--
+-- A read also tells which of NeedRoll's ranks the trainer should teach the
+-- player but doesn't show, which may be a spell Forever took out (see
+-- Missing spells): those are saved per trainer and sent as M1 messages
+-- (see Missing class spells in Core/Drops.lua), heard ones saved marked
+-- heard, none of it shown in game. Forever's starter-zone trainers teach
+-- only the first few levels' spells, so their windows report nothing.
 --
 -- Saved in NeedRollDB.trainerSpells, with no player names (heard ranks too):
 --     [classToken] = { [spellID] = { level = <the level it needs, 0 when not known>, cost = <copper>,
@@ -46,6 +52,11 @@
 --         viaWhisper = true (heard by whisper, by a dev build's pull: kept out of probe answers),
 --         senders = { [<sender key, Drops.SenderKey>] = { build, level, cost, standing, viaWhisper } } (heard
 --             only: what each player heard reported, see Senders) } }
+-- And the missing spells in NeedRollDB.trainerMissing, with no player names either:
+--     [classToken] = { [<the trainer's NPC ID, 0 when not known>] = { build, at, race (as above),
+--         top = <the highest level the trainer's window lists>, spells = { <spell ID>, ... } (in order),
+--         shared, heard, viaWhisper (as above),
+--         senders = { [<sender key>] = { build, race, top, spells, viaWhisper } } (heard only) } }
 local _, ns = ...
 
 local Trainers = {}
@@ -66,6 +77,13 @@ local SPELLS_MAX = 600    -- ranks saved per class (a class teaches about 250); 
 local LEVEL_NOT_GIVEN = 0 -- the level the game gives a service the player has reached
 local STANDING_MAX = 8    -- exalted, the highest standing UnitReaction gives
 local RACE_MAX = 100      -- the highest race ID taken from the game (its playable races are far below)
+-- Forever's starter-zone class trainers teach only spells up to level 6 (Mike,
+-- 2026-11-25), so a window listing nothing above this level is a starter
+-- trainer's, which reports no missing spells. 10 leaves room for a starter
+-- trainer teaching a level or two more.
+local STARTER_TOP_LEVEL = 10
+local MISSING_SPELLS_MAX = 100   -- missing spells saved per trainer (a whole class lists about 250 ranks)
+local MISSING_TRAINERS_MAX = 200 -- trainers saved per class; heard ones past it are dropped
 
 local clientBuild = tonumber((select(2, GetBuildInfo()))) -- the game build, saved with each rank read
 
@@ -97,6 +115,21 @@ local function PlayerRaceID()
     local raceID = Plain(select(3, UnitRace("player")))
     if type(raceID) ~= "number" or raceID < 1 or raceID > RACE_MAX then return nil end
     return raceID
+end
+
+-- The player's side as Data/ClassSpells.lua names it, "Alliance" or
+-- "Horde": UnitFactionGroup's first return is that English word in every
+-- client's language. Nil when the game gives neither.
+local function PlayerSide()
+    local side = Plain((UnitFactionGroup("player")))
+    if side ~= "Alliance" and side ~= "Horde" then return nil end
+    return side
+end
+
+-- Who reads the open trainer, as a read saves it: { npc, standing, race,
+-- side }, each nil (npc 0) when the game doesn't say.
+local function CurrentReader()
+    return { npc = TrainerNpcID(), standing = TrainerStanding(), race = PlayerRaceID(), side = PlayerSide() }
 end
 
 -- One trainer service as { spellID, level, cost, name, rank }; nil for a
@@ -132,10 +165,19 @@ local function ReadService(index)
     return service
 end
 
+-- Every service the window lists, as ReadService reads them, with
+-- `unreadCount` the number of services (headers aside) it couldn't read
+-- yet: Trainers.MissingSpells can't tell what a trainer doesn't teach
+-- while some of what it teaches is unread.
 local function ReadServices()
-    local services = {}
+    local services = { unreadCount = 0 }
     for index = 1, Plain(GetNumTrainerServices()) or 0 do
-        services[#services + 1] = ReadService(index)
+        local service = ReadService(index)
+        if service then
+            services[#services + 1] = service
+        elseif Plain(select(3, GetTrainerServiceInfo(index))) ~= "header" then
+            services.unreadCount = services.unreadCount + 1
+        end
     end
     return services
 end
@@ -158,9 +200,9 @@ local function WithEveryServiceShown(read)
     return result
 end
 
--- Each class's shipped ranks by spell ID: { level, cost, race } (level and
--- cost nil for a rank 1 no trainer teaches, race nil but for a racial
--- spell), worked out once per class token.
+-- Each class's shipped ranks by spell ID: { level, cost, race, tab } (level
+-- and cost nil for a rank 1 no trainer teaches, race nil but for a racial
+-- spell, tab its spell's spellbook tab), worked out once per class token.
 local shippedRanks = {}
 
 local function ShippedRank(classToken, spellID)
@@ -169,7 +211,7 @@ local function ShippedRank(classToken, spellID)
         local data = ns.Data:ShippedClassSpells(classToken)
         for _, spell in ipairs(data and data.spells or {}) do
             for _, rank in ipairs(spell.ranks) do
-                bySpellID[rank[1]] = { level = rank[2], cost = rank[3], race = spell.race }
+                bySpellID[rank[1]] = { level = rank[2], cost = rank[3], race = spell.race, tab = spell.tab }
             end
         end
         shippedRanks[classToken] = bySpellID
@@ -202,13 +244,25 @@ local function IsNewRace(classToken, spellID, kept, race)
 end
 
 -- Reputation discounts -------------------------------------------------------
--- A trainer asks less of a player in good standing with its faction: 5%
--- off at friendly and 5% more each standing up, 20% off at exalted, and
--- GetTrainerServiceCost gives the price after it. So an honored player
--- reads 90 copper for a spell NeedRoll ships at 1 silver, which is the same
--- price, not a change. The percent of the whole price paid, by standing;
--- below friendly the whole price.
-local PRICE_PERCENT_BY_STANDING = { [5] = 95, [6] = 90, [7] = 85, [8] = 80 }
+-- A trainer asks less of a player in good standing with its faction, and
+-- GetTrainerServiceCost gives the price after it. WoW: Forever keeps
+-- Classic's rule: nothing off at neutral or friendly, 10% off from honored
+-- up. Players' reads bear it out at neutral to revered (the same rank costs
+-- the same at neutral and friendly, and 90% of that at honored and
+-- revered); nobody has read a trainer at exalted yet, so its 10% is
+-- Classic's rule, unconfirmed. NeedRoll ships the whole price, so an
+-- honored player reads 90 copper for a spell NeedRoll ships at 1 silver,
+-- which is the same price, not a change, and an honored player reading
+-- 1 silver there has found a dearer one. The percent of the whole price
+-- paid, by standing (UnitReaction's number); any other standing pays the
+-- whole price. The scraper's trainerprices.py has the same table.
+local PRICE_PERCENT_BY_STANDING = { [6] = 90, [7] = 90, [8] = 90 }
+local WHOLE_PRICE_PERCENT = 100
+
+-- The percent of a trainer's whole price a player at `standing` pays.
+local function PricePercent(standing)
+    return PRICE_PERCENT_BY_STANDING[standing] or WHOLE_PRICE_PERCENT
+end
 
 -- Whether `cost` is `shippedCost` with `percent` of it paid. Every
 -- discounted price players have read so far came out whole (trainers'
@@ -220,16 +274,14 @@ local function IsDiscountedCost(shippedCost, cost, percent)
 end
 
 -- Whether a player at `standing` pays `cost` for a rank NeedRoll ships at
--- `shippedCost` (nil for a rank shipped without a price). With no standing
--- known (a T1 message from a copy before v1.8.0, a rank saved before
--- standings were, or a game that didn't say), any discount counts.
+-- `shippedCost` (nil for a rank shipped without a price): the shipped price
+-- less their discount. With no standing known (a T1 message from a copy
+-- before v1.8.0, a rank saved before standings were, or a game that didn't
+-- say), the whole price and the discounted one both count.
 local function PaysShippedCost(shippedCost, cost, standing)
     if not shippedCost then return false end
+    if standing then return IsDiscountedCost(shippedCost, cost, PricePercent(standing)) end
     if cost == shippedCost then return true end
-    if standing then
-        local percent = PRICE_PERCENT_BY_STANDING[standing]
-        return percent ~= nil and IsDiscountedCost(shippedCost, cost, percent)
-    end
     for _, percent in pairs(PRICE_PERCENT_BY_STANDING) do
         if IsDiscountedCost(shippedCost, cost, percent) then return true end
     end
@@ -249,6 +301,16 @@ end
 local function IsShippedExactly(classToken, spellID, level, cost, race)
     local listed = ListedRank(classToken, spellID, race)
     return listed ~= nil and listed.level == level and listed.cost == cost
+end
+
+-- Whether read `service` is exactly what NeedRoll's data says, and what
+-- `reader` (as Trainers.CurrentReader gives it) should pay for it. The
+-- shipped price read at honored or up is after a discount, so that rank is
+-- dearer than NeedRoll says (see Reputation discounts).
+local function IsReadAsShipped(classToken, service, reader)
+    local spellID, level, cost = service.spellID, service.level, service.cost
+    return IsShippedExactly(classToken, spellID, level, cost, reader.race)
+        and MatchesShipped(classToken, spellID, level, cost, reader.standing, reader.race)
 end
 
 -- A saved rank the player read at their own trainer; nil for none, or for
@@ -301,7 +363,7 @@ end
 -- `reader` is { npc, standing, race }, each as the read gave it.
 local function SaveRead(classToken, service, reader)
     local saved = SavedRanks(classToken)
-    if IsShippedExactly(classToken, service.spellID, service.level, service.cost, reader.race) then
+    if IsReadAsShipped(classToken, service, reader) then
         saved[service.spellID] = nil
         return false
     end
@@ -315,6 +377,136 @@ local function SaveRead(classToken, service, reader)
         race = reader.race, shared = isSameReport and kept.shared or nil }
     if isSameReport then return false end
     return not MatchesShipped(classToken, service.spellID, service.level, service.cost, reader.standing, reader.race)
+end
+
+-- Missing spells ---------------------------------------------------------------
+-- A rank NeedRoll lists that the player's class trainer should teach them
+-- but doesn't show may be one WoW: Forever took out (as it took out the
+-- druid's Tiger's Fury), so a read saves and shares those too. A rank is
+-- expected at the open trainer when all of these hold:
+--   * a trainer teaches it: it has a level (a rank 1 from a quest or
+--     talent has none);
+--   * its spell is for the player's race and side (racial spells, the
+--     mage's city teleports);
+--   * the window teaches another spell of its spellbook tab, so the mage's
+--     city trainers aren't expected to teach portals, nor a portal trainer
+--     the rest;
+--   * its level is at most the highest the window lists (Forever's
+--     starter-zone trainers stop at level 6: their windows report nothing,
+--     see STARTER_TOP_LEVEL);
+--   * the player knows neither it nor a later rank of its spell, in case
+--     the window hides what they know whatever its "Used" filter says;
+--   * for a spell whose rank 1 comes from a quest or talent, the player
+--     knows a rank of it: a trainer may not list the later ranks of a
+--     talent the player hasn't taken.
+-- No list of NPCs comes into it, only what the window shows.
+
+-- The highest rank of class spell `spell` (as Data/ClassSpells.lua lists
+-- it) the player knows, 0 for none; with `spellBank`
+-- Enum.SpellBookSpellBank.Pet, the rank the player's pet knows. A rank is
+-- only trained after the one before it, so the ranks under it are known too.
+function Trainers.KnownRank(spell, spellBank)
+    for index = #spell.ranks, 1, -1 do
+        if C_SpellBook.IsSpellKnown(spell.ranks[index][1], spellBank) then return index end
+    end
+    return 0
+end
+
+-- The highest level among the read `services`, a reached spell's through
+-- KnownLevel; LEVEL_NOT_GIVEN when none gives one.
+local function TopLevel(classToken, services)
+    local topLevel = LEVEL_NOT_GIVEN
+    for _, service in ipairs(services) do
+        topLevel = math.max(topLevel, KnownLevel(classToken, service.spellID, service.level))
+    end
+    return topLevel
+end
+
+-- The spellbook tabs ([tab] = true) the class spells among `services` are in.
+local function TaughtTabs(classToken, services)
+    local tabs = {}
+    for _, service in ipairs(services) do
+        local shipped = ShippedRank(classToken, service.spellID)
+        if shipped then tabs[shipped.tab] = true end
+    end
+    return tabs
+end
+
+-- Whether shipped spell `spell` is one for `reader` ({ race, side }) at a
+-- trainer teaching the spellbook tabs `tabs`. A reader whose race or side
+-- isn't known expects no spell of one race or side.
+local function IsForReader(spell, reader, tabs)
+    if spell.race and spell.race ~= reader.race then return false end
+    if spell.side and spell.side ~= reader.side then return false end
+    return tabs[spell.tab] == true
+end
+
+-- Adds to `missing` the ranks of shipped spell `spell` up to level
+-- `topLevel` that the player hasn't trained and `offered` ([spellID] =
+-- true) lacks (see Missing spells).
+local function AddMissingRanks(missing, spell, topLevel, offered)
+    local knownRank = Trainers.KnownRank(spell)
+    if spell.first and knownRank == 0 then return end
+    for index = knownRank + 1, #spell.ranks do
+        local spellID, level = spell.ranks[index][1], spell.ranks[index][2]
+        if level and level <= topLevel and not offered[spellID] then missing[#missing + 1] = spellID end
+    end
+end
+
+-- The ranks of class `classToken` the trainer whose `services` were read
+-- should teach `reader` ({ race, side }) but doesn't show (see Missing
+-- spells), in spell ID order, and the highest level its window lists. Nil
+-- for a starter-zone trainer's window, or a read with services the game
+-- hadn't sent yet (see ReadServices): any of them could be the spell.
+function Trainers.MissingSpells(classToken, services, reader)
+    if (services.unreadCount or 0) > 0 then return nil end
+    local topLevel = TopLevel(classToken, services)
+    if topLevel <= STARTER_TOP_LEVEL then return nil end
+    local offered, tabs, missing = {}, TaughtTabs(classToken, services), {}
+    for _, service in ipairs(services) do offered[service.spellID] = true end
+    local data = ns.Data:ShippedClassSpells(classToken)
+    for _, spell in ipairs(data and data.spells or {}) do
+        if IsForReader(spell, reader, tabs) then AddMissingRanks(missing, spell, topLevel, offered) end
+    end
+    table.sort(missing)
+    while #missing > MISSING_SPELLS_MAX do table.remove(missing) end
+    return missing, topLevel
+end
+
+local function SavedMissing(classToken)
+    local saved = ns.db.trainerMissing[classToken] or {}
+    ns.db.trainerMissing[classToken] = saved
+    return saved
+end
+
+-- Whether two lists of spell IDs in order are the same.
+local function IsSameSpellList(spells, otherSpells)
+    if #spells ~= #otherSpells then return false end
+    for index, spellID in ipairs(spells) do
+        if otherSpells[index] ~= spellID then return false end
+    end
+    return true
+end
+
+-- Saves what the read trainer of class `classToken` is missing over
+-- what was saved for it (heard or read); a read missing nothing forgets
+-- it, a starter trainer's read changes nothing. A read missing what was
+-- saved already keeps its shared mark. True when it saved a report
+-- other copies haven't heard yet. `reader` as for SaveRead.
+local function SaveMissingRead(classToken, services, reader)
+    local missing, topLevel = Trainers.MissingSpells(classToken, services, reader)
+    if not missing then return false end
+    local saved = SavedMissing(classToken)
+    local kept = saved[reader.npc]
+    if #missing == 0 then
+        saved[reader.npc] = nil
+        return false
+    end
+    local isSameReport = kept and IsSameSpellList(kept.spells, missing)
+    if isSameReport and not kept.heard then return false end
+    saved[reader.npc] = { build = clientBuild, at = time(), race = reader.race, top = topLevel, spells = missing,
+        shared = isSameReport and kept.shared or nil }
+    return not isSameReport
 end
 
 -- Live copies ----------------------------------------------------------------
@@ -440,10 +632,8 @@ local function RankGroups(classToken, saved, IsWanted)
 end
 
 -- Queues the ranks this copy read that no copy has sent yet, marking each
--- one queued shared. What doesn't fit today's trainer messages waits for
--- the next read or login.
-function Trainers.Share()
-    if not ns.db then return end
+-- one queued shared; false when the trainer lane is full.
+local function ShareRanks()
     for classToken, saved in pairs(ns.db.trainerSpells) do
         -- Still waiting to be sent: no copy has sent it, and it is a change.
         local function IsUnsentChange(spellID, seen)
@@ -451,11 +641,38 @@ function Trainers.Share()
         end
         for _, group in ipairs(RankGroups(classToken, saved, IsUnsentChange)) do
             for _, message in ipairs(ns.Drops.EncodeTrainerRanks(classToken, group)) do
-                if not ns.Drops.QueueLaneMessage("trainer", message.text) then return end
+                if not ns.Drops.QueueLaneMessage("trainer", message.text) then return false end
                 for _, rank in ipairs(message.ranks) do rank.saved.shared = true end
             end
         end
     end
+    return true
+end
+
+-- Queues the missing spells this copy read that no copy has sent yet, a
+-- trainer's report marked shared once all its messages are queued; false
+-- when the trainer lane is full. A report cut short by a full lane is sent
+-- whole next time: hearing copies take a part twice as once.
+local function ShareMissing()
+    for classToken, saved in pairs(ns.db.trainerMissing) do
+        for npcID, report in pairs(saved) do
+            if not report.shared then
+                for _, text in ipairs(ns.Drops.EncodeMissingSpells(classToken, npcID, report)) do
+                    if not ns.Drops.QueueLaneMessage("trainer", text) then return false end
+                end
+                report.shared = true
+            end
+        end
+    end
+    return true
+end
+
+-- Queues what this copy read at class trainers that no copy has sent yet:
+-- the ranks that differ, then the missing spells. What doesn't fit today's
+-- trainer messages waits for the next read or login.
+function Trainers.Share()
+    if not ns.db then return end
+    if ShareRanks() then ShareMissing() end
 end
 
 -- Adds trainer messages (each { text, ranks }, as Drops.PackTrainerRanks
@@ -471,11 +688,27 @@ function Trainers.AddAnswers(answers, messages, isHeard)
     end
 end
 
+-- Adds the missing spells saved since time() `since` to a probe's
+-- `answers`, as M1 messages, one trainer's report in each.
+local function AddMissingAnswers(answers, since)
+    for classToken, saved in pairs(ns.db.trainerMissing) do
+        for npcID, report in pairs(saved) do
+            if ns.Drops.IsProbeAnswerable(report, since) then
+                for _, text in ipairs(ns.Drops.EncodeMissingSpells(classToken, npcID, report)) do
+                    answers[#answers + 1] = { at = report.at, isHeard = report.heard == true,
+                        id = text:match("^[^\t]*"), text = text }
+                end
+            end
+        end
+    end
+end
+
 -- The ranks saved since time() `since` that still differ from NeedRoll's
--- data, as A1 messages for a catch-up probe's answer (see Catch-up probes
--- in Core/Drops.lua): the player's own reads, sent before or not (the
--- prober may not have them), and the ranks heard from other copies, never
--- in the same message. { { at, isHeard, id, text }, ... }.
+-- data, as A1 messages, and the missing spells saved since then, as M1
+-- messages, for a catch-up probe's answer (see Catch-up probes in
+-- Core/Drops.lua): the player's own reads, sent before or not (the prober
+-- may not have them), and what was heard from other copies, never in the
+-- same message. { { at, isHeard, id, text }, ... }.
 function Trainers.Answers(since)
     local answers = {}
     if not ns.db then return answers end
@@ -490,15 +723,18 @@ function Trainers.Answers(since)
             end
         end
     end
+    AddMissingAnswers(answers, since)
     return answers
 end
 
 -- Senders ------------------------------------------------------------------
 -- A heard rank or service keeps, for each player heard reporting it, their
--- build, numbers and standing, the price as that player paid it (see
--- Drops.NoteSender), so the scraper can take the discount out of each (two
--- players at different standings pay different prices for the same rank).
--- The saved rank itself stays the one heard last.
+-- build, numbers and standing (a service also the trainer they named), the
+-- price as that player paid it (see Drops.NoteSender), so the scraper can
+-- take the discount out of each (two players at different standings pay
+-- different prices for the same rank).
+-- The saved rank itself stays the one heard last. A heard report of
+-- missing spells keeps each player's build, race, top level and spells.
 
 -- Keeps what the player with key `senderKey` reported (`report`: build,
 -- numbers, standing, viaWhisper) on saved heard rank or service `kept`
@@ -553,14 +789,97 @@ function Trainers.SaveHeard(heard)
     return status
 end
 
--- Forgets saved ranks that name a build newer than this client's: made up,
--- heard before Drops.DecodeTrainerRanks refused such builds, and they would
--- outrank every heard report after them.
+-- The spell IDs of two lists in order, each once, in spell ID order.
+local function JoinedSpells(spells, otherSpells)
+    local isListed, joined = {}, {}
+    for _, list in ipairs({ spells, otherSpells }) do
+        for _, spellID in ipairs(list) do
+            if not isListed[spellID] then
+                isListed[spellID] = true
+                joined[#joined + 1] = spellID
+            end
+        end
+    end
+    table.sort(joined)
+    while #joined > MISSING_SPELLS_MAX do table.remove(joined) end
+    return joined
+end
+
+-- Whether heard report `heard` goes on with `kept`: the same build, top
+-- level and race, so another part of a report too long for one message,
+-- or another player at the same trainer saying the same.
+local function ContinuesReport(kept, heard)
+    return kept ~= nil and kept.build == heard.build and kept.top == heard.top and kept.race == heard.race
+end
+
+-- Keeps what the player with key `heard.senderKey` reported on saved heard
+-- report `kept` (see Senders), joined with what they reported before when
+-- it goes on with it.
+local function NoteMissingSender(kept, heard)
+    if not (kept and kept.heard and heard.senderKey) then return end
+    local earlier = kept.senders and kept.senders[heard.senderKey]
+    local spells = ContinuesReport(earlier, heard) and JoinedSpells(earlier.spells, heard.spells) or heard.spells
+    Trainers.NoteSender(kept, heard.senderKey, { build = heard.build, race = heard.race, top = heard.top,
+        spells = spells, viaWhisper = heard.viaWhisper })
+end
+
+-- Saves the missing spells an M1 message from another copy carried
+-- (decoded by Drops.DecodeMissingSpells, viaWhisper set when a dev build's
+-- pull took it by whisper), marked heard and shared, as heard ranks are
+-- (see Trainers.SaveHeard): nothing of it is shown, and it is sent again
+-- only in a probe's answer. Spells NeedRoll's data no longer lists are
+-- left out. The player's own read of the trainer keeps its spells, as
+-- does a report heard on a newer build; a report that goes on with the
+-- saved one (ContinuesReport) adds its spells to it. What came of it:
+-- "new" when it changed what was saved, "listed" when NeedRoll lists none
+-- of its spells any more, else "known".
+function Trainers.SaveHeardMissing(heard)
+    local spells = {}
+    for _, spellID in ipairs(heard.spells) do
+        if ShippedRank(heard.class, spellID) then spells[#spells + 1] = spellID end
+    end
+    if #spells == 0 then return "listed" end
+    heard.spells = spells
+    local saved = SavedMissing(heard.class)
+    local kept = saved[heard.npc]
+    if OwnRead(kept) or (kept and (kept.build or 0) > heard.build) then return "known" end
+    if not kept and ns.CountKeys(saved) >= MISSING_TRAINERS_MAX then return "known" end
+    local joined = ContinuesReport(kept, heard) and JoinedSpells(kept.spells, spells) or spells
+    local isNew = not (kept and IsSameSpellList(kept.spells, joined))
+    if isNew then
+        saved[heard.npc] = { build = heard.build, at = time(), race = heard.race, top = heard.top, spells = joined,
+            shared = true, heard = true, viaWhisper = heard.viaWhisper, senders = kept and kept.senders }
+    end
+    NoteMissingSender(saved[heard.npc], heard)
+    return isNew and "new" or "known"
+end
+
+-- Forgets saved ranks and missing spells that name a build newer than
+-- this client's: made up, heard before Drops.DecodeTrainerRanks refused
+-- such builds, and they would outrank every heard report after them.
 local function ForgetMadeUpBuilds()
     if not clientBuild then return end
-    for _, saved in pairs(ns.db.trainerSpells) do
-        for spellID, seen in pairs(saved) do
-            if (seen.build or 0) > clientBuild then saved[spellID] = nil end
+    for _, savedByClass in ipairs({ ns.db.trainerSpells, ns.db.trainerMissing }) do
+        for _, saved in pairs(savedByClass) do
+            for key, seen in pairs(saved) do
+                if (seen.build or 0) > clientBuild then saved[key] = nil end
+            end
+        end
+    end
+end
+
+-- Forgets the saved missing spells NeedRoll's data no longer lists (a data
+-- update took them out, or it never listed them), and a trainer's report
+-- left with none.
+local function ForgetUnlistedMissing()
+    for classToken, saved in pairs(ns.db.trainerMissing) do
+        for npcID, report in pairs(saved) do
+            local listed = {}
+            for _, spellID in ipairs(report.spells or {}) do
+                if ShippedRank(classToken, spellID) then listed[#listed + 1] = spellID end
+            end
+            report.spells = listed
+            if #listed == 0 then saved[npcID] = nil end
         end
     end
 end
@@ -570,7 +889,7 @@ end
 local visit -- while a trainer is open: { reads = <tries>, done = true once read, reading = true during one }
 
 -- Reads the open trainer once it's the player's class trainer, saves what
--- differs and shares it.
+-- differs and what it is missing, and shares it.
 local function ReadTrainer()
     if not (ns.db and visit) or visit.done or visit.reading or visit.reads >= READS_PER_VISIT then return end
     if not IsClassTrainer() then
@@ -585,11 +904,12 @@ local function ReadTrainer()
     if not ok then error(services, 0) end
     if not TeachesListedSpell(classToken, services) then return end
     visit.done = true
-    local reader, savedAny = { npc = TrainerNpcID(), standing = TrainerStanding(), race = PlayerRaceID() }, false
+    local reader, savedAny = CurrentReader(), false
     for _, service in ipairs(services) do
         service.level = KnownLevel(classToken, service.spellID, service.level)
         savedAny = SaveRead(classToken, service, reader) or savedAny
     end
+    savedAny = SaveMissingRead(classToken, services, reader) or savedAny
     Trainers.Refresh(classToken)
     if savedAny then Trainers.Share() end
 end
@@ -597,10 +917,20 @@ end
 -- For Core/TrainerShare.lua, which reads every other trainer kind with
 -- this file's reading and compares prices the way it does.
 Trainers.LEVEL_NOT_GIVEN = LEVEL_NOT_GIVEN
+-- And for Core/Drops.lua, which refuses a heard starter trainer's M1, and
+-- Core/TrainerCheck.lua, which works out a class trainer's missing spells.
+Trainers.STARTER_TOP_LEVEL = STARTER_TOP_LEVEL
+Trainers.CurrentReader = CurrentReader
 Trainers.TrainerNpcID = TrainerNpcID
 Trainers.TrainerStanding = TrainerStanding
 Trainers.PaysShippedCost = PaysShippedCost
 Trainers.SavedName = SavedName
+
+-- The percent a trainer takes off its price for a player at `standing`, 0
+-- for none (see Reputation discounts), for Core/TrainerCheck.lua's line.
+function Trainers.DiscountPercent(standing)
+    return WHOLE_PRICE_PERCENT - PricePercent(standing)
+end
 
 -- Every service the open trainer teaches, whatever its filters show.
 function Trainers.ReadEveryService()
@@ -621,6 +951,7 @@ ns:On("TRAINER_CLOSED", function() visit = nil end)
 
 ns:On("PLAYER_LOGIN", function()
     ForgetMadeUpBuilds()
+    ForgetUnlistedMissing()
     for classToken in pairs(liveSpells) do Trainers.Refresh(classToken) end
     -- A while after login, as the rest of drop sharing starts (Core/Drops.lua
     -- picks up what the last session left unsent 20 seconds in).

@@ -51,17 +51,30 @@ ns.Data:RegisterMaps({
     CITY_OF_DALARAN = { { "City of Dalaran", SR .. "CityOfDalaran_" }, { "Dalaran Sewers", SR .. "DalaranSewers_" }, credit = SR_CREDIT },
     -- The grove outside first, then the cave off it and the four levels
     -- below, as Santiago numbers them. Bonesnout's pin is in the thicket
-    -- named for him; the other bosses wait for a spot placed in game
-    -- (/nr devedit).
+    -- named for him; the others were placed by Mike in game (/nr devedit,
+    -- 2026-11-30). Mopes, Gortek the Apprentice and the Tunnelweb Matriarch
+    -- still wait for a spot.
     BLACKMAW_HOLD = {
         { "Blackmaw Hold", SR .. "BlackmawHold_", pins = {
             { "BONESNOUT_THE_UNBROKEN", 0.760, 0.510 },  -- Bonesnout's Thicket
+            { "MOONTOUCHED_WANDERER", 0.682, 0.800, 12235 },
+            { "IMPAAN_THE_IMPRISONER", 0.390, 0.682, 130432 },
         } },
-        { "Festering Grotto", SR .. "BlackmawHoldGrotto_" },
-        { "Depths of the Fallen Grove", SR .. "BlackmawHold1_" },
-        { "Depths of the Elders", SR .. "BlackmawHold2_" },
-        { "Depths of the Burrow", SR .. "BlackmawHold3_" },
-        { "Depths of Forbidden Magic", SR .. "BlackmawHold4_" },
+        { "Festering Grotto", SR .. "BlackmawHoldGrotto_", pins = {
+            { "WITHERMAW", 0.657, 0.272, 140708 },
+        } },
+        { "Depths of the Fallen Grove", SR .. "BlackmawHold1_", pins = {
+            { "UNBOUND_SPIRIT", 0.596, 0.366, 131644 },
+        } },
+        { "Depths of the Elders", SR .. "BlackmawHold2_", pins = {
+            { "ELDER_SHAMAN_BLOODMANE", 0.448, 0.374, 130440 },
+        } },
+        { "Depths of the Burrow", SR .. "BlackmawHold3_", pins = {
+            { "BLACKMAW_BEHEMOTH", 0.570, 0.354, 130436 },
+        } },
+        { "Depths of Forbidden Magic", SR .. "BlackmawHold4_", pins = {
+            { "VARROX_BLEAKHOOF", 0.642, 0.590, 130447 },
+        } },
         credit = SR_CREDIT,
     },
     RAGEFIRE = { { "RAGEFIRE1", CLASSIC .. "ragefire\\ragefire1_", 449736 } },
@@ -206,7 +219,7 @@ ns.Data:RegisterMaps({
 -- (Mutanus at Naralex, Ragnaros at the lava in his lair, and so on). Left
 -- out where the spot is unknown or off the drawing: Lord Pythas, the Deviate
 -- Faerie Dragon, Marduk Blackpool, Vectus,
--- Gandling, Burning Felguard. Many spots have since been dragged into place
+-- Burning Felguard. Many spots have since been dragged into place
 -- by Mike in game (/nr devedit), as have the Forever dungeons' pins.
 ns.Data:RegisterBossPins({
     RUINS_OF_LORDAERON = {
@@ -591,6 +604,7 @@ ns.Data:RegisterBossPins({
             { "LORD_ALEXEI_BAROV", 0.792, 0.298, 11072 },
             { "LADY_ILLUCIA_BAROV", 0.673, 0.151, 11835 },
             { "RAS_FROSTWHISPER", 0.404, 0.813, 7919 },
+            { "DARKMASTER_GANDLING", 0.673, 0.303, 11070 },
         },
     },
     STRAT_LIVE = {
@@ -601,14 +615,12 @@ ns.Data:RegisterBossPins({
             { "CANNON_MASTER_WILLEY", 0.041, 0.507, 10674 },
             { "ARCHIVIST_GALFORD", 0.271, 0.747, 10544 },
             { "BALNAZZAR", 0.204, 0.817, 10691 },
+            { "POSTMASTER_MALOWN", 0.552, 0.694, 10669 },
             { "HEARTHSINGER_FORRESTEN", 0.839, 0.283, 10482 },
             { "SKUL", 0.804, 0.438, 2606 },
         },
     },
     STRAT_UNDEAD = {
-        [1] = {
-            { "POSTMASTER_MALOWN", 0.552, 0.694, 10669 },
-        },
         [2] = {
             -- Walks the loop around The Gauntlet's middle block.
             { "STONESPINE", 0.662, 0.508, 7856, patrol = {
@@ -757,7 +769,14 @@ ns.Data:RegisterMapSpots({
         marker = { { 1, 0.494, 0.588, "quest", 92422, boss = "RATHMAEL" }, { 1, 0.537, 0.585, "quest", 92401 }, { 1, 0.706, 0.355, "quest", 95216, boss = "WITHERFANG" }, { 1, 0.376, 0.494, "quest", 95189 }, { 1, 0.560, 0.595, "quest", 95189 }, { 1, 0.376, 0.494, "quest", 95204 }, { 1, 0.560, 0.596, "quest", 95204 }, { 1, 0.435, 0.277, "quest", 95204 }, { 1, 0.436, 0.276, "quest", 95189 }, { 1, 0.343, 0.214, "quest", 95189 }, { 1, 0.342, 0.214, "quest", 95204 }, { 1, 0.673, 0.493, "quest", 95204 }, { 1, 0.672, 0.494, "quest", 95189 }, { 1, 0.602, 0.703, "quest", 95250, boss = "THE_BARON" }, { 1, 0.536, 0.586, "quest", 92415 } } },
     EXCAVATION_SITE_WETLANDS = { entrance = { { 1, 0.078, 0.614 } },
         marker = { { 1, 0.647, 0.252, "quest", 98823, boss = "RELIC_GUARDIAN" }, { 1, 0.875, 0.637, "quest", 95646 }, { 1, 0.902, 0.544, "quest", 95772 }, { 1, 0.922, 0.544, "quest", 95682 }, { 1, 0.689, 0.203, "quest", 95809 }, { 1, 0.647, 0.252, "quest", 98824, boss = "RELIC_GUARDIAN" } } },
-    BLACKMAW_HOLD = { entrance = { { 1, 0.181, 0.739 } } },
+    BLACKMAW_HOLD = { entrance = { { 1, 0.181, 0.739 }, { 6, 0.751, 0.708, "raid" } }, links = {
+        [1] = { { 2, 0.521, 0.302, "door-up" } },
+        [2] = { { 1, 0.576, 0.788, "door-left" } },
+        [3] = { { 4, 0.323, 0.923, "door-down" }, { 4, 0.315, 0.293, "door-left" }, { 4, 0.384, 0.189, "door-up" } },
+        [4] = { { 3, 0.572, 0.905, "door-right" }, { 3, 0.676, 0.659, "door-right" } },
+        [5] = { { 6, 0.654, 0.325, "door-down" } },
+        [6] = { { 5, 0.446, 0.405, "door-up" } },
+    } },
     -- The entrance is printed on the Sewers map.
     CITY_OF_DALARAN = { entrance = { { 2, 0.184, 0.844 } },
         marker = { { 2, 0.546, 0.511, "quest", 96986, boss = "ATREXIS_THE_GRAVE_KNIGHT" }, { 1, 0.430, 0.392, "quest", 96987 }, { 1, 0.525, 0.207, "quest", 92458, boss = "SHADE_OF_THE_ARCHMAGE" }, { 1, 0.525, 0.207, "quest", 96984, boss = "SHADE_OF_THE_ARCHMAGE" }, { 1, 0.673, 0.507, "quest", 92489, boss = "ARCANIC_ENIGMA" }, { 1, 0.516, 0.552, "quest", 92456, boss = "FEL_ANCIENT" } },
@@ -892,8 +911,6 @@ ns.Data:RegisterMapSpots({
 -- it, so the map can find the instance the player is in whatever language
 -- the game is in. Wings that share a map (Scarlet Monastery, Dire Maul,
 -- Blackrock Spire, Stratholme) share the ID; the map art tells them apart.
--- The instances new in WoW: Forever have none yet, so they go by their
--- English name, which only works on English clients.
 ns.Data:RegisterInstanceMapIDs({
     RAGEFIRE = 389, WAILING_CAVERNS = 43, DEADMINES = 36, SHADOWFANG = 33,
     BLACKFATHOM = 48, STOCKADE = 34, GNOMEREGAN = 90, RAZORFEN_KRAUL = 47,
@@ -904,6 +921,17 @@ ns.Data:RegisterInstanceMapIDs({
     STRAT_LIVE = 329, STRAT_UNDEAD = 329,
     MOLTEN_CORE = 409, ONYXIA = 249, ZULGURUB = 309, BWL = 469,
     AQ20 = 509, AQ40 = 531, NAXXRAMAS = 533,
+})
+
+-- The instances new in WoW: Forever, by the IDs players' clients reported
+-- from inside them (scraper/drops/observed.json's "instance", the same on
+-- an English and a Chinese client for The Drowned City). Hyjal Summit has
+-- none yet, so it goes by its name (ns.Data:IsPlayerInside), and the run
+-- tracker also by its bosses (Core/Runs.lua's PlaceOfBoss).
+ns.Data:RegisterForeverInstanceMapIDs({
+    CITY_OF_DALARAN = 2959, THE_DROWNED_CITY = 2970, BLACKMAW_HOLD = 2974, ALCAZ_PRISON = 2994,
+    EXCAVATION_SITE_WETLANDS = 2998, RUINS_OF_LORDAERON = 2999, SHAPERS_TERRACE = 3001,
+    KROLDOK_STRONGHOLD = 3039, HALL_OF_THANES = 3065,
 })
 
 -- Zone-wide quests: kill or drop quests that count anywhere in the

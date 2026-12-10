@@ -1,7 +1,8 @@
--- The Game hotfixes page: Blizzard's WoW: Forever hotfix list in NeedRoll's
--- own short words (Data/Hotfixes.lua), for reference. The quiet link at the
--- bottom of the Settings page and /nr hotfixes open it in the Settings
--- page's place, with Back to Settings (UI:OpenHotfixes in MainFrame.lua).
+-- The Forever Patch Notes page: Blizzard's WoW: Forever hotfix list in
+-- NeedRoll's own short words (Data/Hotfixes.lua), for reference. The View
+-- Forever Patch Notes button at the bottom of the Settings page and
+-- /nr hotfixes open it in the Settings page's place, with Back to Settings
+-- (UI:OpenHotfixes in MainFrame.lua).
 -- Each day's hotfixes sit under its date, each under its topic (Blizzard's
 -- section names), a developers' note indented under its hotfix. A hotfix
 -- Blizzard has since taken off its list stays where it was, dimmed and
@@ -69,7 +70,7 @@ end
 local function AddHeader(page, canvas)
     local title = Theme:Text(canvas, Theme.font.heading)
     title:SetPoint("TOPLEFT", PAD, -PAD + 4)
-    title:SetText(L["Game hotfixes"])
+    title:SetText(L["Forever Patch Notes"])
     local subtitle = Theme:Text(canvas, Theme.font.small)
     subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
     subtitle:SetText(L["Blizzard's WoW: Forever hotfix list, in short. Last checked %s."]

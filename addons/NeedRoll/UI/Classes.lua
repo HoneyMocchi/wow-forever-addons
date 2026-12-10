@@ -612,7 +612,7 @@ function ns.UI.CreateClassesTab(parent)
     tab.sections = CreateSectionList(tab)
     tab.sections:SetPoint("TOPLEFT", tab.classes, "TOPRIGHT", Size.gutter, 0)
     tab.sections:SetPoint("BOTTOMLEFT", tab.classes, "BOTTOMRIGHT", Size.gutter, 0)
-    tab.sections:SetWidth(Size.questList)
+    tab.sections:SetWidth(Size.middlePane)
     tab.overview = ns.UI.CreateClassOverview(tab)
     tab.overview.onOpen = function(target) tab:OpenFromOverview(target) end
     tab.planner = ns.UI.CreateTalentPlanner(tab)

@@ -1,7 +1,8 @@
 -- NeedRoll: the minimap button. LibDBIcon-1.0 makes it, so minimap addons
 -- that gather, skin or hide other addons' buttons (SexyMap, HidingBar,
 -- ElvUI, Leatrix Plus and the like) treat it as one of theirs, and
--- LibDataBroker displays (Titan Panel and the like) list it as a launcher.
+-- LibDataBroker displays (Titan Panel, ChocolateBar, ElvUI's datatexts and
+-- the like) list it as a launcher, by its logo and name.
 -- A round NR logo on the minimap's edge: left-click toggles the window,
 -- right-click opens it on Settings, and LibDBIcon moves it round the edge
 -- by dragging. Where it sits (minimapPos, degrees counterclockwise from the
@@ -17,7 +18,9 @@ local MinimapButton = {}
 ns.MinimapButton = MinimapButton
 
 -- The name LibDBIcon and broker displays know NeedRoll by. LibDBIcon names
--- the button's frame after it: LibDBIcon10_NeedRoll.
+-- the button's frame after it: LibDBIcon10_NeedRoll. Broker displays show
+-- it beside the logo, as the launcher's label and text (some bars read one,
+-- some the other). The addon's name, so it stays the same in every language.
 local LAUNCHER_NAME = "NeedRoll"
 local ICON = "Interface\\AddOns\\NeedRoll\\Media\\MinimapIcon"
 -- Forever's bronze ring around the minimap's day/night disc, round the logo.
@@ -110,6 +113,8 @@ function MinimapButton:Build()
     local launcher = LibDataBroker:NewDataObject(LAUNCHER_NAME, {
         type = "launcher",
         icon = ICON,
+        label = LAUNCHER_NAME,
+        text = LAUNCHER_NAME,
         OnClick = OnClick,
         OnTooltipShow = AddTooltipLines,
     })

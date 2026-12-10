@@ -68,6 +68,7 @@
     <Script file="Factions\HydraxianWaterlords.lua"/>
     <Script file="Factions\KirinTor.lua"/>
     <Script file="Factions\MagramClanCentaur.lua"/>
+    <Script file="Factions\NightclawDruids.lua"/>
     <Script file="Factions\Ratchet.lua"/>
     <Script file="Factions\ThoriumBrotherhood.lua"/>
     <Script file="Factions\TimbermawHold.lua"/>

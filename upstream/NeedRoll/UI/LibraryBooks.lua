@@ -50,7 +50,6 @@ local SEARCH_WIDTH = 160          -- the search box
 local SEARCH_GAP = 16             -- between the search box and the Group by zone box
 local PAGE_LEFT = 16              -- the bar, the reward columns and the rows, in from the page's sides
 local BADGE_ICON = "Interface\\Icons\\INV_Misc_Book_09"
-local QUESTION_ICON = 134400      -- a book or reward whose icon the game hasn't sent yet
 
 -- The reward bar and the reward columns under it, between the heading and the list.
 local BAR_TOP = 10        -- under the line below the heading, to the bar's labels
@@ -189,7 +188,7 @@ local function ShowRewardTooltip(page, reward)
     GameTooltip:AddLine(L["Choose one:"])
     for _, itemID in ipairs(reward.choices) do
         local icon = C_Item.GetItemIconByID(itemID)
-        GameTooltip:AddLine(("|T%s:0|t %s"):format(icon or QUESTION_ICON, ItemName(page, itemID)), 1, 1, 1)
+        GameTooltip:AddLine(("|T%s:0|t %s"):format(icon or Theme.QUESTION_ICON, ItemName(page, itemID)), 1, 1, 1)
     end
     if LibraryBooks.IsRewardDone(reward) then GameTooltip:AddLine(L["Completed"], unpack(Theme.color.complete)) end
 end
@@ -214,7 +213,7 @@ local function TakeStock(side)
     local books, otherSideCount = LibraryBooks.ForSide(side)
     local stock = { entries = {}, handedIn = 0, held = 0, otherSideCount = otherSideCount }
     for _, book in ipairs(books) do
-        local status = LibraryBooks.Status(book, side)
+        local status = LibraryBooks.Status(book)
         table.insert(stock.entries, { book = book, status = status, map = book.spots[1].map })
         if status == LibraryBooks.HANDED_IN then
             stock.handedIn = stock.handedIn + 1
@@ -637,7 +636,7 @@ end
 local function SetupBook(row, entry)
     local isFound = entry.status ~= LibraryBooks.NOT_FOUND
     row.tick:SetShown(entry.status == LibraryBooks.HANDED_IN)
-    row.icon:SetTexture(C_Item.GetItemIconByID(entry.book.item) or QUESTION_ICON)
+    row.icon:SetTexture(C_Item.GetItemIconByID(entry.book.item) or Theme.QUESTION_ICON)
     row.icon:SetDesaturated(not isFound)
     row.icon:SetAlpha(isFound and 1 or NOT_FOUND_ALPHA)
     row.icon:Show()
@@ -832,7 +831,7 @@ local function FillRewardCard(page, card, reward)
         choice.icon:SetShown(itemID ~= nil)
         choice.text:SetShown(itemID ~= nil)
         if itemID then
-            choice.icon:SetTexture(C_Item.GetItemIconByID(itemID) or QUESTION_ICON)
+            choice.icon:SetTexture(C_Item.GetItemIconByID(itemID) or Theme.QUESTION_ICON)
             choice.text:SetText(ChoiceLink(page, itemID))
             table.insert(lines, choice)
         end
@@ -1149,7 +1148,7 @@ function ns.UI.CreateLibraryPage(parent)
         Theme:SetSearchTextQuietly(self.searchBox, "")
         self:TakeQuery("")
         self.searchBox:ClearFocus()
-        if self.filter == TO_FIND and LibraryBooks.Status(book, ns.PlayerFaction()) == LibraryBooks.HANDED_IN then
+        if self.filter == TO_FIND and LibraryBooks.Status(book) == LibraryBooks.HANDED_IN then
             self.filter = ALL_BOOKS
         end
         self.openFolds[FoldKeyOf(book, ns.db.libraryByZone == true)] = true

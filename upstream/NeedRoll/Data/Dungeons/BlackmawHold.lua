@@ -81,6 +81,7 @@ ns.Data:Register({
         { id = "BLACKMAW_BEHEMOTH", name = "Blackmaw Behemoth", display = 130436, level = 59, npc = 247207, loot = {
             { itemID = 280065 },                    -- Behemoth Bones
             { itemID = 280067 },                    -- Blackmaw Chain Belt
+            { itemID = 280074, dropRate = 0 },      -- Scalding Flamehoof
             { itemID = 280066 },                    -- Trousers of the Ebon Giant
         } },
         { id = "UNBOUND_SPIRIT", name = "Unbound Spirit", display = 131644, level = 59, npc = 247231, loot = {

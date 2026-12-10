@@ -1,10 +1,11 @@
 -- Search across every registered instance: dungeon and raid names, their
--- bosses, their quests (and raid attunement and item chain steps), the
--- player's side's Library books (Data/LibraryBooks.lua), and item names:
--- the items of the lists, the items only a few vendors sell
--- (Data/VendorItems.lua), each of those with the vendors of the player's
--- side under "Sold by", and the dungeon and raid quests' reward items, each
--- with its quests of the player's side. Item names (books' too) come from
+-- bosses, their quests (and raid attunement and item chain steps) and the
+-- collections' quests, the player's side's Library books
+-- (Data/LibraryBooks.lua), and item names: the items of the lists, the
+-- items only a few vendors sell (Data/VendorItems.lua), each of those with
+-- the vendors of the player's side under "Sold by", and the dungeon, raid
+-- and collection quests' reward items (a D2 piece), each with its quests of
+-- the player's side. Item names (books' too) come from
 -- the client's item cache, so Warm() asks for them once and keeps each one
 -- as it arrives.
 -- Search reads only that list, so a name the client later drops from its
@@ -70,8 +71,8 @@ local function ListIfOn(category)
     return ns.Modules:IsOn(category) and ns.Data:List(category) or {}
 end
 
--- Item ID -> the dungeon and raid quests rewarding it while the Quests tab
--- is on; none while it is off.
+-- Item ID -> the quests rewarding it (ns.Data:QuestRewards) while the
+-- Quests tab is on; none while it is off.
 local function QuestRewardsIfOn()
     return ns.Modules:IsOn("QUESTS") and ns.Data:QuestRewards() or {}
 end
@@ -416,20 +417,23 @@ local function FindBosses(queryKey)
     return results
 end
 
--- Dungeon quests, raid attunement steps and item chain steps whose name
--- (the client's, once Core/Names.lua has it) matches; none while the Quests
--- module is off. A name a dungeon has more than once (a quest for each side, or an
--- attunement's repeated steps) is one result: the player's side's when
--- there is one.
+-- Dungeon quests, raid attunement steps, item chain steps and the
+-- collections' quests (the Dungeon Sets' D2 turn-ins) whose name (the
+-- client's, once Core/Names.lua has it) matches; none while the Quests
+-- module is off. A name a list has more than once (a quest for each side or
+-- class, or an attunement's repeated steps) is one result: the player's
+-- side's and class's when there is one.
 local function FindQuests(queryKey)
     local results = {}
     if not ns.Modules:IsOn("QUESTS") then return results end
     local side = ns.PlayerFaction()
+    local _, playerClass = UnitClass("player")
     local resultByName = {} -- "<instance ID> <quest name>" -> its result
     local function Consider(quest, instance, isAttunement)
         if not quest.name or not Matches(quest.name, queryKey) then return end
         local key = instance.id .. " " .. quest.name
-        local isOurs = not quest.side or quest.side == side
+        local isOurs = (not quest.side or quest.side == side)
+            and (not quest.classes or Theme:ClassToken(quest.classes) == playerClass)
         local earlier = resultByName[key]
         if earlier then
             if isOurs and not earlier.ours then earlier.quest, earlier.ours = quest, true end
@@ -453,6 +457,9 @@ local function FindQuests(queryKey)
             end
         end
     end
+    for _, collection in ipairs(ListIfOn("COLLECTION")) do
+        for _, quest in ipairs(ns.Data:Quests(collection.id)) do Consider(quest, collection) end
+    end
     table.sort(results, ByNameThenInstance)
     return results
 end
@@ -469,7 +476,7 @@ local function FindLibraryBooks(queryKey)
         local name = NameOf(book.item) or book.name
         if Matches(name, queryKey) then
             table.insert(results, { kind = "book", book = book, name = name,
-                                    status = ns.LibraryBooks.Status(book, side) })
+                                    status = ns.LibraryBooks.Status(book) })
         end
     end
     table.sort(results, ByName)

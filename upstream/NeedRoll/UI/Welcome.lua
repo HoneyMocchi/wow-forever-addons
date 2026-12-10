@@ -144,7 +144,9 @@ end
 -- the notice isn't shown. v1.8.0's vendor and trainer sharing, relayed
 -- finds, pushes and referrals stay in round 2: the notice and Settings' tip
 -- were reworded for them, with a line about referrals, and a yes from
--- round 2 isn't asked for again (Mike, 2026-11-16).
+-- round 2 isn't asked for again (Mike, 2026-11-16). So do the Epics and
+-- recipes looted from open world creatures: the notice and the tip name
+-- them, and a yes from round 2 still stands (Mike, 2026-12-08).
 local DROP_NOTICE_ROUND = 2
 local NOTICE_DELAY = 8 -- seconds after logging in
 local NOTICE_WIDTH = 460
@@ -203,7 +205,7 @@ local function CreateDropNotice()
     local notice = NoticePanel("NeedRollDropNotice", L["NeedRoll DropTalk System Consent"])
     notice.body = Paragraph(notice, Theme.font.body, NOTICE_WIDTH - pad * 2)
     notice.body:SetPoint("TOPLEFT", notice.title, "BOTTOMLEFT", 0, -NOTICE_GAP)
-    notice.body:SetText(L["NeedRoll shares the boss drops, new quests, trainer spells and recipes, and vendor finds (recipes and rare items) you see, and its own version, with other NeedRoll players to fill in its lists. It uses hidden addon messages, sends its finds at most one a minute, and never affects your performance or gameplay."]
+    notice.body:SetText(L["NeedRoll shares what you find with other NeedRoll players to fill in its lists: boss drops, Epics and recipes you loot from creatures out in the world, new quests, what trainers teach, and the recipes and rare items vendors sell, plus its own version. It uses hidden addon messages, sends its finds at most one a minute, and never affects your performance or gameplay."]
         .. " " .. L["When NeedRoll's developer asks for finds, it also tells him who in your guild or group shared finds in the past week, so he can ask them too."]
         .. "\n\n" .. L["Turning it on helps map out WoW: Forever, and those finds reach your addon sooner. Turning it off stops the drop, quest, trainer and vendor messages, so its lists fill in more slowly. NeedRoll still tells your guild and group which version it runs, so it can say when an update is out."]
         .. "\n\n" .. L["It's fully opt-in, and you can change it any time in NeedRoll's Settings."])

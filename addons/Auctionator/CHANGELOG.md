@@ -1,7 +1,7 @@
 # Auctionator
 
-## [353](https://github.com/TheMouseNest/Auctionator/tree/353) (2026-11-24)
-[Full Changelog](https://github.com/TheMouseNest/Auctionator/compare/352...353) 
+## [359](https://github.com/TheMouseNest/Auctionator/tree/359) (2026-12-06)
+[Full Changelog](https://github.com/TheMouseNest/Auctionator/compare/358...359) 
 
-- Only store suffix index, not entire thing (hopefully reduce risk of CBOR issues)  
-- Fix suffix detection for other locales  
+- Fix for number keys in database as day key  
+- Finally fix that off by one error for professions recipe AH searches  

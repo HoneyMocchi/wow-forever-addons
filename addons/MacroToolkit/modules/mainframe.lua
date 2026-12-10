@@ -716,7 +716,7 @@ function MT:CreateMTFrame()
         PanelTemplates_SetNumTabs(mtframe, 3)
         PanelTemplates_SetTab(mtframe, 1)
         mtframe:SetScript("OnShow", function()
-            if MT.db.profile.override then
+            if MT.db.profile.override and not MT.isForever then
                 if not (MacroFrameText == MacroToolkitText) then MacroFrameText = MacroToolkitText end
             end
             mtframe:ClearAllPoints()
@@ -1043,7 +1043,12 @@ function MT:CreateMTFrame()
 
     MT:UpdateInterfaceOptions()
     MT:SetScale(MT.db.profile.scale)
-    tinsert(UISpecialFrames, "MacroToolkitFrame")
+    -- Forever's panel manager reads this list while switching to Edit Mode.
+    -- Registering the toolkit there lets that path read our tainted frame global.
+    -- The toolkit's own close button still closes the editor and saves changes.
+    if not MT.isForever then
+        tinsert(UISpecialFrames, "MacroToolkitFrame")
+    end
     return mtframe
 end
 

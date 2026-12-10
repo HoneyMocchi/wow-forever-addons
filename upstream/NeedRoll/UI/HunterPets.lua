@@ -47,7 +47,6 @@ local HUNTER = "HUNTER"
 local PAGE_KEY_PREFIX = "PETS:"
 local TRAINER_PAGE_KEY = PAGE_KEY_PREFIX .. "TRAINER"
 local TRAINER_ATLAS = "StableMaster"  -- the Pets section's icon, on the Pet trainer page
-local UNKNOWN_ICON = 134400           -- the question mark, for a family the game doesn't name
 local NEAR_LEVELS = 4                 -- a beast this many levels from yours, or closer, is near your level
 local MAX_ACTIVE_ABILITIES = 4        -- the most abilities a pet has active at once
 local NEAR_SHOWN = 5                  -- the most beasts Near my level lists; All lists every one
@@ -113,8 +112,8 @@ end
 -- doesn't. The warlock's demons are creature families too.
 local function FamilyInfo(familyID)
     local info = C_CreatureInfo.GetCreatureFamilyInfo(familyID)
-    if not info then return L["Family %d"]:format(familyID), UNKNOWN_ICON end
-    return info.name, info.iconFile or UNKNOWN_ICON
+    if not info then return L["Family %d"]:format(familyID), Theme.QUESTION_ICON end
+    return info.name, info.iconFile or Theme.QUESTION_ICON
 end
 PetPageKit.FamilyInfo = FamilyInfo
 

@@ -1,6 +1,6 @@
 ﻿
 	----------------------------------------------------------------------
-	-- Leatrix Sounds 1.60.31 (18th November 2026)
+	-- Leatrix Sounds 1.60.41 (9th December 2026)
 	----------------------------------------------------------------------
 
 	--  Create global table
@@ -10,7 +10,7 @@
 	local LeaSoundsLC, LeaSoundsCB = {}, {}
 
 	-- Version
-	LeaSoundsLC["AddonVer"] = "1.60.31"
+	LeaSoundsLC["AddonVer"] = "1.60.41"
 
 	-- Get locale table
 	local void, Leatrix_Sounds = ...
@@ -21,12 +21,12 @@
 		local gameversion, gamebuild, gamedate, gametocversion = GetBuildInfo()
 		-- Supported game versions (lowest interface version, highest interface version, game version name, text shown after the version in the help)
 		local gameVersions = {
-			{10000, 15999, L["World of Warcraft Classic"]},
+			{10000, 15999, L["World of Warcraft Classic"], L["for Classic Era"]},
 			{16000, 19999, L["Forever"], L["for World of Warcraft Forever"]},
-			{20000, 29999, L["Burning Crusade Anniversary"]},
-			{30000, 39999, L["Titan Reforged Classic"]},
-			{50000, 59999, L["Mists of Pandaria Classic"]},
-			{120000, 129999, L["Midnight"]},
+			{20000, 29999, L["Burning Crusade Anniversary"], L["for Burning Crusade Anniversary"]},
+			{30000, 39999, L["Titan Reforged Classic"], L["for Titan Reforged"]},
+			{50000, 59999, L["Mists of Pandaria Classic"], L["for Mists of Pandaria Classic"]},
+			{120000, 129999, L["Midnight"], L["for Midnight"]},
 		}
 		for void, v in ipairs(gameVersions) do
 			if gametocversion and gametocversion >= v[1] and gametocversion <= v[2] then
@@ -89,6 +89,115 @@
 		{"vehicles", L["Vehicles"], {"sound/vehicles/"}},
 		{"other", L["Other"], {}},
 	}
+
+	----------------------------------------------------------------------
+	-- Sound file lookup and muting for other addons
+	----------------------------------------------------------------------
+
+	-- LeaSoundsGlobalAPI.GetSoundFile(id, callback) calls callback with the sound file for a sound file ID (such as sound/creature/bear/bearattack.ogg), or nil if it isn't known
+	-- Leatrix Plus uses it to suggest a description when a sound file ID is entered in the custom sounds list
+	-- The first call builds an index of sound file IDs (spread over several frames so the game doesn't freeze) and later calls are instant
+	-- The index is built from the listings whether or not the main panel has been opened
+	-- (it keeps the same strings the panel uses so nothing is stored twice, the memory counts as Leatrix Sounds memory)
+	-- LeaSoundsGlobalAPI.MuteAgain() mutes the muted sounds again (Leatrix Plus uses it after its sound finder, which unmutes every sound it muted,
+	-- and after it unmutes sounds that may be muted here too)
+	do
+		local index -- Sound file ID to listing line (nil until it's built)
+		local waiting = {} -- Callbacks waiting for the index to be built ({sound file ID, callback} pairs)
+		local builder, buildCo -- Frame and coroutine that build the index (the frame is only shown while building)
+
+		-- Function to get the sound file from a listing line (the line is the sound file, a # and the sound file ID)
+		local function LineToFile(line)
+			return line and strmatch(line, "^(.*)#%d+$") or nil
+		end
+
+		-- Function to build the index (runs as a coroutine, yielding when a frame's time is used up)
+		local function BuildIndex()
+			local built, n, start = {}, 0, debugprofilestop()
+			local function Add(line)
+				local id = tonumber(strmatch(line, "#(%d+)$"))
+				if id and not built[id] then built[id] = line end
+				n = n + 1
+				if n % 2000 == 0 and debugprofilestop() - start > 8 then
+					coroutine.yield()
+					start = debugprofilestop()
+				end
+			end
+			for void, key in ipairs({"MP3", "OGG", "EXT"}) do
+				local source = Leatrix_Sounds[key]
+				if type(source) == "table" then
+					-- Listing has already been split into a table (the main panel has been opened)
+					for i = 1, #source do Add(source[i]) end
+				elseif type(source) == "string" then
+					-- Listing is still one string (each line is the number of characters it shares with the one before, an optional !, a | and the rest of it)
+					local pos, len, prev = 1, #source, ""
+					while pos <= len do
+						local void, e, k, rest = strfind(source, "^(%d+)!?|([^\n]*)", pos)
+						if e then
+							local line = strsub(prev, 1, tonumber(k)) .. rest
+							prev = line
+							pos = e + 2
+							Add(line)
+						else
+							pos = (strfind(source, "\n", pos, true) or len) + 1
+						end
+					end
+				end
+			end
+			return built
+		end
+
+		-- Function to answer the callbacks that were waiting for the index
+		local function AnswerWaiting()
+			local list = waiting
+			waiting = {}
+			for void, item in ipairs(list) do
+				item[2](LineToFile(index[item[1]]))
+			end
+		end
+
+		_G.LeaSoundsGlobalAPI = {}
+
+		-- Mute the muted sounds again (such as after another addon has unmuted a range of sounds)
+		function LeaSoundsGlobalAPI.MuteAgain()
+			local muted = LeaSoundsLC["MutedSounds"]
+			if type(muted) ~= "table" or not MuteSoundFile then return end
+			for id in pairs(muted) do MuteSoundFile(id) end
+		end
+
+		function LeaSoundsGlobalAPI.GetSoundFile(id, callback)
+			id = tonumber(id)
+			if not id or type(callback) ~= "function" then return end
+			if index then
+				-- Index is built so answer straight away
+				callback(LineToFile(index[id]))
+				return
+			end
+			-- Wait for the index to be built
+			waiting[#waiting + 1] = {id, callback}
+			if not builder then
+				builder = CreateFrame("Frame")
+				builder:Hide()
+				builder:SetScript("OnUpdate", function(self)
+					local ok, result = coroutine.resume(buildCo)
+					if not ok then
+						-- Something went wrong so stop and use an empty index (the error is shown in the usual way)
+						index = {}
+						self:Hide()
+						geterrorhandler()(result)
+						AnswerWaiting()
+					elseif coroutine.status(buildCo) == "dead" then
+						-- Index is built
+						index = result or {}
+						self:Hide()
+						AnswerWaiting()
+					end
+				end)
+				buildCo = coroutine.create(BuildIndex)
+			end
+			builder:Show()
+		end
+	end
 
 	----------------------------------------------------------------------
 	-- L10: Functions
@@ -396,6 +505,39 @@
 			PageF:SetPoint(LeaSoundsLC["MainPanelA"], UIParent, LeaSoundsLC["MainPanelR"], LeaSoundsLC["MainPanelX"], LeaSoundsLC["MainPanelY"])
 		end)
 
+		-- Add a faint 1 pixel edge around the panel, kept at 1 screen pixel whatever the panel's scale (added after the OnShow
+		-- script is set, as setting a script removes its hooks)
+		do
+			local edges = {}
+			local function Edge(p1, p2, horizontal)
+				local t = PageF:CreateTexture(nil, "ARTWORK", nil, 1)
+				t:SetColorTexture(1, 1, 1, 0.12)
+				t:SetPoint(p1)
+				t:SetPoint(p2)
+				t.horizontal = horizontal
+				edges[#edges + 1] = t
+			end
+			Edge("TOPLEFT", "TOPRIGHT", true)
+			Edge("BOTTOMLEFT", "BOTTOMRIGHT", true)
+			Edge("TOPLEFT", "BOTTOMLEFT")
+			Edge("TOPRIGHT", "BOTTOMRIGHT")
+
+			-- Function to size the edges in whole screen pixels (now, when the panel is shown and when its scale changes)
+			local function SizeEdges()
+				local px = 1
+				local scale = PageF:GetEffectiveScale()
+				if PixelUtil and PixelUtil.GetPixelToUIUnitFactor and scale and scale > 0 then
+					px = PixelUtil.GetPixelToUIUnitFactor() / scale -- (one screen pixel in the panel's units)
+				end
+				for i = 1, #edges do
+					if edges[i].horizontal then edges[i]:SetHeight(px) else edges[i]:SetWidth(px) end
+				end
+			end
+			SizeEdges()
+			PageF:HookScript("OnShow", SizeEdges)
+			hooksecurefunc(PageF, "SetScale", SizeEdges)
+		end
+
 		-- Create locals
 		local ListData, searchTable = {}, {}
 		local scrollFrame, musicHandle, lastPlayed, playScroll, void
@@ -548,14 +690,32 @@
 		end
 
 		-- Get the position of the current track in the listing (nil if it isn't there)
-		local function GetCurrentIndex()
-			if not lastPlayed or lastPlayed == "" then return nil end
-			if cacheVersion ~= listVersion or cacheTrack ~= lastPlayed then
+		-- With orSelected, the selected track is used when nothing is playing (the last one clicked if several are selected)
+		local function GetCurrentIndex(orSelected)
+			local track = lastPlayed
+			if orSelected and not musicHandle then
+				if anchor and selected[anchor] then
+					track = anchor
+				elseif cacheTrack and selected[cacheTrack] then
+					-- The last clicked track isn't selected (such as after CONTROL-clicking it) so keep using the selected track found before
+					track = cacheTrack
+				else
+					-- Otherwise use the first selected track in the listing
+					track = nil
+					if next(selected) then
+						for i = 1, #ListData do
+							if selected[ListData[i]] then track = ListData[i]; break end
+						end
+					end
+				end
+			end
+			if not track or track == "" then return nil end
+			if cacheVersion ~= listVersion or cacheTrack ~= track then
 				currentIndex = nil
 				for i = 1, #ListData do
-					if ListData[i] == lastPlayed then currentIndex = i; break end
+					if ListData[i] == track then currentIndex = i; break end
 				end
-				cacheVersion, cacheTrack = listVersion, lastPlayed
+				cacheVersion, cacheTrack = listVersion, track
 			end
 			return currentIndex
 		end
@@ -573,18 +733,18 @@
 			end
 		end
 
-		-- They can be used whenever a sound is playing (whatever is selected) as long as the playing sound is in the listing
+		-- They can be used whenever a sound is playing (as long as it's in the listing) or, when nothing is playing, a track is selected
 		local function UpdateNavButtons()
 			if not prevBtn then return end
-			local index = not LeaSoundsLC.SettingsShown and musicHandle and GetCurrentIndex()
+			local index = not LeaSoundsLC.SettingsShown and GetCurrentIndex(true)
 			LeaSoundsLC:LockItem(prevBtn, not (index and FindAdjacentTrack(index, -1)))
 			LeaSoundsLC:LockItem(nextBtn, not (index and FindAdjacentTrack(index, 1)))
 		end
 
 		-- Show list items
 		local function UpdateList()
-			-- Keep the listing hidden while settings or the mounts page are showing
-			if LeaSoundsLC.SettingsShown or LeaSoundsLC.MountsShown then
+			-- Keep the listing hidden while settings, the mounts page or the import and export page are showing
+			if LeaSoundsLC.SettingsShown or LeaSoundsLC.MountsShown or LeaSoundsLC.MutedIOShown then
 				scrollFrame.header:Hide()
 				for i, button in ipairs(scrollFrame.buttons) do button:Hide() end
 				UpdateNavButtons()
@@ -1077,6 +1237,17 @@
 		sBox:HookScript("OnTextChanged", function(self)
 			if self:GetText() ~= "" then clearBtn:Show() else clearBtn:Hide() end
 		end)
+
+		-- Placeholder text (shown when the editbox is empty and not being typed in)
+		sBox.ph = sBox:CreateFontString(nil, "ARTWORK", "GameFontDisable")
+		sBox.ph:SetPoint("LEFT", 0, 0)
+		sBox.ph:SetText(L["Search sounds"])
+		sBox.UpdatePlaceholder = function(self)
+			self.ph:SetShown(self:GetText() == "" and not self:HasFocus())
+		end
+		sBox:HookScript("OnTextChanged", sBox.UpdatePlaceholder)
+		sBox:HookScript("OnEditFocusGained", sBox.UpdatePlaceholder)
+		sBox:HookScript("OnEditFocusLost", sBox.UpdatePlaceholder)
 
 		-- Clear the search and show the full listing
 		clearBtn:SetScript("OnClick", function()
@@ -1708,7 +1879,7 @@
 			local toggleBtn = CreateFrame("Button", "LeaSoundsGlobalKeyToggle", UIParent)
 			toggleBtn:Hide()
 			toggleBtn:RegisterForClicks("AnyDown")
-			toggleBtn:SetScript("OnClick", function() SlashCmdList["Leatrix_Sounds"]("") end)
+			toggleBtn:SetScript("OnClick", function() LeaSoundsLC:TogglePanel() end)
 
 			local function KeyName(key)
 				return GetBindingText and GetBindingText(key) or key
@@ -1947,6 +2118,9 @@
 				mobHelp ..
 				helpGold .. L["Muting"] .. "|r|n" ..
 				L["Muted sounds are shown in red and stay muted until you unmute them.  Clicking a muted sound still plays it in the addon so you can hear what you have muted, but it stays muted in the game."] .. "|n|n" ..
+				helpGold .. L["Importing and exporting muted sounds"] .. "|r|n" ..
+				L["Hover over Muted in the menu to import or export your muted sounds.  Importing adds sounds to your muted sounds and nothing is unmuted.  You can also use this to copy your muted sounds to or from the custom list in 'Mute game sounds' in Leatrix Plus."] .. "|n|n" ..
+				L["The whole exported list is always selected so that all of it is copied.  To copy only part of it, click the link at the bottom of the page and drag to select the part you want."] .. "|n|n" ..
 				helpGold .. L["Unknown sounds"] .. "|r|n" ..
 				L["Unknown sounds are typically newer sound files that do not have names yet."] .. "|n|n" ..
 				helpGold .. L["Unplayable sounds"] .. "|r|n" ..
@@ -2367,8 +2541,58 @@
 		end
 
 		-- Hovering a row without a submenu closes any open submenu
-		for void, field in ipairs({"SoundUnknown", "SoundUnplayable", "SoundMuted"}) do
+		for void, field in ipairs({"SoundUnknown", "SoundUnplayable"}) do
 			LeaSoundsCB[field]:HookScript("OnEnter", function() ShowSubMenu(nil) end)
+		end
+
+		-- Muted row opens a submenu to import or export the muted sounds (the arrow shows this)
+		-- (in a do block so its locals don't count towards the limit for this function)
+		do
+			local mutedMenu = CreateSubMenu()
+			local Cbox = LeaSoundsCB["SoundMuted"]
+			Cbox.arrow = Cbox:CreateTexture(nil, "ARTWORK")
+			Cbox.arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+			Cbox.arrow:SetSize(12, 12)
+			Cbox.arrow:SetPoint("RIGHT", Cbox.t, "RIGHT", -2, 0)
+			Cbox:SetScript("OnEnter", function(self) self.t:Show(); ShowSubMenu(mutedMenu) end)
+
+			-- Items (the same style as the Settings item, without an icon)
+			local items, textWidth = {}, 0
+			for i, info in ipairs({{"Import muted sounds", true}, {"Export muted sounds", false}}) do
+				local item = CreateFrame("Button", nil, mutedMenu)
+				item:SetHeight(20)
+				item:SetPoint("TOPLEFT", 8, -7 - (i - 1) * 22)
+				item:SetNormalFontObject("GameFontHighlightLeft")
+				item:SetDisabledFontObject("GameFontDisableLeft")
+				item:SetText(L[info[1]])
+				item:GetFontString():ClearAllPoints()
+				item:GetFontString():SetPoint("LEFT", 8, 0)
+				item:SetPushedTextOffset(0, 0)
+				item.t = item:CreateTexture(nil, "BACKGROUND")
+				item.t:SetAllPoints()
+				item.t:SetColorTexture(0.3, 0.3, 0.0, 0.8)
+				item.t:SetAlpha(0.7)
+				item.t:Hide()
+				item:SetScript("OnEnter", function() if item:IsEnabled() then item.t:Show() end end) -- (no hover bar while it's greyed out)
+				item:SetScript("OnLeave", function() item.t:Hide() end)
+				local importMode = info[2]
+				item:SetScript("OnClick", function()
+					catMenu:Hide()
+					if LeaSoundsLC.ShowMutedIO then LeaSoundsLC.ShowMutedIO(importMode) end
+				end)
+				items[i] = item
+				textWidth = max(textWidth, item:GetFontString():GetStringWidth() or 0)
+			end
+
+			-- The submenu is as wide as its longest item
+			local width = ceil(textWidth) + 16 + 16
+			for void, item in ipairs(items) do item:SetWidth(width - 16) end
+			mutedMenu:SetSize(width, 14 + #items * 22)
+
+			-- Export can't be clicked when there are no muted sounds (checked each time the submenu is shown)
+			function mutedMenu:Refresh()
+				items[2]:SetEnabled(next(MutedSounds) ~= nil)
+			end
 		end
 
 		----------------------------------------------------------------------
@@ -2482,6 +2706,8 @@
 		local function ShowSettings()
 			if LeaSoundsLC.SettingsShown then return end
 			LeaSoundsLC.SettingsShown = true
+			-- The import and export page is closed if it's showing
+			if LeaSoundsLC.HideMutedIO then LeaSoundsLC.HideMutedIO() end
 			catMenu:Hide()
 			if LeaSoundsLC["TrackMenu"] then LeaSoundsLC["TrackMenu"]:Hide() end
 			sBox:ClearFocus()
@@ -2508,6 +2734,7 @@
 			UpdateList()
 		end
 		LeaSoundsLC.CloseSettings = CloseSettings
+		LeaSoundsLC.ShowSettings = ShowSettings
 
 		settingsItem:SetScript("OnClick", function()
 			catMenu:Hide()
@@ -2740,8 +2967,8 @@
 			LeaSoundsLC["AutoPlayNext"], LeaSoundsLC["PlayInBackground"] = "Off", "On"
 			LeaSoundsCB["AutoPlayNext"]:SetChecked(false)
 			LeaSoundsCB["PlayInBackground"]:SetChecked(true)
-			LeaSoundsLC["MobSoundsMenu"] = "On"
-			LeaSoundsCB["MobSoundsMenu"]:SetChecked(true)
+			LeaSoundsLC["MobSoundsMenu"] = "Off"
+			LeaSoundsCB["MobSoundsMenu"]:SetChecked(false)
 			LeaSoundsCB["ClickToPlay"]:SetChecked(true)
 			LeaSoundsCB["ClickToPlay"]:GetScript("OnClick")(LeaSoundsCB["ClickToPlay"])
 			-- Panel size and position
@@ -2761,6 +2988,7 @@
 		-- Mute (mute is true) or unmute a list of tracks
 		local function SetTracksMuted(tracks, mute)
 			sBox:ClearFocus()
+			local unmuted -- (true if any sound was unmuted)
 			for void, track in ipairs(tracks) do
 				local id = GetTrackID(track)
 				if id then
@@ -2777,9 +3005,12 @@
 						MutedSounds[id] = nil
 						if previewID == id then EndPreview() end
 						if UnmuteSoundFile then UnmuteSoundFile(id) end
+						unmuted = true
 					end
 				end
 			end
+			-- Leatrix Plus mutes the sounds it mutes again (a sound unmuted here may be muted in Mute game sounds too)
+			if unmuted and LeaPlusGlobalAPI and LeaPlusGlobalAPI.MuteAgain then LeaPlusGlobalAPI.MuteAgain() end
 			-- If every category is shown, the track stays in the listing so just refresh it
 			if LeaSoundsLC["SoundMusic"] == "On" and LeaSoundsLC["SoundSFX"] == "On" and LeaSoundsLC["SoundUnknown"] == "On" and LeaSoundsLC["SoundUnplayable"] == "On" and LeaSoundsLC["SoundMuted"] == "On" then
 				UpdateList()
@@ -2802,6 +3033,626 @@
 				UpdateList()
 			else
 				stopBtn:Click()
+			end
+		end
+
+		----------------------------------------------------------------------
+		-- Import and export muted sounds (hover over Muted in the menu, shown in place of the listing like the settings)
+		-- Only the muted sounds are imported and exported, nothing else is changed
+		----------------------------------------------------------------------
+
+		-- (set up in a do block so its locals don't count towards the limit for this function)
+		do
+			local page -- Made the first time it's needed
+			local importMode -- True while importing, false while exporting
+			local exportText = "" -- Text shown while exporting (put back if it's changed)
+			local title, box, edit, scroll, hint, msg, importBtn, selectLink
+			local msgR, msgG, msgB
+			local highlightR, highlightG, highlightB, highlightA -- The box's usual selection colour (the selection is invisible while exporting)
+			local manualSelect -- True while you can select part of the exported list yourself (off each time the page is shown, the text still can't be changed)
+
+			-- Function to check if the exported list is locked (it can't be changed and the whole list is always selected)
+			local function IsLocked() return not importMode and not manualSelect end
+
+			-- While exporting, the whole list is always selected (so CTRL/C copies all of it) but the box doesn't keep the keyboard,
+			-- so every key still goes to the game (such as for moving your character).  Holding Ctrl gives the box the keyboard
+			-- and letting go gives it back (the same as the link box in the Leatrix Plus info card)
+			local ctrlFocus, ctrlFocusTime
+			local function IsCtrlKey(key) return key == "LCTRL" or key == "RCTRL" or key == "LMETA" or key == "RMETA" end
+
+			-- Function to give the keyboard back to the game
+			local function DropFocus()
+				ctrlFocus = nil
+				if page then page:SetScript("OnUpdate", nil) end
+				if edit and edit:HasFocus() then edit:ClearFocus() end
+			end
+
+			-- Function to check every frame while the box has the keyboard that Ctrl is still held (letting go of Ctrl isn't always seen by the box)
+			-- (Ctrl isn't checked for a moment after it's pressed, as the game can report it as not held while the key is being handled)
+			local function CheckCtrl()
+				local held = IsControlKeyDown() or (IsMetaKeyDown and IsMetaKeyDown()) or (GetTime() - ctrlFocusTime < 0.2)
+				if not held or not IsLocked() then DropFocus() end
+			end
+
+			-- Function to give the box the keyboard while Ctrl is held (the list is selected again and stays where it was scrolled to)
+			local function GiveFocus()
+				ctrlFocus, ctrlFocusTime = true, GetTime()
+				local offset = scroll:GetVerticalScroll()
+				edit:SetFocus()
+				edit:HighlightText()
+				scroll:SetVerticalScroll(offset)
+				page:SetScript("OnUpdate", CheckCtrl)
+			end
+
+			-- Watch for Ctrl being pressed while exporting (made now, while loading, as setting it up isn't allowed in combat)
+			-- Every key always goes on to the game, the watcher never keeps a key, and it's only shown while exporting
+			local watcher = CreateFrame("Frame", nil, UIParent)
+			watcher:SetPropagateKeyboardInput(true)
+			watcher:EnableKeyboard(true)
+			watcher:Hide()
+			watcher:SetScript("OnKeyDown", function(self, key)
+				if IsCtrlKey(key) and IsLocked() and edit and not edit:HasFocus() then GiveFocus() end
+			end)
+
+			-- Function to check a sound file ID (a whole number in the range used by the game)
+			local function ValidID(id)
+				return id and id >= 1 and id < 100000000 and id % 1 == 0
+			end
+
+			-- Function to put sound file IDs in the same order as the listing: sounds in the sound files in order of their file names,
+			-- then unknown sounds in the order they are listed, then sounds no longer in the sound files in order of their file names
+			-- (lowest ID first if the sound files haven't loaded yet)
+			local function SortLikeListing(ids)
+				local mp3, ogg, ext = Leatrix_Sounds["MP3"], Leatrix_Sounds["OGG"], Leatrix_Sounds["EXT"]
+				if not dataLoaded or type(mp3) ~= "table" or type(ogg) ~= "table" then
+					table.sort(ids)
+					return
+				end
+				EnsureSourcesSorted()
+				-- Group 1 is in the sound files, group 2 is unknown sounds (sorted by where they are listed) and group 3 is the rest
+				local group, key, pending = {}, {}, {}
+				for void, id in ipairs(ids) do
+					local track = MutedSounds[id]
+					key[id] = track
+					if mp3[LowerBound(mp3, track)] == track or ogg[LowerBound(ogg, track)] == track then
+						group[id] = 1
+					else
+						group[id] = 3
+						pending[track] = id
+					end
+				end
+				-- Unknown sounds are found by going through the unknown listing once (only if any sound wasn't found in the sound files)
+				if next(pending) and type(ext) == "table" then
+					for i = 1, #ext do
+						local id = pending[ext[i]]
+						if id then group[id], key[id] = 2, i end
+					end
+				end
+				table.sort(ids, function(a, b)
+					if group[a] ~= group[b] then return group[a] < group[b] end
+					return key[a] < key[b]
+				end)
+			end
+
+			-- Function to make the export text (one sound per line, the sound file ID then the file name, in the same order as the listing)
+			-- The file names line up when the list is pasted into a text editor
+			-- Also returns the sound file IDs and the file names on their own (for the columns shown on the page), the longest sound file ID and how many sounds there are
+			local function MakeExportText()
+				local ids, width = {}, 0
+				for id in pairs(MutedSounds) do
+					ids[#ids + 1] = id
+					width = max(width, #tostring(id))
+				end
+				SortLikeListing(ids)
+				local lines, idLines, nameLines, longest = {}, {}, {}, ""
+				for i, id in ipairs(ids) do
+					local name = gsub(MutedSounds[id], "#%d+$", "")
+					local idText = tostring(id)
+					lines[i] = idText .. strrep(" ", width - #idText + 2) .. name
+					idLines[i], nameLines[i] = idText, name
+					if #idText > #longest then longest = idText end
+				end
+				return table.concat(lines, "\n"), table.concat(idLines, "\n"), table.concat(nameLines, "\n"), longest, #ids
+			end
+
+			-- Function to fill the columns shown while exporting (the IDs, the file names and the longest ID are from MakeExportText)
+			-- The ID column is as wide as the longest sound file ID with a gap after it
+			-- (measured with the widest digits too, in case some digits are wider than others in this font)
+			-- File names too long for their column are shortened with ... so they stay on one line (the copied text keeps them in full)
+			local colIds, colNames, colLongest -- (kept so the columns can be filled again when the panel is resized)
+			local function FillColumns()
+				local measure = edit.measure
+				local idWidth = 0
+				for void, sample in ipairs({colLongest, strrep("0", #colLongest), strrep("8", #colLongest)}) do
+					measure:SetText(sample)
+					idWidth = max(idWidth, measure:GetStringWidth())
+				end
+				idWidth = ceil(idWidth) + 14
+				local editWidth = scroll:GetWidth() -- (the text box is as wide as the scroll area, which may not have told it yet the first time)
+				if editWidth <= 0 then editWidth = edit:GetWidth() end
+				local nameWidth = floor(editWidth - 8 - idWidth)
+				edit.idCol:SetWidth(idWidth)
+				edit.nameCol:SetWidth(nameWidth)
+				local names, changed = {}, false
+				for name in gmatch(colNames .. "\n", "([^\n]*)\n") do names[#names + 1] = name end -- (a long list is too many for strsplit)
+				for i, name in ipairs(names) do
+					measure:SetText(name)
+					if measure:GetStringWidth() > nameWidth - 2 then
+						local cut = #name
+						repeat
+							cut = cut - 1
+							-- (never in the middle of a letter that takes more than one byte, such as in some languages)
+							while cut > 1 and (strbyte(name, cut + 1) or 0) >= 128 and (strbyte(name, cut + 1) or 0) < 192 do cut = cut - 1 end
+							measure:SetText(strsub(name, 1, cut) .. "...")
+						until cut <= 1 or measure:GetStringWidth() <= nameWidth - 2
+						names[i] = strsub(name, 1, cut) .. "..."
+						changed = true
+					end
+				end
+				measure:SetText("")
+				edit.idCol:SetText(colIds)
+				edit.nameCol:SetText(changed and table.concat(names, "\n") or colNames)
+			end
+
+			-- Function to read an import (returns a table of sound file ID = text after it, which can be empty)
+			-- A line with only numbers is several IDs, otherwise the number at the start is the ID and the rest of the line is its name
+			-- Lines which don't start with a number are left out
+			local function ReadImport(text)
+				local found, order = {}, {}
+				for line in gmatch(text .. "\n", "([^\r\n]*)\r?\n") do
+					line = strtrim(line)
+					if line ~= "" then
+						if not strfind(line, "[^%d%s,]") then
+							for num in gmatch(line, "%d+") do
+								local id = tonumber(num)
+								if ValidID(id) and not found[id] then found[id] = ""; order[#order + 1] = id end
+							end
+						else
+							local num, rest = strmatch(line, "^(%d+)[%s,]*(.*)$")
+							local id = tonumber(num)
+							if ValidID(id) and not found[id] then found[id] = rest; order[#order + 1] = id end
+						end
+					end
+				end
+				return found, order
+			end
+
+			-- Function to find the track for each sound file ID in the sound files (wanted is sound file ID = true)
+			-- Returns a table of sound file ID = track for the ones which were found
+			local function FindTracks(wanted)
+				local tracks = {}
+				for void, key in ipairs({"MP3", "OGG", "EXT"}) do
+					local source = Leatrix_Sounds[key]
+					if type(source) == "table" then
+						for i = 1, #source do
+							local track = source[i]
+							local id = tonumber(strmatch(track, "#(%d+)$"))
+							if id and wanted[id] and not tracks[id] then tracks[id] = track end
+						end
+					end
+				end
+				return tracks
+			end
+
+			-- Function to show the hint at the bottom of the page
+			local copiedTimer -- (puts the hint back after Copied to clipboard has shown for a moment)
+			local exportCount = 0 -- (how many sounds are in the exported list)
+			local function SetHint()
+				if copiedTimer then copiedTimer:Cancel(); copiedTimer = nil end
+				if importMode then
+					msg:SetText(L["Press CTRL/V to paste a list."])
+				elseif manualSelect then
+					msg:SetText(L["Select what you want to copy and press CTRL/C."])
+				else
+					-- Exporting: how many sounds are in the list comes first
+					local count = exportCount == 1 and L["1 muted sound."] or format(L["%d muted sounds."], exportCount)
+					msg:SetText(count .. " " .. L["Press CTRL/C to copy the entire list."])
+				end
+				msg:SetTextColor(msgR, msgG, msgB)
+			end
+
+			-- Function to show a message at the bottom of the page (it stays until the text is changed or the page is closed)
+			local function ShowPageMessage(text)
+				msg:SetText(text)
+				msg:SetTextColor(1, 0.5, 0.25)
+			end
+
+			-- Function to import the list (sounds which aren't muted are muted, nothing is unmuted)
+			local function Import()
+				if not dataLoaded then
+					ShowPageMessage(L["Sounds are still loading.  Try again shortly."])
+					return
+				end
+				local found, order = ReadImport(edit:GetText())
+				if #order == 0 then
+					ShowPageMessage(L["There are no sound file IDs to import."])
+					return
+				end
+				-- Sounds which are already muted are left as they are
+				local wanted, already = {}, 0
+				for void, id in ipairs(order) do
+					if MutedSounds[id] then already = already + 1 else wanted[id] = true end
+				end
+				if not next(wanted) then
+					ShowPageMessage(L["Those sounds are already muted."])
+					return
+				end
+				-- Each sound gets its track from the sound files (a sound which isn't in them gets the name after its ID, so it can still be unmuted)
+				local known = FindTracks(wanted)
+				local tracks = {}
+				for void, id in ipairs(order) do
+					if wanted[id] then
+						local track = known[id]
+						if not track then
+							local name = gsub(found[id], "[|#]", "")
+							if name == "" then name = L["Unknown sound"] end
+							track = name .. "#" .. id
+						end
+						tracks[#tracks + 1] = track
+					end
+				end
+				SetTracksMuted(tracks, true)
+				-- The box is cleared and the result is shown (only the counts which aren't zero)
+				edit:SetText("")
+				local result = format(L["Muted %d."], #tracks)
+				if already > 0 then result = result .. " " .. format(L["Already muted %d."], already) end
+				ShowPageMessage(result)
+			end
+
+			-- Function to make the page
+			local function BuildPage()
+				page = CreateFrame("Frame", nil, PageF)
+				page:SetPoint("TOPLEFT", 16, -10)
+				page:SetPoint("BOTTOMRIGHT", -16, 52)
+				page:Hide()
+
+				-- Title and the line under it (the same as the settings)
+				title = page:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+				title:SetPoint("TOPLEFT", 0, -4)
+				page.line = page:CreateTexture(nil, "ARTWORK")
+				page.line:SetColorTexture(0.6, 0.6, 0.6, 0.5)
+				page.line:SetHeight(1)
+				page.line:SetPoint("TOPLEFT", 0, -28)
+				page.line:SetPoint("TOPRIGHT", 0, -28)
+
+				-- Box under the line
+				box = CreateFrame("Frame", nil, page, "BackdropTemplate")
+				box:SetPoint("TOPLEFT", 0, -38)
+				box:SetPoint("BOTTOMRIGHT", 0, 0)
+				box:SetBackdrop({bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = false, tileSize = 16, edgeSize = 16, insets = {left = 4, right = 4, top = 4, bottom = 4}})
+				box:SetBackdropColor(0.05, 0.05, 0.05, 0.8)
+				box:SetBackdropBorderColor(0.6, 0.6, 0.6, 1.0)
+
+				-- Scrolling text box
+				scroll = CreateFrame("ScrollFrame", nil, box, "LeaSoundsConfigurationPanelScrollFrameTemplate")
+				scroll:SetPoint("TOPLEFT", 8, -8)
+				scroll:SetPoint("BOTTOMRIGHT", -29, 8)
+				if scroll.SetPanExtent then scroll:SetPanExtent(20) end
+				edit = CreateFrame("EditBox", nil, scroll)
+				edit:SetMultiLine(true)
+				edit:SetAutoFocus(false)
+				edit:SetFontObject("GameFontHighlight")
+				edit:SetTextColor(1, 1, 1)
+				edit:SetMaxLetters(0) -- (no limit)
+				edit:SetTextInsets(4, 4, 4, 4)
+				edit:SetWidth(500)
+				scroll:SetScrollChild(edit)
+
+				-- While exporting, the text box's own text can't be seen and the list is shown in two columns over it instead,
+				-- so the file names line up on the page (the text box keeps the text that's copied, which lines up in a text editor)
+				-- Each column is one block of text, in the same font as the text box, so the lines match the text box's lines
+				-- (a column that doesn't wrap only shows one line, so the columns wrap and each file name is shortened to fit its column instead)
+				edit.idCol = edit:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+				edit.idCol:SetPoint("TOPLEFT", 4, -4)
+				edit.idCol:SetJustifyH("LEFT")
+				edit.idCol:SetJustifyV("TOP")
+				edit.nameCol = edit:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+				edit.nameCol:SetPoint("TOPLEFT", edit.idCol, "TOPRIGHT", 0, 0)
+				edit.nameCol:SetJustifyH("LEFT")
+				edit.nameCol:SetJustifyV("TOP")
+				-- One line of text is measured here (it can't be seen)
+				edit.measure = edit:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+				edit.measure:SetPoint("TOPLEFT")
+				edit.measure:SetWordWrap(false)
+				edit.measure:SetAlpha(0)
+				scroll:HookScript("OnSizeChanged", function(self, width) edit:SetWidth(width) end)
+				edit:SetScript("OnEscapePressed", edit.ClearFocus)
+
+				-- Pressing CTRL/C while exporting shows Copied to clipboard in green for a moment (the same as the info card in Leatrix Plus)
+				-- While the list is locked, any other key (not Ctrl, Shift or Alt) gives the keyboard back to the game so the next press reaches it
+				local keyCursor -- (where the cursor was when the last key was pressed, so it can be put back there if the key would change the text)
+				edit:SetScript("OnKeyDown", function(self, key)
+					if importMode then return end
+					keyCursor = self:GetCursorPosition()
+					if key == "C" and (IsControlKeyDown() or (IsMetaKeyDown and IsMetaKeyDown())) then
+						SetHint()
+						msg:SetText(L["Copied to clipboard."])
+						msg:SetTextColor(0.25, 1, 0.25)
+						copiedTimer = C_Timer.NewTimer(2, SetHint)
+					elseif ctrlFocus and IsLocked() and not IsCtrlKey(key) and key ~= "LSHIFT" and key ~= "RSHIFT" and key ~= "LALT" and key ~= "RALT" then
+						DropFocus()
+					end
+				end)
+
+				-- While exporting, the whole list is selected again after every key and click (so nothing can change the selection)
+				-- and letting go of Ctrl gives the keyboard back to the game
+				edit:SetScript("OnKeyUp", function(self, key)
+					if not IsLocked() then return end
+					self:HighlightText()
+					if IsCtrlKey(key) then DropFocus() end
+				end)
+				edit:SetScript("OnMouseUp", function(self)
+					if IsLocked() then self:HighlightText() end
+				end)
+
+				-- While exporting, the box only has the keyboard while Ctrl is held (clicking it doesn't take the keyboard)
+				edit:SetScript("OnEditFocusGained", function(self)
+					if IsLocked() and not ctrlFocus then self:ClearFocus() end
+				end)
+
+				-- Keep the cursor in view as you type or move it (waits a frame so the box has grown to fit the text first)
+				local cursorY, cursorH, cursorPending
+				local function KeepCursorInView()
+					cursorPending = nil
+					local top, height, offset = -cursorY, scroll:GetHeight(), scroll:GetVerticalScroll()
+					if top < offset then
+						scroll:SetVerticalScroll(top)
+					elseif top + cursorH > offset + height then
+						scroll:SetVerticalScroll(min(top + cursorH - height, scroll:GetVerticalScrollRange()))
+					end
+				end
+				edit:SetScript("OnCursorChanged", function(self, x, y, w, h)
+					if IsLocked() then return end -- (while the exported list is locked, it stays where it's scrolled to)
+					cursorY, cursorH = y, h
+					if not cursorPending then
+						cursorPending = true
+						C_Timer.After(0, KeepCursorInView)
+					end
+				end)
+
+				-- Clicking anywhere in the box puts the cursor in the text box (not while the whole exported list is selected)
+				box:EnableMouse(true)
+				box:SetScript("OnMouseDown", function() if not IsLocked() then edit:SetFocus() end end)
+
+				-- The box's usual selection colour (so it can be put back for importing)
+				if edit.GetHighlightColor then highlightR, highlightG, highlightB, highlightA = edit:GetHighlightColor() end
+
+				-- Hint shown in the box while it's empty (importing only)
+				hint = box:CreateFontString(nil, "ARTWORK", "GameFontDisable")
+				hint:SetPoint("TOPLEFT", scroll, "TOPLEFT", 4, -4)
+				hint:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", -4, 4) -- (anchored at the bottom too so long lines wrap)
+				hint:SetJustifyH("LEFT")
+				hint:SetJustifyV("TOP")
+				hint:SetWordWrap(true)
+				hint:SetSpacing(2)
+				hint:SetText(L["Paste a list of sound file IDs here, one per line.  Anything after the ID on each line is ignored, so you can paste a list exported from Leatrix Sounds or the custom list in Leatrix Plus.|n|nThe sounds in the list are added to your muted sounds.  Sounds that are already muted are left as they are and nothing is unmuted."])
+
+				-- Message line at the bottom of the panel (where the search box is) and the import button beside the back button
+				msg = page:CreateFontString(nil, "ARTWORK", "GameFontNormal") -- (gold and full size, as it says how to use the page)
+				msg:SetPoint("BOTTOMLEFT", PageF, "BOTTOMLEFT", 16, 18)
+				msg:SetJustifyH("LEFT")
+				msg:SetWordWrap(false)
+				msgR, msgG, msgB = msg:GetTextColor()
+				importBtn = LeaSoundsLC:CreateButton("ImportMutedButton", PageF, "Import", "BOTTOMRIGHT", 0, 0, 0, 25)
+				importBtn:ClearAllPoints()
+				importBtn:SetPoint("RIGHT", backBtn, "LEFT", -10, 0)
+				importBtn:Hide()
+				msg:SetPoint("BOTTOMRIGHT", importBtn, "BOTTOMLEFT", -10, 8) -- (the buttons' bottom is 10 above the panel's bottom)
+				importBtn:SetScript("OnClick", Import)
+
+				-- Link under the message while exporting (clicking it lets you select part of the list yourself, or selects the entire list again)
+				-- It's small and grey (as it's an extra option) and turns white and underlined when the pointer is over it
+				selectLink = CreateFrame("Button", nil, page)
+				selectLink:SetPoint("BOTTOMLEFT", PageF, "BOTTOMLEFT", 16, 10)
+				selectLink:SetHeight(14)
+				selectLink.f = selectLink:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+				selectLink.f:SetPoint("TOPLEFT")
+				selectLink.f:SetJustifyH("LEFT")
+				selectLink.f:SetJustifyV("TOP")
+				local linkR, linkG, linkB = selectLink.f:GetTextColor()
+				selectLink.line = selectLink:CreateTexture(nil, "ARTWORK")
+				selectLink.line:SetColorTexture(1, 1, 1)
+				selectLink.line:SetHeight(1)
+				selectLink.line:SetPoint("TOPLEFT", selectLink.f, "BOTTOMLEFT", 0, -1)
+				selectLink.line:SetPoint("TOPRIGHT", selectLink.f, "BOTTOMRIGHT", 0, -1)
+				selectLink.line:Hide()
+				-- (the underline is only shown when the link is on one line, as it would only be under the last line)
+				selectLink:SetScript("OnEnter", function(self) self.f:SetTextColor(1, 1, 1); self.line:SetShown(not self.wrapped) end)
+				selectLink:SetScript("OnLeave", function(self) self.f:SetTextColor(linkR, linkG, linkB); self.line:Hide() end)
+				selectLink:Hide()
+				-- Function to lay out the bottom of the page while exporting
+				-- The link is only as wide as its text (so only the text can be clicked) and never reaches the back button: if there isn't room, it wraps
+				-- The message sits above the link and the box ends above the message, so everything stays inside the panel
+				local function LayoutExport()
+					local f = selectLink.f
+					local left, right = PageF:GetLeft(), backBtn:GetLeft()
+					local room = (left and right) and floor(right - 10 - (left + 16)) or 0
+					f:SetWidth(0) -- (no width, so the whole text is measured on one line)
+					f:SetWordWrap(false)
+					local full = ceil(f:GetStringWidth())
+					local width = room > 20 and min(full, room) or full
+					f:SetWidth(width)
+					f:SetWordWrap(true)
+					local height = max(14, ceil(f:GetStringHeight()))
+					selectLink.wrapped = width < full
+					if selectLink.wrapped then selectLink.line:Hide() end
+					selectLink:SetSize(width + 2, height)
+					-- The message goes above the link and the box ends a little above the message (it's never taller than it was)
+					local msgBottom = 10 + height + 6
+					msg:ClearAllPoints()
+					msg:SetPoint("BOTTOMLEFT", PageF, "BOTTOMLEFT", 16, msgBottom)
+					msg:SetPoint("BOTTOMRIGHT", backBtn, "BOTTOMLEFT", -10, msgBottom - 10)
+					local msgTop = msgBottom + max(14, ceil(msg:GetStringHeight()))
+					box:SetPoint("BOTTOMRIGHT", 0, max(8, msgTop + 6 - 52))
+				end
+
+				-- Function to set the link's text
+				function selectLink:SetLinkText(text)
+					self.f:SetText(text)
+					LayoutExport()
+				end
+
+				-- The bottom of the page is laid out again when the panel is resized while exporting, and the columns are filled again
+				-- (the columns at most a few times a second while resizing, as each file name is measured again)
+				local refillPending
+				local function RefillColumns()
+					refillPending = nil
+					if page:IsShown() and IsLocked() then FillColumns() end
+				end
+				PageF:HookScript("OnSizeChanged", function()
+					if not page:IsShown() or importMode then return end
+					LayoutExport()
+					if IsLocked() and not refillPending then
+						refillPending = true
+						C_Timer.After(0.25, RefillColumns)
+					end
+				end)
+
+				-- While exporting, the text can't be changed (it's put back, and selected again if the list is locked so it's ready to copy)
+				-- While importing, a message goes back to the hint when the text is changed
+				edit:SetScript("OnTextChanged", function(self, userInput)
+					-- (the cursor is put back where it was before the key was pressed, so it doesn't move and the list doesn't jump to the end)
+					if not importMode and userInput and self:GetText() ~= exportText then
+						local offset, cursor = scroll:GetVerticalScroll(), keyCursor or self:GetCursorPosition()
+						self:SetText(exportText)
+						self:SetCursorPosition(min(cursor, #exportText))
+						if IsLocked() then self:HighlightText() end
+						scroll:SetVerticalScroll(offset)
+					end
+					if importMode and userInput then SetHint() end
+					hint:SetShown(importMode and self:GetText() == "")
+				end)
+
+				-- Function to select part of the exported list yourself (on) or have the whole list selected again (off)
+				-- Selecting it yourself shows the text box's own text (so the selection lines up with the text) and the box keeps the keyboard,
+				-- but the text still can't be changed
+				-- (the list stays where it's scrolled to either way)
+				local function SetManualSelect(on)
+					local offset = scroll:GetVerticalScroll()
+					if not on then
+						LeaSoundsLC.ShowMutedIO(false)
+						scroll:SetVerticalScroll(offset)
+						C_Timer.After(0, function() scroll:SetVerticalScroll(min(offset, scroll:GetVerticalScrollRange())) end) -- (again once the box has its size)
+						return
+					end
+					-- The cursor goes at the start of the top line that can be seen (so the box doesn't scroll to show the cursor)
+					-- (each line's height is worked out from the ID column, which has one line for each sound)
+					local cursor = 0
+					local lines = max(exportCount, 1)
+					local step = edit.idCol:GetStringHeight() / lines
+					if step > 0 then
+						local line = min(ceil((offset - 1) / step), lines - 1)
+						for i = 1, line do
+							local pos = strfind(exportText, "\n", cursor + 1, true)
+							if not pos then break end
+							cursor = pos
+						end
+					end
+					manualSelect = true
+					selectLink:SetLinkText(L["To select the entire list again, click here."])
+					watcher:Hide()
+					DropFocus()
+					edit.idCol:Hide()
+					edit.nameCol:Hide()
+					edit:SetTextColor(1, 1, 1, 1)
+					if edit.SetHighlightColor and highlightR then edit:SetHighlightColor(highlightR, highlightG, highlightB, highlightA) end
+					SetHint()
+					edit:SetFocus()
+					edit:SetCursorPosition(cursor)
+					edit:HighlightText(cursor, cursor)
+					scroll:SetVerticalScroll(offset)
+				end
+				selectLink:SetScript("OnClick", function() SetManualSelect(not manualSelect) end)
+
+				-- The listing and the bottom bar are hidden while the page is shown and Back replaces the Menu button (the same as the settings)
+				-- (MutedIOShown keeps the listing hidden when it's updated, such as when the panel is resized or a sound finishes)
+				page:SetScript("OnShow", function()
+					LeaSoundsLC.MutedIOShown = true
+					scrollFrame:Hide()
+					UpdateList()
+					ShowBottomBar(false)
+					catBtn:Hide()
+					backBtn:Show()
+				end)
+				page:SetScript("OnHide", function()
+					LeaSoundsLC.MutedIOShown = false
+					if copiedTimer then copiedTimer:Cancel(); copiedTimer = nil end
+					watcher:Hide()
+					DropFocus()
+					edit:ClearFocus()
+					importBtn:Hide()
+					selectLink:Hide()
+					if not LeaSoundsLC.SettingsShown then
+						backBtn:Hide()
+						catBtn:Show()
+						ShowBottomBar(true)
+					end
+					scrollFrame:Show()
+					UpdateList()
+				end)
+				-- Back closes the page (the listing is where it was left)
+				backBtn:HookScript("OnClick", function() page:Hide() end)
+				PageF:HookScript("OnHide", function() page:Hide() end)
+			end
+
+			-- Show the page for importing (true) or exporting (false)
+			LeaSoundsLC.ShowMutedIO = function(mode)
+				if not page then BuildPage() end
+				-- The settings and the mounts page are closed first (the page shows in place of them)
+				if LeaSoundsLC.SettingsShown then CloseSettings() end
+				if LeaSoundsLC.HideMountList then LeaSoundsLC.HideMountList() end
+				if LeaSoundsLC["TrackMenu"] then LeaSoundsLC["TrackMenu"]:Hide() end
+				sBox:ClearFocus()
+				importMode = mode
+				manualSelect = nil
+				title:SetText(mode and L["Import muted sounds"] or L["Export muted sounds"])
+				page:Show()
+				importBtn:SetShown(mode)
+				selectLink:SetShown(not mode)
+				-- (the message line ends at the import button when importing and at the back button when exporting)
+				if mode then
+					box:SetPoint("BOTTOMRIGHT", 0, 0)
+					msg:ClearAllPoints()
+					msg:SetPoint("BOTTOMLEFT", PageF, "BOTTOMLEFT", 16, 18)
+					msg:SetPoint("BOTTOMRIGHT", importBtn, "BOTTOMLEFT", -10, 8)
+					exportText = ""
+					edit:SetTextColor(1, 1, 1, 1)
+					edit.idCol:Hide()
+					edit.nameCol:Hide()
+				else
+					-- (while exporting, the link is under the message, see LayoutExport)
+					selectLink:SetLinkText(L["If you prefer manual selection, click here."])
+					exportText, colIds, colNames, colLongest, exportCount = MakeExportText()
+					edit:SetTextColor(1, 1, 1, 0)
+					FillColumns()
+					edit.idCol:Show()
+					edit.nameCol:Show()
+				end
+				SetHint()
+				edit:SetText(exportText)
+				hint:SetShown(mode)
+				scroll:SetVerticalScroll(0)
+				DropFocus()
+				if mode then
+					-- Importing: the box has the keyboard ready for pasting and the selection colour is the usual one
+					watcher:Hide()
+					if edit.SetHighlightColor and highlightR then edit:SetHighlightColor(highlightR, highlightG, highlightB, highlightA) end
+					edit:SetFocus()
+					edit:SetCursorPosition(0)
+				else
+					-- Exporting: the whole list is selected but the selection can't be seen, and the keyboard stays with the game until Ctrl is held
+					if edit.SetHighlightColor then edit:SetHighlightColor(0, 0, 0, 0) end
+					edit:ClearFocus()
+					edit:HighlightText()
+					watcher:Show()
+					-- If Ctrl is already held, give the box the keyboard now so CTRL/C works straight away
+					if IsControlKeyDown() or (IsMetaKeyDown and IsMetaKeyDown()) then GiveFocus() end
+				end
+			end
+
+			-- Close the page if it's showing
+			LeaSoundsLC.HideMutedIO = function()
+				if page and page:IsShown() then page:Hide() end
 			end
 		end
 
@@ -2938,9 +3789,9 @@
 			end
 		end)
 
-		-- Play the track before (step -1) or after (step 1) the current track
+		-- Play the track before (step -1) or after (step 1) the playing track (or the selected track if nothing is playing)
 		local function PlayAdjacent(step)
-			local index = GetCurrentIndex()
+			local index = GetCurrentIndex(true)
 			if not index then return end
 			-- After the last track go back to the first, and before the first go to the last
 			local target = FindAdjacentTrack(index, step)
@@ -3135,7 +3986,7 @@
 		end
 
 		-- Back button (replaces the Menu button while the sound kit listing is shown)
-		local kitBackBtn = LeaSoundsLC:CreateButton("KitBackButton", PageF, "Back", "BOTTOMRIGHT", -10, 10, menuBtnWidth, 25, "Go back to the sound listing where you left it.")
+		local kitBackBtn = LeaSoundsLC:CreateButton("KitBackButton", PageF, "Back", "BOTTOMRIGHT", -10, 10, menuBtnWidth, 25)
 		AddButtonIcon(kitBackBtn, menuBtnWidth, "previous")
 		kitBackBtn:Hide()
 
@@ -3542,11 +4393,29 @@
 		-- Show the sound kits which have been found, with the sounds of the first one in place of the listing
 		-- The listing, its scroll position and selection are kept so going back returns to the same place
 		-- (showing sound kits from the sound kit listing keeps the listing from before the first time)
+		-- Remember the sound kit page which is showing so Back can go back to it (before another sound kit page replaces it)
+		-- Each page has its sound kits, the chosen one, its sounds, the scroll positions and the selection
+		-- (it's kept in LeaSoundsLC so it doesn't count towards the limit for locals in this function)
+		LeaSoundsLC.PushKitPage = function()
+			if not kitView then return end
+			local saved = {}
+			for track in pairs(selected) do saved[track] = true end
+			kitView.history = kitView.history or {}
+			tinsert(kitView.history, {
+				kits = kitView.kits, index = kitView.index, tracks = kitView.tracks, missing = kitView.missing, multi = kitView.multi,
+				count = kitView.count, fileID = kitView.fileID, mob = kitView.mob,
+				scroll = scrollFrame:GetVerticalScroll(), navScroll = navScroll:GetVerticalScroll(), selected = saved, anchor = anchor,
+			})
+		end
+
 		local function FinishShowKits(tracks, kits, kitTracks)
 			if not kitView then
 				local saved = {}
 				for track in pairs(selected) do saved[track] = true end
 				kitView = {list = ListData, scroll = scrollFrame:GetVerticalScroll(), selected = saved, anchor = anchor}
+			else
+				-- Showing sound kits from a sound kit page (such as target sounds) goes back to that page
+				LeaSoundsLC.PushKitPage()
 			end
 			kitView.kits = kits or {}
 			-- (the chosen sound kit goes back to the first one now, as the list is updated before it's chosen and a longer list could have been showing)
@@ -3778,7 +4647,42 @@
 				UpdateList()
 			end)
 		end
-		kitBackBtn:SetScript("OnClick", function() EndKitView(true) end)
+		-- Back goes to the previous page (a sound kit page such as target sounds, the listing, or the settings or mounts page it was opened from)
+		kitBackBtn:SetScript("OnClick", function()
+			if not kitView then return end
+			local page = kitView.history and tremove(kitView.history)
+			if not page then
+				local returnTo = kitView.returnTo
+				EndKitView(true)
+				if returnTo == "settings" then
+					LeaSoundsLC.ShowSettings()
+				elseif returnTo == "mounts" and LeaSoundsLC.ShowMountList then
+					LeaSoundsLC.ShowMountList()
+				end
+				return
+			end
+			CancelKitSearch()
+			navMenu:Hide()
+			if LeaSoundsLC["TrackMenu"] then LeaSoundsLC["TrackMenu"]:Hide() end
+			kitView.kits, kitView.tracks, kitView.missing, kitView.multi = page.kits, page.tracks, page.missing, page.multi
+			kitView.count, kitView.fileID, kitView.mob = page.count, page.fileID, page.mob
+			-- Show the chosen sound kit, then put back the selection and where the lists were scrolled to
+			SelectKit(page.index)
+			wipe(selected)
+			for track in pairs(page.selected) do selected[track] = true end
+			anchor = page.anchor
+			navScroll:SetVerticalScroll(min(page.navScroll, navScroll:GetVerticalScrollRange()))
+			scrollFrame:SetVerticalScroll(min(page.scroll, scrollFrame:GetVerticalScrollRange()))
+			UpdateList()
+			-- The scroll ranges aren't updated until the next frame, so the scroll positions are set again then
+			local list = ListData
+			C_Timer.After(0, function()
+				if not kitView or ListData ~= list then return end
+				navScroll:SetVerticalScroll(min(page.navScroll, navScroll:GetVerticalScrollRange()))
+				scrollFrame:SetVerticalScroll(min(page.scroll, scrollFrame:GetVerticalScrollRange()))
+				UpdateList()
+			end)
+		end)
 
 		-- (the target sounds are in a do block so their locals don't count towards the limit for the rest of this function)
 		do
@@ -4167,9 +5071,13 @@
 				return
 			end
 			pendingMob = nil
+			-- The page showing now (the settings or the mounts page) is opened again when going back (they can only be showing over the listing)
+			local returnTo = LeaSoundsLC.SettingsShown and "settings" or LeaSoundsLC.MountsShown and "mounts" or nil
 			if LeaSoundsLC.SettingsShown then CloseSettings() end
 			-- The mounts page is closed too (such as when a mount's sounds are opened from the mount journal while the page is showing)
 			if LeaSoundsLC.HideMountList then LeaSoundsLC.HideMountList() end
+			-- And the import and export page (it isn't opened again when going back)
+			if LeaSoundsLC.HideMutedIO then LeaSoundsLC.HideMutedIO() end
 			catMenu:Hide()
 			trackMenu:Hide()
 			sBox:ClearFocus()
@@ -4181,6 +5089,11 @@
 					local saved = {}
 					for track in pairs(selected) do saved[track] = true end
 					kitView = {list = ListData, scroll = scrollFrame:GetVerticalScroll(), selected = saved, anchor = anchor}
+					-- Going back from here opens the settings or the mounts page again if one of them was showing
+					kitView.returnTo = returnTo
+				else
+					-- Opening sounds from a sound kit page (such as another target's sounds) goes back to that page
+					LeaSoundsLC.PushKitPage()
 				end
 				kitView.kits = kits or {}
 				-- (the chosen sound kit goes back to the first one now, as the list is updated before it's chosen and a longer list could have been showing)
@@ -4255,15 +5168,11 @@
 				menu:SetBackdropColor(0.05, 0.05, 0.05, 0.95)
 				menu:SetBackdropBorderColor(0.3, 0.3, 0.3, 1)
 				menu:Hide()
-				-- Title
-				menu.title = menu:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-				menu.title:SetPoint("TOPLEFT", 12, -8)
-				menu.title:SetText(L["Leatrix Sounds"])
 				-- Option
 				menu.row = CreateFrame("Button", nil, menu)
 				menu.row:SetHeight(20)
-				menu.row:SetPoint("TOPLEFT", 6, -24)
-				menu.row:SetPoint("TOPRIGHT", -6, -24)
+				menu.row:SetPoint("TOPLEFT", 6, -6)
+				menu.row:SetPoint("TOPRIGHT", -6, -6)
 				menu.row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
 				menu.row.text = menu.row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
 				menu.row.text:SetPoint("LEFT", 6, 0)
@@ -4285,7 +5194,7 @@
 			menu.owner = owner
 			menu.row.func = func
 			menu.row.text:SetText(text)
-			menu:SetSize(math.max(menu.title:GetStringWidth(), menu.row.text:GetStringWidth()) + 30, 52)
+			menu:SetSize(menu.row.text:GetStringWidth() + 30, 32)
 			-- Open at the pointer (the same as the game's right-click menus)
 			local x, y = GetCursorPosition()
 			local scale = UIParent:GetEffectiveScale()
@@ -4549,11 +5458,8 @@
 				-- Changing the menu then taints it and the game's own menu code errors when it reads the mob's hidden values
 				local open = LeaSoundsLC.MobOpener(unit)
 				if not open then return end
-				-- The game holds back section headings (such as Other Options) until something is added after them
-				-- Throw away any that are still held back so an empty heading isn't shown above ours
-				if rootDescription.ClearQueuedDescriptions then rootDescription:ClearQueuedDescriptions() end
-				rootDescription:CreateDivider()
-				rootDescription:CreateTitle(L["Leatrix Sounds"])
+				-- The button goes at the end of the Other Options section (the game holds back that heading until something is added after it,
+				-- so it's still shown when the section has nothing else in it)
 				rootDescription:CreateButton(L["Show target sounds"], function() open() end)
 			end
 
@@ -4682,14 +5588,14 @@
 			-- The menu is left alone in combat or while the game is hiding the player's details (changing the menu then taints it)
 			local function AddPlayerMenu(owner, rootDescription, contextData)
 				if LeaSoundsLC["MobSoundsMenu"] ~= "On" then return end
+				-- Nothing is added to the player frame menu (the target frame menu still has it when you target yourself)
+				local fromPlayerFrame = contextData and contextData.fromPlayerFrame
+				if not IsSecret(fromPlayerFrame) and fromPlayerFrame then return end
 				local unit = contextData and contextData.unit or "target"
 				if IsSecret(unit) or type(unit) ~= "string" or LeaSoundsLC.MenuRestricted(unit) or not IsPlayerUnit(unit) then return end
 				local open = LeaSoundsLC.PlayerOpener(unit)
 				if not open then return end
-				-- The game holds back section headings until something is added after them, so throw away any that are still held back
-				if rootDescription.ClearQueuedDescriptions then rootDescription:ClearQueuedDescriptions() end
-				rootDescription:CreateDivider()
-				rootDescription:CreateTitle(L["Leatrix Sounds"])
+				-- The button goes at the end of the Other Options section (the game holds back that heading until something is added after it)
 				rootDescription:CreateButton(L["Show target sounds"], function() open() end)
 			end
 
@@ -4985,8 +5891,7 @@
 						LeaSoundsLC.ShowContextList(owner, L["Show mount sounds"], function() OpenMountSounds(mountID, name, fid, creature) end)
 						return
 					end
-					rootDescription:CreateDivider()
-					rootDescription:CreateTitle(L["Leatrix Sounds"])
+					-- The button goes at the end of the menu
 					rootDescription:CreateButton(L["Show mount sounds"], function() OpenMountSounds(mountID, name, fid, creature) end)
 				end
 
@@ -5129,8 +6034,7 @@
 					LeaSoundsLC.ShowContextList(owner, L["Show pet sounds"], function() OpenPetSounds(petID, speciesID) end)
 					return
 				end
-				rootDescription:CreateDivider()
-				rootDescription:CreateTitle(L["Leatrix Sounds"])
+				-- The button goes at the end of the menu
 				rootDescription:CreateButton(L["Show pet sounds"], function() OpenPetSounds(petID, speciesID) end)
 			end
 
@@ -5543,6 +6447,23 @@
 			loadFrame:EnableMouse(true)
 			loadFrame:Hide()
 
+			-- The panel can be dragged from the loading panel (it uses the panel's own drag handlers so the position is saved the same way)
+			-- If the sounds finish loading during the drag, the drag is ended when the loading panel hides
+			local loadDragging
+			loadFrame:RegisterForDrag("LeftButton")
+			loadFrame:SetScript("OnDragStart", function()
+				loadDragging = true
+				PageF:GetScript("OnDragStart")(PageF)
+			end)
+			loadFrame:SetScript("OnDragStop", function()
+				if not loadDragging then return end
+				loadDragging = nil
+				PageF:GetScript("OnDragStop")(PageF)
+			end)
+			loadFrame:SetScript("OnHide", function(self)
+				if loadDragging then self:GetScript("OnDragStop")(self) end
+			end)
+
 			-- Progress bar
 			local bar = CreateFrame("StatusBar", nil, loadFrame)
 			bar:SetSize(320, 18)
@@ -5746,7 +6667,7 @@
 			LeaSoundsLC:LoadVarChk("ClickToPlay", "On")
 			LeaSoundsLC:LoadVarChk("AutoPlayNext", "Off")
 			LeaSoundsLC:LoadVarChk("PlayInBackground", "On")
-			LeaSoundsLC:LoadVarChk("MobSoundsMenu", "On")
+			LeaSoundsLC:LoadVarChk("MobSoundsMenu", "Off")
 			if type(LeaSoundsDB["ToggleKey"]) == "string" then
 				LeaSoundsLC["ToggleKey"] = LeaSoundsDB["ToggleKey"]
 			else
@@ -5808,6 +6729,18 @@
 	-- L40: Commands
 	----------------------------------------------------------------------
 
+	-- Open or close the main panel (used by /lts, the key binding and the title in the game options panel)
+	function LeaSoundsLC:TogglePanel()
+		-- Prevent panel from showing if Blizzard Store is showing
+		if StoreFrame and StoreFrame:GetAttribute("isshown") then return end
+		-- Toggle the main panel
+		if LeaSoundsLC["PageF"]:IsShown() then
+			LeaSoundsLC["PageF"]:Hide()
+		else
+			LeaSoundsLC["PageF"]:Show()
+		end
+	end
+
 	-- Slash command function
 	local function SlashFunc(str)
 		local str = string.lower(str)
@@ -5856,6 +6789,7 @@
 				eventFrame:UnregisterAllEvents()
 				-- Settings
 				LeaSoundsDB["ToggleKey"] = "CTRL-F"
+				LeaSoundsDB["MobSoundsMenu"] = "On"
 				ReloadUI()
 			else
 				-- Invalid command entered
@@ -5863,14 +6797,7 @@
 				return
 			end
 		else
-			-- Prevent panel from showing if Blizzard Store is showing
-			if StoreFrame and StoreFrame:GetAttribute("isshown") then return end
-			-- Toggle the main panel
-			if LeaSoundsLC["PageF"]:IsShown() then
-				LeaSoundsLC["PageF"]:Hide()
-			else
-				LeaSoundsLC["PageF"]:Show()
-			end
+			LeaSoundsLC:TogglePanel()
 		end
 	end
 
@@ -5916,7 +6843,7 @@
 		slashTitle:SetPoint("BOTTOM", subTitle, "TOP", 0, 40)
 		slashTitle:SetScript("OnMouseUp", function(self, button)
 			if button == "LeftButton" then
-				SlashCmdList["Leatrix_Sounds"]("")
+				LeaSoundsLC:TogglePanel()
 			end
 		end)
 		slashTitle:SetScript("OnEnter", function()

@@ -182,9 +182,18 @@ local function WhereText(src)
     return Theme:JoinDots(src.name, src.inst.name)
 end
 
+-- Opens the step of the quest chain that set piece turn-in `src` (a Quest
+-- source: the Dungeon Sets' D2 quests) stands in for (UI/TierSets.lua's
+-- UpgradeStep), on the chain's questline page; whether it did.
+local function OpenUpgradeStep(src)
+    local chainIndex, stepIndex = ns.UI.TierSets.UpgradeStep(src.inst, src.quest)
+    return chainIndex ~= nil and ns.UI.DungeonQuestlines.ShowChain(chainIndex, stepIndex)
+end
+
 -- Opens a source's page (WL:Sources, or a class quest's: src.classToken);
 -- Back returns to where the click was (the Wishlist, the Classes tab's tier
--- sets). Not one on a tab turned off in Settings.
+-- sets). Not one on a tab turned off in Settings. A set piece's turn-in
+-- opens its step of the quest chain instead (OpenUpgradeStep).
 function ns.UI.OpenItemSource(src, itemID)
     if not src then return end
     local UI = ns.UI
@@ -198,6 +207,7 @@ function ns.UI.OpenItemSource(src, itemID)
         UI:ClearHistory()
         UI:SelectRecipe(src.inst, src.enc)
     elseif src.kind == "Quest" then
+        if OpenUpgradeStep(src) then return end
         UI:GoToSource(src.inst)
         UI:SelectQuest(src.quest)
     else

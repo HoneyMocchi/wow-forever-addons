@@ -8,11 +8,15 @@
 --       lists = { { name = "Shopping list", items = {
 --           { itemID = 4362, count = 1, profession = "ENGINEERING", recipe = "S3925",
 --             open = { ["1"] = true, ["1.1"] = true } },
+--           { spellID = 20034, count = 1, profession = "ENCHANTING", recipe = "S20034", open = {} },
 --           { itemID = 13466, count = 8, open = {} } } } } }
--- `count` is how many of the item are wanted; `open` holds the materials
+-- `count` is how many of the item are wanted (for a recipe that makes no
+-- item, an enchant, how many times it is cast); `open` holds the materials
 -- opened into their own materials, by their place in the tree ("1.1" is the
 -- first material of the first material). An entry with no profession and no
 -- recipe NeedRoll knows (an Auctionator import of a herb) is bought as it is.
+-- An enchant's entry has its spellID in place of an itemID: it can't be
+-- bought, only its materials, which it lists under its name.
 local _, ns = ...
 local L = ns.L
 
@@ -42,8 +46,8 @@ end
 local function CopyEntry(entry)
     local open = {}
     for path, isOpen in pairs(entry.open or {}) do open[path] = isOpen end
-    return { itemID = entry.itemID, count = entry.count, profession = entry.profession, recipe = entry.recipe,
-        open = open }
+    return { itemID = entry.itemID, spellID = entry.spellID, count = entry.count, profession = entry.profession,
+        recipe = entry.recipe, open = open }
 end
 
 -- Lists, Current, Select, Clear, CleanName, FreeName, AddList, SavePreset,
@@ -57,10 +61,18 @@ function Shop:Entries()
     return self:Current().items
 end
 
--- How many one craft of `encounter` makes.
-local function PerCraft(encounter)
+-- What one craft of `encounter` makes ({ itemID, count }), or nil when it makes
+-- no item: an enchant goes straight onto gear, and a recipe item listed with
+-- it only teaches it.
+local function MadeItem(encounter)
     local made = encounter.loot and encounter.loot[1]
-    return made and not made.recipe and made.count or 1
+    if made and not made.recipe then return made end
+end
+
+-- How many one craft of `encounter` makes (an enchant: one cast).
+local function PerCraft(encounter)
+    local made = MadeItem(encounter)
+    return made and made.count or 1
 end
 
 -- True when `encounter` is a recipe whose materials can be listed.
@@ -76,13 +88,19 @@ local function RecipeOf(entry)
             if encounter.id == entry.recipe then return instance, encounter end
         end
     end
-    return ns.Data:RecipeFor(entry.itemID)
+    if entry.itemID then return ns.Data:RecipeFor(entry.itemID) end
 end
 
--- Whether a recipe can go on the list: it makes an item and needs materials.
+-- Whether a recipe can go on the list: a profession's recipe that needs
+-- materials, whether it makes an item or, like an enchant, none.
 function Shop:CanAdd(encounter)
-    local made = encounter and encounter.spellID and encounter.loot[1]
-    return made ~= nil and not made.recipe and HasMaterials(encounter)
+    return encounter ~= nil and encounter.spellID ~= nil and HasMaterials(encounter)
+end
+
+-- Whether a recipe that can go on the list goes on it as the item it makes
+-- (an enchant goes on as itself, its materials under its name).
+function Shop:MakesItem(encounter)
+    return self:CanAdd(encounter) and MadeItem(encounter) ~= nil
 end
 
 function Shop:Find(itemID)
@@ -91,17 +109,33 @@ function Shop:Find(itemID)
     end
 end
 
--- Adds one craft's worth of what `encounter` (in profession `instance`) makes, or one
--- more craft's worth if it is already listed. Returns the new count.
+-- The entry recipe `encounter` (in profession `instance`) adds to: its
+-- item's, or for an enchant, the enchant's own. Returns its index and the entry.
+function Shop:FindRecipe(instance, encounter)
+    local made = MadeItem(encounter)
+    if made then return self:Find(made.itemID) end
+    for i, entry in ipairs(self:Entries()) do
+        local isThisEnchant = not entry.itemID and entry.profession == instance.id and entry.recipe == encounter.id
+        if isThisEnchant then return i, entry end
+    end
+end
+
+-- Adds one craft's worth of what `encounter` (in profession `instance`)
+-- makes, or one cast's materials for an enchant; one more if it is already
+-- listed. Returns the new count.
 function Shop:Add(instance, encounter)
     if not self:CanAdd(encounter) then return end
-    local itemID = encounter.loot[1].itemID
-    local _, entry = self:Find(itemID)
+    local _, entry = self:FindRecipe(instance, encounter)
     if entry then
         entry.count = entry.count + PerCraft(encounter)
     else
-        entry = { itemID = itemID, count = PerCraft(encounter), profession = instance.id,
-            recipe = encounter.id, open = {} }
+        entry = { count = PerCraft(encounter), profession = instance.id, recipe = encounter.id, open = {} }
+        local made = MadeItem(encounter)
+        if made then
+            entry.itemID = made.itemID
+        else
+            entry.spellID = encounter.spellID
+        end
         table.insert(self:Entries(), entry)
     end
     self:NotifyChange()
@@ -360,7 +394,8 @@ local function CountHoldings(totals)
 end
 
 -- The current list as tree rows, in display order, and the totals to buy.
--- Each row: { index, depth, itemID, need, path, craft = { instance, encounter } when
+-- Each row: { index, depth, itemID (spellID in its place on an enchant's
+-- own row), need, path, craft = { instance, encounter } when
 -- it can be opened, open, last (last of its siblings),
 -- rails = { [level] = true where that level's line runs on below the row } }.
 -- With a subtract box ticked, every row also has fromBags and fromAlts: how
@@ -391,9 +426,10 @@ function Shop:BuildTree()
     -- One entry's tree, a row at a time. `branch`: the entry, its index and the items crafted
     -- above this row, which stay closed (recipes that make each other would open forever).
     local function AddRow(branch, itemID, need, depth, path, instance, encounter, rails)
-        local isCraftable = HasMaterials(encounter) and not branch.crafting[itemID]
+        local isCraftable = HasMaterials(encounter) and not (itemID and branch.crafting[itemID])
         local row = {
             index = branch.index, depth = depth, itemID = itemID, need = need, path = path,
+            spellID = depth == 0 and branch.entry.spellID or nil,
             craft = isCraftable and { instance, encounter } or nil, rails = rails,
         }
         -- What was added is crafted when it has a recipe, else bought as it is; materials
@@ -401,15 +437,17 @@ function Shop:BuildTree()
         local opened = branch.entry.open and branch.entry.open[path]
         row.open = isCraftable and (depth == 0 or opened) or false
         table.insert(rows, row)
-        if Take then row.fromBags, row.fromAlts = Take(itemID, need) end
+        -- An enchant is never held, only cast, so nothing is taken off its casts.
+        if Take and itemID then row.fromBags, row.fromAlts = Take(itemID, need) end
         local stillNeeded = need - (row.fromBags or 0) - (row.fromAlts or 0)
         if not row.open then
-            Buy(itemID, need, stillNeeded)
+            -- An enchant whose recipe NeedRoll no longer has leaves nothing to buy.
+            if itemID then Buy(itemID, need, stillNeeded) end
             return row
         end
         row.toCraft = stillNeeded
         row.crafts = math.ceil(stillNeeded / PerCraft(encounter))
-        branch.crafting[itemID] = true
+        if itemID then branch.crafting[itemID] = true end
         local lastIndex = #encounter.reagents
         for i, reagent in ipairs(encounter.reagents) do
             local childRails = {}
@@ -421,7 +459,7 @@ function Shop:BuildTree()
                 childInstance, childEncounter, childRails)
             child.last = i == lastIndex
         end
-        branch.crafting[itemID] = nil
+        if itemID then branch.crafting[itemID] = nil end
         return row
     end
 
@@ -470,17 +508,39 @@ local function SearchTerm(name, quantity)
     return table.concat(fields, ";")
 end
 
+-- The list's own entries as an export of "items" lists them: each entry's
+-- item, and for an enchant, which can't be bought, its materials for every
+-- cast in its place. An item listed twice is listed once, with both counts.
+-- { { itemID, quantity } }.
+local function EntryItems()
+    local items, itemByID = {}, {}
+    local function Add(itemID, quantity)
+        if itemByID[itemID] then
+            itemByID[itemID].quantity = itemByID[itemID].quantity + quantity
+            return
+        end
+        itemByID[itemID] = { itemID = itemID, quantity = quantity }
+        table.insert(items, itemByID[itemID])
+    end
+    for _, entry in ipairs(Shop:Entries()) do
+        if entry.itemID then
+            Add(entry.itemID, entry.count)
+        else
+            local _, enchant = RecipeOf(entry)
+            for _, reagent in ipairs(enchant and enchant.reagents or {}) do
+                Add(reagent.itemID, reagent.count * entry.count)
+            end
+        end
+    end
+    return items
+end
+
 -- What an export lists: "materials" is the To buy column (after the
 -- subtract boxes, leaving out what needs no buying), "items" the list's own
--- entries. { { itemID, quantity } }.
+-- entries (EntryItems). { { itemID, quantity } }.
 local function ExportedItems(what)
+    if what == "items" then return EntryItems() end
     local items = {}
-    if what == "items" then
-        for _, entry in ipairs(Shop:Entries()) do
-            table.insert(items, { itemID = entry.itemID, quantity = entry.count })
-        end
-        return items
-    end
     local _, totals = Shop:BuildTree()
     for _, total in ipairs(totals) do
         if total.toBuy > 0 then table.insert(items, { itemID = total.itemID, quantity = total.toBuy }) end
@@ -534,7 +594,7 @@ local function ProfessionItems()
     local professions = ns.Data:List("PROFESSION")
     for _, instance in ipairs(professions) do
         for _, encounter in ipairs(instance.encounters) do
-            if Shop:CanAdd(encounter) then Add(encounter.loot[1].itemID) end
+            if Shop:MakesItem(encounter) then Add(MadeItem(encounter).itemID) end
         end
     end
     for _, instance in ipairs(professions) do
@@ -591,7 +651,7 @@ end
 -- one, else bought as it is.
 local function ImportedEntry(itemID, count)
     local instance, encounter = ns.Data:RecipeFor(itemID)
-    if not Shop:CanAdd(encounter) then return { itemID = itemID, count = count, open = {} } end
+    if not Shop:MakesItem(encounter) then return { itemID = itemID, count = count, open = {} } end
     return { itemID = itemID, count = count, profession = instance.id, recipe = encounter.id, open = {} }
 end
 

@@ -42,6 +42,7 @@ FDJ.ARROW_NPC_IDS = {
     ["Atal'ai Exile"] = 5598,
     ["Auld Stonespire"] = 4451,
     ["Aurora Skycaller"] = 10304,
+    ["Witherbark Broodguard"] = 2686,
     ["Azj'Tordin"] = 14355,
     ["Baros Alexston"] = 1646,
     ["Bashana Runetotem"] = 9087,
